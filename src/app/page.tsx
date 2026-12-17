@@ -1,10 +1,30 @@
 import Dashboard from "./dashboard";
 import { settings } from "@/server/db";
+import { savedLibrary } from "@/server/library";
 
 export const dynamic = "force-dynamic";
 export default async function Page() {
-  const prefs = await settings().catch(() => null);
+  const [prefs, saved] = await Promise.all([
+    settings().catch(() => null),
+    savedLibrary().catch(() => undefined),
+  ]);
+  if (saved === undefined)
+    return (
+      <div className="shell">
+        <article className="col-span-full m-auto">
+          <h1>Library unavailable</h1>
+          <p>Check PostgreSQL and the database migrations, then reload.</p>
+          <a className="link" href="/">
+            Retry
+          </a>
+        </article>
+      </div>
+    );
   return (
-    <Dashboard initialTheme={prefs?.theme ?? "dark"} connected={!!prefs} />
+    <Dashboard
+      initialTheme={prefs?.theme ?? "dark"}
+      connected={!!prefs}
+      saved={saved}
+    />
   );
 }

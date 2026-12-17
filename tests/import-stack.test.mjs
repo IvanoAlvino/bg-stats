@@ -1,0 +1,151 @@
+import { createHash } from "node:crypto";
+import test from "node:test";
+import assert from "node:assert/strict";
+import pg from "pg";
+import { fixture } from "./backup.mjs";
+
+// Only run against a fresh, disposable local database and matching app.
+// The fault injection temporarily rejects new score rows.
+const base = process.env.TEST_IMPORT_ORIGIN;
+const connectionString = process.env.TEST_IMPORT_DATABASE_URL;
+test(
+  "full replacement, replay protection, concurrent confirmation and rollback",
+  { skip: !base || !connectionString },
+  async () => {
+    assert.ok(["localhost", "127.0.0.1"].includes(new URL(base).hostname));
+    assert.ok(
+      ["localhost", "127.0.0.1"].includes(new URL(connectionString).hostname),
+    );
+    const sql = new pg.Client({ connectionString });
+    await sql.connect();
+    const one = async (statement) => (await sql.query(statement)).rows[0];
+    const current = async () =>
+      (await (await fetch(base + "/api/status")).json()).current;
+    const post = (path, b, headers = {}) =>
+      fetch(base + "/api/import/" + path, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Origin: base,
+          ...headers,
+        },
+        body: JSON.stringify(b),
+      });
+    const review = async (b) => {
+      const r = await post("preview", b);
+      assert.equal(r.status, 200);
+      return r.json();
+    };
+    const confirm = (b, token) =>
+      post("confirm", b, {
+        "X-Import-Token": token,
+        "X-Confirm-Import": "replace",
+      });
+    try {
+      assert.equal(
+        await current(),
+        null,
+        "Use a fresh stack for import tests.",
+      );
+      assert.equal(
+        (await one('SELECT revision FROM "LibraryState"')).revision,
+        0,
+      );
+      const theme = await one('SELECT theme FROM "Settings"');
+      const a = fixture();
+      assert.equal(
+        (await post("preview", a, { Origin: "https://other.invalid" })).status,
+        403,
+      );
+      assert.equal((await post("preview", {})).status, 422);
+      assert.equal((await post("confirm", a)).status, 400);
+      const initial = await review(a);
+      assert.equal(await current(), null);
+      assert.equal((await one('SELECT COUNT(*)::int AS n FROM "Game"')).n, 0);
+      // Check the preview token in this database before exercising replacement.
+      const hash = createHash("sha256").update(initial.token).digest("hex");
+      const match = await sql.query(
+        'SELECT 1 FROM "ImportPreview" WHERE "tokenHash"=$1',
+        [hash],
+      );
+      assert.equal(match.rowCount, 1);
+      const b = fixture();
+      b.plays = [];
+      b.userInfo.exportDate = "2023-02-01";
+      assert.equal((await confirm(b, initial.token)).status, 409);
+      assert.equal((await confirm(a, initial.token)).status, 200);
+      assert.equal((await confirm(a, initial.token)).status, 409);
+      assert.deepEqual(
+        await one(
+          'SELECT "resultPosition",score::float FROM "ScoreCell" ORDER BY "resultPosition" LIMIT 1',
+        ),
+        { resultPosition: 0, score: 0 },
+      );
+      assert.equal((await one('SELECT "meId" FROM "LibraryState"')).meId, 3);
+      assert.equal(
+        (await one('SELECT price::float FROM "GameCopy" WHERE owned')).price,
+        7.25,
+      );
+      const stale = await review(a);
+      await sql.query(
+        'UPDATE "ImportPreview" SET "expiresAt"=now()-interval \'1 hour\'',
+      );
+      assert.equal((await confirm(a, stale.token)).status, 409);
+      const left = await review(a),
+        right = await review(a);
+      const outcomes = await Promise.all([
+        confirm(a, left.token),
+        confirm(a, right.token),
+      ]);
+      assert.deepEqual(outcomes.map((r) => r.status).sort(), [200, 409]);
+      assert.equal((await current()).revision, 2);
+      assert.equal(
+        (await one('SELECT COUNT(*)::int AS n FROM "PlayResult"')).n,
+        2,
+      );
+      const different = fixture();
+      different.games[0].name = "Changed";
+      const fault = await review(different);
+      await sql.query(
+        'ALTER TABLE "ScoreCell" ADD CONSTRAINT test_fail_insert CHECK (false) NOT VALID',
+      );
+      try {
+        assert.equal((await confirm(different, fault.token)).status, 503);
+        assert.equal((await current()).revision, 2);
+        assert.equal(
+          (await one('SELECT name FROM "Game" WHERE id=1')).name,
+          "Moon garden",
+        );
+        assert.equal(
+          (await one('SELECT COUNT(*)::int AS n FROM "ScoreCell"')).n,
+          2,
+        );
+      } finally {
+        await sql.query(
+          'ALTER TABLE "ScoreCell" DROP CONSTRAINT test_fail_insert',
+        );
+      }
+      const last = await review(b);
+      assert.equal(last.older, true);
+      assert.equal(last.removed.plays, 1);
+      assert.equal((await confirm(b, last.token)).status, 200);
+      for (const table of [
+        "Play",
+        "PlayResult",
+        "ExpansionUse",
+        "ScoreSheet",
+        "ScoreRow",
+        "ScoreCell",
+      ]) {
+        assert.equal(
+          (await one(`SELECT COUNT(*)::int AS n FROM "${table}"`)).n,
+          0,
+        );
+      }
+      assert.deepEqual(await one('SELECT theme FROM "Settings"'), theme);
+      assert.equal((await current()).revision, 3);
+    } finally {
+      await sql.end();
+    }
+  },
+);

@@ -16,7 +16,6 @@ import {
   Sun,
   Moon,
   PanelLeft,
-  FileJson,
   X,
   Check,
   Database,
@@ -27,7 +26,7 @@ import {
 } from "lucide-react";
 import { demo } from "@/domain/sample";
 import {
-  preview,
+  type Library,
   byFrequency,
   series,
   totals,
@@ -35,6 +34,8 @@ import {
   type Player,
   type Play,
 } from "@/domain/preview";
+import { ImportDialog, importTime } from "./import-dialog";
+import type { LastImport } from "@/domain/import";
 import { Art } from "./art";
 const Trend = dynamic(() => import("./trend"), {
   ssr: false,
@@ -161,13 +162,17 @@ function Plays({
 export default function Dashboard({
   initialTheme,
   connected,
+  saved,
 }: {
+  saved: { library: Library; info: LastImport } | null;
   initialTheme: "dark" | "light";
   connected: boolean;
 }) {
-  const [library, setLibrary] = useState(demo);
+  const [temp, setTemp] = useState<Library>();
+  const library = temp ?? saved?.library ?? demo;
+  const [modal, setModal] = useState<"open" | "details">();
   const [page, setPage] = useState<Page>("Dashboard");
-  const [year, setYear] = useState("2025");
+  const [year, setYear] = useState(saved ? "All time" : "2025");
   const [light, setLight] = useState(initialTheme === "light");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -177,9 +182,6 @@ export default function Dashboard({
   const [index, setIndex] = useState(0);
   const [selection, setSelection] = useState<Selection>({});
   const [detail, setDetail] = useState<Play>();
-  const [fileError, setFileError] = useState("");
-  const [loading, setLoading] = useState(false);
-  const fileDialog = useRef<HTMLDialogElement>(null);
   const prefs = useRef<HTMLDialogElement>(null);
   const playDialog = useRef<HTMLDialogElement>(null);
   const years = [...new Set(library.plays.map((p) => p.date.slice(0, 4)))];
@@ -229,27 +231,6 @@ export default function Dashboard({
       setSaving(false);
     }
   }
-  async function load(file: File) {
-    setLoading(true);
-    setFileError("");
-    try {
-      if (file.size > 32 * 1024 * 1024)
-        throw Error("Preview supports files up to 32 MB.");
-      const result = preview(await file.text());
-      setLibrary(result);
-      setYear("All time");
-      navigate("Dashboard");
-      fileDialog.current?.close();
-    } catch (e) {
-      setFileError(
-        e instanceof Error && !(e instanceof SyntaxError)
-          ? e.message
-          : "Unable to read this JSON file.",
-      );
-    } finally {
-      setLoading(false);
-    }
-  }
   const title = selection.game?.name || selection.player?.name;
   return (
     <div
@@ -286,7 +267,13 @@ export default function Dashboard({
               <strong className="truncate block">
                 {library.me?.name || "Guest"}
               </strong>
-              <small>{library.sample ? "Sample data" : "Local preview"}</small>
+              <small>
+                {library.sample
+                  ? "Sample data"
+                  : temp
+                    ? "Local preview"
+                    : "My library"}
+              </small>
             </span>
           </div>
         </div>
@@ -311,13 +298,7 @@ export default function Dashboard({
           >
             {light ? <Moon /> : <Sun />}
           </button>
-          <button
-            className="primary"
-            onClick={() => {
-              setFileError("");
-              fileDialog.current?.showModal();
-            }}
-          >
+          <button className="primary" onClick={() => setModal("open")}>
             <Upload size={16} />
             Open backup
           </button>
@@ -331,7 +312,16 @@ export default function Dashboard({
                 {page === "Dashboard"
                   ? library.sample
                     ? "Sample data · Open a backup to explore your own plays."
-                    : "Exploring your backup in this browser."
+                    : temp
+                      ? "Browser only · Your saved library is unchanged."
+                      : saved && (
+                          <button
+                            className="link"
+                            onClick={() => setModal("details")}
+                          >
+                            Last import · {importTime(saved.info.importedAt)}
+                          </button>
+                        )
                   : `${plays.length} plays in this period`}
               </p>
             </div>
@@ -352,7 +342,12 @@ export default function Dashboard({
               <ChevronDown size={16} />
             </label>
           </header>
-          {page === "Dashboard" ? (
+          {!library.plays.length ? (
+            <article>
+              <h2>No active plays</h2>
+              <p>Your library is saved. Open another backup to replace it.</p>
+            </article>
+          ) : page === "Dashboard" ? (
             <>
               <section className="metrics">
                 {measures.map(([key, label, Icon, color]) => (
@@ -517,56 +512,44 @@ export default function Dashboard({
             </article>
           )}
           <footer>
-            {library.sample
-              ? "Sample data · Open a BG Stats JSON file to preview your own plays."
-              : "Local preview · Reloading clears this backup."}
-            {!library.sample && (
-              <button
-                className="link"
-                onClick={() => {
-                  setLibrary(demo);
-                  setDetail(undefined);
-                  setYear("2025");
-                  navigate("Dashboard");
-                }}
-              >
-                Close preview
+            {temp ? (
+              <>
+                <span>Browser only · Reloading clears this preview.</span>
+                <button
+                  className="link"
+                  onClick={() => {
+                    setTemp(undefined);
+                    setDetail(undefined);
+                    setYear(saved ? "All time" : "2025");
+                    navigate("Dashboard");
+                  }}
+                >
+                  Close preview
+                </button>
+              </>
+            ) : saved ? (
+              <button className="link" onClick={() => setModal("details")}>
+                Import summary and data quality
               </button>
+            ) : (
+              "Sample data · Open your BG Stats JSON to import your library."
             )}
           </footer>
         </div>
       </main>
-      <dialog ref={fileDialog} aria-label="Open backup">
-        <div className="heading">
-          <h2>Open backup</h2>
-          <button
-            aria-label="Close"
-            onClick={() => fileDialog.current?.close()}
-          >
-            <X />
-          </button>
-        </div>
-        <p>
-          Preview a BG Stats JSON export. The file stays in your browser and
-          clears on reload. No records are saved.
-        </p>
-        <label className="drop">
-          <FileJson size={28} />
-          {loading ? "Reading…" : "Choose JSON file"}
-          <input
-            type="file"
-            className="sr-only"
-            accept=".json,application/json"
-            disabled={loading}
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) void load(f);
-              e.target.value = "";
-            }}
-          />
-        </label>
-        {fileError && <p role="alert">{fileError}</p>}
-      </dialog>
+      {modal && (
+        <ImportDialog
+          details={modal === "details"}
+          info={saved?.info ?? null}
+          onClose={() => setModal(undefined)}
+          onLocal={(lib) => {
+            setTemp(lib);
+            setYear("All time");
+            navigate("Dashboard");
+            setModal(undefined);
+          }}
+        />
+      )}
       <dialog ref={prefs} aria-label="Settings">
         <div className="heading">
           <h2>Settings</h2>
@@ -616,6 +599,7 @@ export default function Dashboard({
               {date(detail.date)} ·{" "}
               {detail.minutes ? format(detail.minutes) : "Duration unknown"}
             </p>
+            {detail.location && <p>Location · {detail.location}</p>}
             <p>Players · {detail.players.map((p) => p.name).join(", ")}</p>
             <p>
               Recorded winners ·{" "}

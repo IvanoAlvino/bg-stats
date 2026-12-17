@@ -2,7 +2,18 @@
 
 Personal dashboard for exploring a BG Stats Android JSON export. Built with Next.js, TypeScript, PostgreSQL and Prisma for a trusted home network.
 
-**Foundation release.** Start with sample sessions or choose **Open backup** to explore your own file in memory. Filter by year, switch between activity measures, browse games and players, and open individual plays. The file stays in the browser. Closing the preview or refreshing returns to sample data. PostgreSQL stores the shared theme preference. Persistent backup replacement and advanced analytics are planned in the [roadmap](docs/ROADMAP.md).
+## Import a library
+
+1. Choose **Open backup → Import to server** and select or drop a full Android BG Stats JSON export, up to 32 MiB. This sends the file to your server for validation.
+2. Review incoming and saved counts, the date range, data coverage and warnings. Cancel to leave the saved library untouched.
+3. Choose **Confirm import** within 15 minutes. For subsequent imports, check the replacement box and choose **Replace library**. The browser sends the same file again. The server verifies its digest and rejects expired or superseded previews.
+4. The dashboard reloads with the saved library and selects your player from the export. Open **Last import** to review coverage later. Games played and players on the dashboard count participation, so they can be lower than the full library counts.
+
+**Full replacement.** Each successful import replaces the previous imported records in one transaction. Theme settings survive. A failed transaction leaves the previous library intact. Keep your original JSON files separately. To undo a successful replacement, import your previous file again.
+
+**Browser only** is still available under **Open backup**. It previews plays locally without sending the selected file. Closing the preview or refreshing returns to the saved library, or to sample data before the first import.
+
+The server stores normalized game, copy, player, location, play, expansion, result and score sheet records, plus selected metadata and the latest summary. This includes private notes and purchase details when present. There is no stored copy of the source file. Advanced exploration of copies, scores and metadata is on the [roadmap](docs/ROADMAP.md).
 
 ## Portainer on Docker Standalone
 
@@ -20,6 +31,12 @@ Personal dashboard for exploring a BG Stats Android JSON export. Built with Next
 
 Docker publishes the app on **all host interfaces**. There is **no login**. Restrict the published port to trusted devices with Docker-aware firewall rules. PostgreSQL has no published host port. Keep the stack name and `pgdata` volume when updating. Do not remove the volume to troubleshoot a failed startup. See [deployment and restore](docs/DEPLOYMENT.md).
 
+## Upgrade from the foundation release
+
+Pull and redeploy the Git stack with a fresh local build. Keep the existing stack name, password and database volume. The startup migration adds the library tables automatically. No new environment variables are required. Open the backup again to persist it. The previous browser-only preview cannot be recovered from the server.
+
+Only trusted clients should be able to reach the app. Anyone with access can read or replace the saved library. For networks where traffic could be observed, use HTTPS with a trusted reverse proxy.
+
 ## Run locally
 
 Copy `.env.example` to `.env`, set `POSTGRES_PASSWORD` and run `docker compose up --build -d --wait`. On the server, open `http://127.0.0.1:3000`. The app also listens on the LAN. The app applies committed migrations before listening. Use `docker compose logs app` for startup diagnostics and `docker compose down` to stop without deleting data.
@@ -36,8 +53,10 @@ npm run dev
 ## Verification
 
 - `npm run build` generates Prisma Client and runs the production build. `npm run typecheck` checks the project after generation.
-- `npm test` runs synthetic tests and skips the live stack check by default.
+- `npm test` runs synthetic tests and skips the live stack checks by default.
 - `TEST_APP_ORIGIN=http://127.0.0.1:3000 npm test` also checks health, settings validation, origin protection and preference persistence. Run against a disposable stack. The test briefly changes the theme and restores it.
-- `/api/health/live` checks the web process. `/api/health/ready` checks the migrated settings row and returns HTTP 503 when storage is unavailable.
+- `/api/health/live` checks the web process. `/api/health/ready` checks the migrated settings and library state rows and returns HTTP 503 when storage is unavailable.
 
-See the [planning index](docs/PRODUCT_REQUIREMENTS.md) for future scope. Current preview counts cover non-ignored plays, distinct primary games, recorded minutes and distinct participant IDs. This lightweight reader does not interpret score sheets, collection metadata, NPCs or competitive eligibility.
+For the replacement test, point a local test server at a **fresh, disposable PostgreSQL database** with both migrations applied. Set `TEST_IMPORT_ORIGIN` to its loopback URL and `TEST_IMPORT_DATABASE_URL` to the same loopback database connection string, then run `npm test`. This test writes synthetic records and temporarily adds a failing constraint to verify rollback. Never point it at a personal stack.
+
+See the [import format](docs/IMPORT_FORMAT.md) and [planning index](docs/PRODUCT_REQUIREMENTS.md) for scope and compatibility.
