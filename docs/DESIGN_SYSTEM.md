@@ -1,0 +1,69 @@
+# Design system and interaction guide
+
+[Product requirements](PRODUCT_REQUIREMENTS.md) · [Analytics](ANALYTICS.md)
+
+## Direction
+
+A desktop-first analytics workspace with prominent cover artwork. Deep navy surfaces, restrained borders, clear type and vivid chart series give the games visual emphasis. Use light and dark themes. Prefer alignment and whitespace to decoration. Reserve gradients for selected highlights and retrospective slides.
+
+## Proposed tokens
+
+| Role | Dark | Light |
+| --- | --- | --- |
+| Canvas | `#0B1120` | `#F8FAFC` |
+| Navigation | `#0F172A` | `#FFFFFF` |
+| Panel | `#151F32` | `#FFFFFF` |
+| Decorative divider | `#243047` | `#E2E8F0` |
+| Main text | `#F1F5F9` | `#0F172A` |
+| Secondary text | `#94A3B8` | `#475569` |
+| Accent | `#6366F1` | `#4F46E5` |
+| Positive | `#10B981` | `#047857` |
+| Warning | `#F59E0B` | `#B45309` |
+| Negative | `#F43F5E` | `#BE123C` |
+
+Use these as starting values. Test each foreground/background combination, especially accents and button labels. Use separate high-contrast focus and input borders. Normal text needs 4.5:1 contrast, large text and meaningful controls 3:1. Convey semantic meaning with words, symbols or patterns alongside color.
+
+Use locally served Geist Sans, with tabular figures and selective Geist Mono for numeric comparisons. Proposed sizes are 14–16 px body text, 20 px section headings and 28–36 px major values. Use 4 px spacing increments, 16–24 px panel padding and 12 px panel corners. Use Lucide icons with accessible labels.
+
+## Shell and navigation
+
+- Collapsible sidebar grouped into **Overview** (dashboard, calendar), **Library** (games, collection insights, discover), **History** (plays, sessions, locations), **People** (players, rankings, comparisons), **Analysis** (statistics, challenges, achievements, reports) and **System** (import, settings).
+- Header contains page title, global search, period, filter summary and relevant page actions. Search distinguishes games, players and locations. Keep last import and calculation status easy to find.
+- Use breadcrumbs and browser history. Preserve active filters, table sorting, view, pagination and scroll position when returning from detail pages. Keep sensitive names and notes out of shareable URLs.
+- At compact widths collapse navigation to a drawer and stack panels. Allow tables to scroll inside a labeled region. Keep touch and keyboard access even though desktop is primary.
+
+## Dashboard layout
+
+Proposed desktop grid has 12 columns, reducing to six and then one. Save responsive positions per named layout. Keep a predictable reading and keyboard order.
+
+| Row | Default contents | Desktop span |
+| --- | --- | --- |
+| 1 | Plays, unique games, recorded playtime, personal win rate | 3 each |
+| 2 | Companions, H-index, first recorded games, mean duration | 3 each |
+| 3 | Activity trend and most played covers | 8 + 4 |
+| 4 | Calendar heatmap | 12 |
+| 5 | Frequent players and collection utilization | 6 + 6 |
+| 6 | Recently played cover strip | 12 |
+| 7 | Challenge pace and personal highlights | 6 + 6 |
+| 8 | Recent plays table | 12 |
+
+**View mode** supports filtering and drill-down. Selecting a metric opens its exact supporting population. A pinned widget filter overrides the corresponding global dimension and visibly labels the exception. A current collection metric should explicitly indicate when a historical period does not apply.
+
+**Edit mode** works on a draft. Add widgets from a categorized library, configure, reorder, resize, hide or remove them. Provide buttons for keyboard movement and resizing. Save, cancel or reset with confirmation. Support named layouts and duplicate layout. Reconcile missing references after import without deleting saved configuration.
+
+## Page patterns
+
+- **Library** — cover grid, shelf, compact list and configurable table share one filter state. Fit whole covers without cropping. Provide a stable fallback with title and year. Keep meaningful actions accessible without hover.
+- **Game** — cover and identity header, ownership and play summary, then overview, history, statistics, scoring, players, roles, expansions, records and copies. Explain unavailable sections.
+- **Play** — time, venue, game, participants, standings, roles, notes and score breakdown. Render uncertain ranks and missing scores distinctly. Show links to session, game and people.
+- **Charts** — line charts for change, box plots and histograms for distributions, heatmaps for pairwise results and activity, scatter plots for relationships and stacked bars for contributions. Label axes, units, sample sizes and excluded records. Provide an accessible table or textual summary. Keep player colors stable by UUID with labels.
+- **Import** — select or drop a file, review replacing and retained data, acknowledge destructive changes, confirm, then show source readiness separately from calculations and enrichment. Keep the existing library available after errors.
+- **Reports** — static and presentation modes, year selection, slide navigation, reduced motion, anonymization preview and local download. Never make a private link public.
+
+## States and preferences
+
+Distinguish first import, no matches, missing measurements, insufficient sample, pending computation, external service unavailable and failed request. Provide the appropriate action such as clear filters, inspect exclusions or retry. Use a visible zero only for known zero values.
+
+Proposed editable defaults are dark theme, DD/MM/YYYY, 24-hour time, Monday week start, Europe/Rome, EUR, comma decimals and period thousands grouping. Preserve imported titles by default. Display formatting cannot alter a stored currency, score or date.
+
+Verify keyboard-only import and dashboard editing, visible focus, screen-reader chart summaries, reduced motion, both themes, 200% zoom, narrow screens and long titles. Restore focus after drawers and dialogs close.

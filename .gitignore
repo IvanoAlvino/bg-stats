@@ -1,0 +1,15 @@
+node_modules/
+.next/
+.env*
+!.env.example
+*.log
+*.tsbuildinfo
+next-env.d.ts
+*.dump
+*.sql.gz
+*.bak
+*.zip
+backups/
+uploads/
+[Bb][Gg][Ss]tats*.json
+.DS_Store
