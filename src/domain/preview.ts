@@ -33,6 +33,7 @@ export type Play = {
   winners: Player[];
   minutes: number;
   coop: boolean;
+  location?: string;
 };
 export type Library = { plays: Play[]; me?: Player; sample: boolean };
 

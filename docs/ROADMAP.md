@@ -2,7 +2,7 @@
 
 [Product requirements and document index](PRODUCT_REQUIREMENTS.md) · [Architecture](ARCHITECTURE.md) · [Deployment](DEPLOYMENT.md)
 
-**Status** — the [foundation release](../README.md) implements the initial stack and a browser-only dashboard preview. Target Portainer verification remains open. Persistent imports start in milestone 2. The sequence is a proposal for review. Each milestone includes its own tests. The final pass consolidates evidence across features.
+**Status** — milestones 1 and 2 are implemented. The foundation release was deployed on the home server. The [current release](../README.md) adds persistent imports, data quality and replacement safeguards. The next milestone covers the application shell, search, filters and preferences.
 
 ## Delivery sequence
 

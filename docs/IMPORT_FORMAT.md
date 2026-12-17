@@ -4,6 +4,20 @@
 
 **Confirmed workflow** — manual upload of a full Android backup, preview, explicit confirmation and atomic replacement. There is no incremental synchronization, archive of uploads or automatic write-back.
 
+## Milestone 2 implementation
+
+The server accepts a raw UTF-8 JSON request body up to 32 MiB. Requests must come from the same origin. The application stores no uploaded file and sends no backup values to BGG. The server can read both the preview and confirmation bodies. The separate browser-only option sends neither.
+
+| Route | Request and result |
+| --- | --- |
+| `POST /api/import/preview` | Validate the file and return a single-use token, previous and incoming counts, removals by UUID, older-export warning and coverage. |
+| `POST /api/import/confirm` | Send identical bytes, `X-Import-Token` and `X-Confirm-Import: replace`. Revalidate and lock the library state row before consuming the token. Return the committed revision and summary. |
+| `GET /api/status` | Return the current revision, import time and summary, or a null current import on a new stack. |
+
+Preview records contain a token hash, file digest, revision and expiry. Tokens expire after 15 minutes. Expired metadata is removed on a subsequent preview. The application retains the latest library summary only. Unknown optional fields outside supported metadata may be omitted. This is an analytics import, not a backup archive.
+
+The importer requires source UUIDs and the core arrays below. It preserves tags, groups and custom challenge payloads in JSON, and links recognized participant and play tags by source ID. It represents score sections by type and index on ordered rows, with per-cell values and participant positions. Imported local dates are preserved. Dashboard metrics currently read the committed data on demand. Background enrichment, ratings and achievements are future work.
+
 ## Evidence and limits
 
 The observed Android export reports BG Stats v6.15.1. Field names below come from that structure. Presence in one export does not guarantee that another version includes a field or uses the same codes. No personal values or real backup fragments are required for tests.
@@ -53,7 +67,7 @@ For a sheet cell, match its key against result score UUIDs and player UUIDs with
 1. Validate file and nested limits before creating persistent source rows. Use a digest and expiring token bound to the current revision. Never trust a browser-supplied summary.
 2. Preview record counts, date range, coverage, unresolved optional references, current versus incoming size and possible removals. Clearly flag an older export or empty library and require explicit acknowledgement for destructive replacement.
 3. On confirmation, verify the same bytes and token, revalidate and acquire the import lock. Reject stale or replayed confirmations. Cancellation and expiry leave the library intact.
-4. In one transaction invalidate dependent outputs, clear imported children before parents, insert normalized parents before children, resolve links and verify counts. Advance revision and queue rebuilds. Preserve persistent tables described in the [data model](DATABASE_DESIGN.md).
+4. In one transaction invalidate dependent outputs, clear imported children before parents, insert normalized parents before children, resolve links and verify counts. Advance the revision. Queue rebuilds when background calculations are implemented. Preserve persistent tables described in the [data model](DATABASE_DESIGN.md).
 5. Roll back on any database error. After commit expose basic views, recalculate derived data and request permitted enrichment independently. An unavailable integration cannot undo a successful replacement.
 6. Discard temporary file contents on completion or cancellation. Keep only the current summary and operational diagnostics. Recovery after a successful replacement requires another backup or database restore.
 

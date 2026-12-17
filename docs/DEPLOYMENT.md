@@ -2,7 +2,7 @@
 
 [Architecture](ARCHITECTURE.md) · [BGG access](BGG_INTEGRATION.md) · [Roadmap](ROADMAP.md)
 
-**Foundation release.** Follow the [quick start](../README.md) for the current stack. Portainer validation on the target server is pending. The steps for persistent imports, layouts, media and enrichment apply to future releases. The current backup preview runs in the browser. Test persistence with the theme setting.
+**Persistent import release.** Follow the [quick start](../README.md) for the current stack. Upgrading adds database tables through the startup migration. Keep the stack name, PostgreSQL volume and password unchanged. Never share a database dump or a real export in a bug report.
 
 ## Confirmed target
 
@@ -49,7 +49,7 @@ Use Portainer's protected configuration facilities where available. Treat anyone
 2. Ensure the intended branch contains the root deployment files. In Portainer choose **Stacks → Add stack → Repository**. Set stack name `bg-stats`, repository, reference and Compose path as above. For private repositories configure read-only Git access through Portainer.
 3. Set variables and review published ports, volume names and build context. Docker publishes the app on all host interfaces. Restrict the published port to trusted clients using Docker-aware firewall rules. Verify isolation from guest networks, WAN and unintended IPv6 routes.
 4. Deploy. Confirm a local build occurred, the database is healthy, migrations completed and the app reached readiness. Verify `/api/health/live` and `/api/health/ready` without exposing credentials. BGG availability is independent of readiness.
-5. From a trusted device preview synthetic data, change the theme and check totals. Restart the stack and confirm persistence. Check an untrusted client cannot connect and the database has no published host port.
+5. On a new stack import a synthetic backup, change the theme and check totals. On an existing personal stack, check saved totals without replacing the library. Restart the stack and confirm persistence. Check an untrusted client cannot connect and the database has no published host port.
 6. Only after these checks import the personal backup. Anyone with access can see private records and replace them. Do not expose the app through a public tunnel or router port forward.
 
 ## Git updates and recovery

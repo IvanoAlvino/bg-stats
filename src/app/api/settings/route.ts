@@ -1,3 +1,4 @@
+import { sameOrigin } from "@/server/origin";
 import { database, settings } from "@/server/db";
 import { z } from "zod";
 
@@ -14,16 +15,7 @@ export async function GET() {
 }
 
 export async function PUT(request: Request) {
-  // Next.js can build request.url with the container's internal hostname and port.
-  const host = request.headers.get("host")?.toLowerCase();
-  const origin = request.headers.get("origin");
-  const site = request.headers.get("sec-fetch-site");
-  if (
-    !host ||
-    origin !== `${new URL(request.url).protocol}//${host}` ||
-    (site !== null && site !== "same-origin")
-  )
-    return reply({ error: "Origin rejected" }, 403);
+  if (!sameOrigin(request)) return reply({ error: "Origin rejected" }, 403);
   if (request.headers.get("content-type")?.split(";")[0] !== "application/json")
     return reply({ error: "Expected JSON" }, 415);
   if (Number(request.headers.get("content-length") ?? Infinity) > 256)

@@ -626,3 +626,106 @@ dialog p {
     padding: 5px 8px;
   }
 }
+.import-dialog {
+  max-width: min(550px, 94%);
+  max-height: 92dvh;
+  overscroll-behavior: contain;
+}
+.import-dialog button:disabled {
+  opacity: 0.55;
+}
+.drop.dragging,
+.drop:hover {
+  background: var(--active);
+}
+.counts {
+  width: 100%;
+  font-size: 14px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.counts th,
+.counts td {
+  padding: 5px 0;
+  border-bottom: 1px solid var(--border);
+}
+.counts th:first-child {
+  text-align: left;
+}
+.counts th {
+  color: var(--muted);
+  font-weight: 500;
+}
+.coverage {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 13px 20px;
+  margin-block: 12px;
+}
+.coverage > div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.coverage progress {
+  width: 100%;
+  grid-column: span 2;
+  height: 5px;
+  accent-color: var(--accent);
+}
+.warnings {
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--muted);
+}
+.consent,
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.consent input {
+  accent-color: var(--accent);
+  height: 18px;
+  width: 18px;
+}
+.actions {
+  justify-content: flex-end;
+  gap: 16px;
+  margin-top: 22px;
+  flex-wrap: wrap;
+}
+.actions .link {
+  margin-right: auto;
+}
+@media (max-width: 480px) {
+  .import-dialog {
+    padding: 16px;
+  }
+  .actions {
+    gap: 9px;
+  }
+  .actions .primary {
+    padding: 9px;
+  }
+}
+
+.coverage progress {
+  appearance: none;
+  border: 0;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--border);
+}
+.coverage progress::-webkit-progress-bar {
+  background: var(--border);
+}
+.coverage progress::-webkit-progress-value {
+  background: var(--accent);
+}
+.coverage progress::-moz-progress-bar {
+  background: var(--accent);
+}

@@ -16,3 +16,161 @@ model Settings {
   theme     Theme    @default(dark)
   updatedAt DateTime @default(now()) @updatedAt
 }
+
+// Singleton metadata. A revision of zero means no backup has been imported.
+model LibraryState {
+  id         Int       @id @default(1)
+  revision   Int       @default(0)
+  importedAt DateTime?
+  meId       Int?
+  summary    Json?
+  extras     Json?
+}
+
+model ImportPreview {
+  tokenHash String   @id
+  fileHash  String
+  revision  Int
+  expiresAt DateTime
+
+  @@index([expiresAt])
+}
+
+model Game {
+  id          Int            @id
+  uuid        String         @unique
+  name        String
+  bggId       Int?
+  baseGame    Boolean?
+  expansion   Boolean?
+  cooperative Boolean?
+  highestWins Boolean?
+  noPoints    Boolean?
+  data        Json
+  copies      GameCopy[]
+  plays       Play[]
+  uses        ExpansionUse[]
+}
+
+model GameCopy {
+  uuid       String    @id
+  gameId     Int
+  game       Game      @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  owned      Boolean
+  wishlist   Boolean
+  acquiredOn DateTime? @db.Date
+  price      Decimal?  @db.Decimal(20, 6)
+  currency   String?
+  data       Json
+  plays      Play[]
+
+  @@index([gameId])
+}
+
+model Player {
+  id        Int          @id
+  uuid      String       @unique
+  name      String
+  anonymous Boolean
+  npc       Boolean
+  data      Json
+  results   PlayResult[]
+}
+
+model Location {
+  id    Int    @id
+  uuid  String @unique
+  name  String
+  data  Json
+  plays Play[]
+}
+
+model Play {
+  uuid       String         @id
+  gameId     Int
+  game       Game           @relation(fields: [gameId], references: [id])
+  locationId Int?
+  location   Location?      @relation(fields: [locationId], references: [id])
+  copyUuid   String?
+  copy       GameCopy?      @relation(fields: [copyUuid], references: [uuid])
+  playedAt   String
+  minutes    Int?
+  ignored    Boolean
+  teams      Boolean?
+  board      String?
+  comments   String?
+  data       Json
+  results    PlayResult[]
+  expansions ExpansionUse[]
+  sheet      ScoreSheet?
+
+  @@index([playedAt, uuid])
+  @@index([gameId, playedAt])
+  @@index([locationId, playedAt])
+}
+
+model ExpansionUse {
+  playUuid String
+  play     Play   @relation(fields: [playUuid], references: [uuid], onDelete: Cascade)
+  position Int
+  gameId   Int
+  game     Game   @relation(fields: [gameId], references: [id])
+
+  @@id([playUuid, position])
+  @@index([gameId])
+}
+
+model PlayResult {
+  playUuid  String
+  play      Play     @relation(fields: [playUuid], references: [uuid], onDelete: Cascade)
+  position  Int
+  playerId  Int
+  player    Player   @relation(fields: [playerId], references: [id])
+  scoreUuid String?
+  rawScore  String?
+  score     Decimal? @db.Decimal(28, 8)
+  rank      Int?
+  winner    Boolean?
+  role      String?
+  team      String?
+  teamRole  String?
+  seat      Int?
+  starting  Boolean?
+  newPlayer Boolean?
+  npc       Boolean?
+
+  @@id([playUuid, position])
+  @@index([playerId, playUuid])
+}
+
+model ScoreSheet {
+  playUuid String     @id
+  play     Play       @relation(fields: [playUuid], references: [uuid], onDelete: Cascade)
+  template Json
+  rows     ScoreRow[]
+}
+
+model ScoreRow {
+  playUuid     String
+  sheet        ScoreSheet  @relation(fields: [playUuid], references: [playUuid], onDelete: Cascade)
+  position     Int
+  section      String
+  sectionIndex Int
+  label        String?
+  data         Json
+  cells        ScoreCell[]
+
+  @@id([playUuid, position])
+}
+
+model ScoreCell {
+  playUuid       String
+  rowIndex       Int
+  row            ScoreRow @relation(fields: [playUuid, rowIndex], references: [playUuid, position], onDelete: Cascade)
+  sourceKey      String
+  resultPosition Int?
+  rawScore       String?
+  score          Decimal? @db.Decimal(28, 8)
+
+  @@id([playUuid, rowIndex, sourceKey])
+}
