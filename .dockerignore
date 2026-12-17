@@ -1,0 +1,15 @@
+**
+!package.json
+!package-lock.json
+!tsconfig.json
+!postcss.config.mjs
+!next.config.mjs
+!prisma.config.ts
+!prisma/
+!prisma/**
+!src/
+!src/**
+!scripts/
+!scripts/**
+**/.env*
+**/[Bb][Gg][Ss]tats*.json

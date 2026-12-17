@@ -1,0 +1,82 @@
+# Analytics rules and test cases
+
+[Product requirements](PRODUCT_REQUIREMENTS.md) · [Import contract](IMPORT_FORMAT.md) · [Design system](DESIGN_SYSTEM.md)
+
+The feature set is agreed. The definitions and thresholds below are proposed defaults for reproducible implementation. They are independent of undocumented BG Stats calculations. All examples are synthetic.
+
+## Population and periods
+
+Start with distinct plays in the filter scope. Exclude ignored plays from normal totals. Keep them available through an explicit history filter. Show incomplete records separately where identifiable. Count recorded activity even with missing outcomes, but exclude incomplete or unresolved outcomes from result metrics.
+
+Use the configured timezone, local day boundaries and half-open periods from start inclusive to next boundary exclusive. Weeks begin on the configured day. Offer today, current week/month/quarter/year, last 7/30/90/365 calendar days including today, previous month/year, a selected year, all time and custom inclusive dates. Compare with the prior equivalent interval or same dates last year. Mark partial periods, clamp unavailable leap dates and suppress percentage change for zero baselines.
+
+Combine different filter categories with AND. Within a category default to OR. Player matching explicitly offers any, all or exact human participants. Personal measures require the selected profile to have participated. No resolved personal profile means unavailable personal metrics. Never count expansions, result rows or copies as additional plays.
+
+## Core metrics
+
+| Measure | Rule |
+| --- | --- |
+| Plays and active days | Distinct play UUIDs and distinct local play dates. Count each overnight play on its start date. |
+| Unique games | Distinct primary game identities. Report expansion uses alongside this figure. |
+| New to me | First recorded participation by the selected player in a title falls in the period. Search earlier history before applying the date filter. Label as first recorded when history is limited. |
+| Unique companions | Distinct identifiable human players other than the selected participant in shared plays. Exclude NPCs and anonymous placeholders from identity-based totals. |
+| Playtime | Sum positive known minutes once per play. Display known count over eligible count. Mean divides by known durations only. |
+| H-index | Sort play counts by primary game descending. Find the largest position h whose count is at least h. Empty history gives zero. |
+| Win rate | Competitive wins divided by resolved competitive appearances. A recorded shared win counts as a win for each winner. Also show shared win count. Keep solo, cooperative and team breakdowns distinct. |
+| Adjusted wins | For a resolved contest with k winners, allocate 1/k win credit to each winner. Expected credit is 1/n for n competing individuals or teams under equal chances. Sum credit minus expectation over contests. |
+| Score distribution | Numeric scores only, including zero. Report sample size, median, mean, range, quartiles and sample standard deviation when at least two observations exist. Compare within compatible game, variant and scoring units. |
+| Winning margin | Difference between the best and runner-up scores in the correct direction. Use zero for a confirmed tie at the top. Suppress when manual outcomes contradict numeric order. |
+
+### Worked checks
+
+- Four distinct games with counts 6, 4, 3 and 1 yield 14 plays and an H-index of 3.
+- Durations of 30, 60 and unrecorded yield 90 recorded minutes, a mean of 45 and coverage of 2/3.
+- In a four-person two-way shared victory, each winner gets one recorded win, 0.5 adjusted credit and 0.25 expected credit. Total adjusted credit across the table equals one.
+- One winning appearance and one unknown outcome give 1/1 resolved wins with 1/2 coverage. Always display both figures.
+
+## Outcome classification
+
+Use reliably decoded play mode first and game defaults second. Treat cooperation and teams as independent dimensions. Preserve source winner flags, manual decisions and ranks. A manual winner can establish victory without establishing the order of the other participants. Flag conflicting records. Do not assign everyone else last place.
+
+| Mode | Treatment |
+| --- | --- |
+| Individual competition | Prefer complete valid ranks. Allow tied ranks. Infer rankings only from complete comparable scores with verified direction and no contradictory decision. |
+| Team competition | Group verified memberships, count one competing unit per team, require consistent team outcomes and rank each team once. |
+| Cooperative | Count one shared success or failure per resolved mission. All-false flags alone cannot distinguish an unfinished game from a loss without verified mode semantics. |
+| Solo | Separate personal bests, score history and explicit scenario outcomes. |
+| NPC or anonymous involvement | Show in history. Exclude from initial skill ratings and named rivalry comparisons where identity or fairness is uncertain. |
+| Missing outcome or conflicting mode | Keep in activity and show a reason for exclusion. |
+
+### TrueSkill and comparisons
+
+Maintain separate per-game ratings with an explicit versioned parameter set. Pin and test a compatible implementation before using it. Replay eligible ranked results by play time and UUID as a deterministic fallback. Flag identical or imprecise timestamps. Rebuild fully on replacement. Record before/after mean and uncertainty for every rated participant.
+
+Proposed leaderboard score is mean minus three standard deviations. Display uncertainty, sample count and last rated play. Allow a configurable minimum, initially five rated appearances for a published ranking. Keep lower samples visible as provisional. Team updates use the teams together. Validate draws, identical priors, underdog wins and repeated replay. Experimental overall ratings require their own replay and label because games measure different skills.
+
+For a player pair count shared eligible contests on opposing sides only. Compare finishing ranks, awarding 1 for ahead, 0.5 for equal and 0 for behind. Divide by comparable meetings. A second-place finisher beats a third-place finisher in this matrix even if neither won. Reverse cells sum to 100% before rounding. Include wins, ties, losses and a link to those meetings. Hide self-comparisons.
+
+## Game and group analysis
+
+- Analyze starting advantage, seat, role, faction, board, expansion and experience only where recorded and interpretable. Keep unclassified roles separate. Compare against player-count-adjusted expectations. Show observations and group sizes, never causal claims.
+- For scoring breakdowns group compatible templates by game, version, variant and scoring category. Exclude subtotal duplication, unresolved cells and unused rows. Separate rounds from lifetime totals. Compare category averages, winner distributions and personal trends.
+- For cooperation show joint attempts, successes, party composition, streaks and performance by board or role. Report attempts until first success only with stable scenario identities and known outcomes.
+- Sort plays by local start. Proposed session rule groups consecutive plays at a known common location with at least one shared identifiable human and a gap up to 90 minutes from the previous known end. Permit midnight crossings. Use a start-time estimate when duration is unknown and flag the suggestion. Allow manual split, join and exclusion by UUID.
+- Distinguish summed play minutes from elapsed session time. Overlaps can exceed elapsed time. Count attendees once per session. A group is an exact set of human participants unless the user chooses a subset. Keep cooperative outcomes separate from individual session standings.
+
+## Collection and discovery
+
+Ownership is a property of a copy. Count a title once if any copy is owned. Offer separate title, copy and expansion counts. A title has recorded use if played directly or explicitly used as an expansion. Label primary plays and expansion uses separately.
+
+- Utilization equals owned titles with recorded use divided by owned titles in scope. List unplayed titles and configurable inactivity independently. No owned titles means unavailable.
+- Sum known paid amounts per currency. Never treat missing amounts as zero or convert without a verified rate. Show priced-copy coverage. Distinguish explicitly free copies.
+- Per-copy cost per play divides known price by linked qualifying uses. Cost per hour uses known linked minutes divided by 60 as the denominator. Without linked uses, show unavailable. Keep title-level estimates separately labeled.
+- Example — a copy costing 24 with three linked one-hour plays yields 8 per play and 8 per hour. A second copy of unknown price leaves expenditure coverage at 1/2.
+- Acquisition trends require actual dates. Reconstruct historical ownership only from verified events. Current ownership cannot establish what was owned in a past year.
+
+## Time, goals and reports
+
+Count streaks on consecutive distinct local days, weeks or months with activity. A current streak may extend through the last completed period when the current one is still open. Count win streaks on eligible contests and explain skipped outcomes. Activity heatmaps expose metric, timezone and missing time coverage.
+
+Evaluate challenges against the full eligible history inside each recurrence period. For a fixed 10×10, sum each chosen title's plays capped at ten. Dynamic 10×10 takes the ten largest capped counts with UUID tie-breaking. Completion requires 100 credited plays. Forecast using elapsed pace only when positive and show remaining plays per week. Keep custom definitions through replacement.
+
+Evaluate tiered achievements chronologically. Record the first qualifying date and evidence for each tier. Recalculate after corrections. Do not award historical ownership achievements without evidence. For Wrapped, compare complete or equally elapsed periods, show supporting metrics behind playful labels and skip insights without sufficient data. Exports must reconcile with the same filtered queries as the UI.

@@ -1,0 +1,628 @@
+@import "tailwindcss";
+
+body {
+  background: #0b0f1b;
+}
+.shell {
+  --bg: #0c101c;
+  --nav: #101523;
+  --surface: #161c2c;
+  --border: #262e41;
+  --text: #f4f6ff;
+  --muted: #a1acc3;
+  --accent: #a798ff;
+  --active: #28254b;
+  --hover: #20283c;
+  display: grid;
+  grid-template-columns: 224px minmax(0, 1fr);
+  color: var(--text);
+  background: var(--bg);
+  min-height: 100vh;
+  font-size: 14px;
+  line-height: 1.45;
+  color-scheme: dark;
+}
+.shell.light {
+  --bg: #f4f6fc;
+  --nav: white;
+  --surface: white;
+  --border: #dfe4f1;
+  --text: #121932;
+  --muted: #57627a;
+  --accent: #5940d5;
+  --active: #efebff;
+  --hover: #f1f3fc;
+  color-scheme: light;
+}
+button,
+select,
+.drop {
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+button:hover {
+  color: var(--accent);
+}
+:focus-visible,
+label:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+aside {
+  display: flex;
+  flex-direction: column;
+  background: var(--nav);
+  border-right: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  padding: 0 16px;
+}
+.brand,
+.profile,
+.crumb,
+.metric-name,
+.legend,
+.period,
+.search,
+.pagination,
+footer {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.brand {
+  font-size: 22px;
+  letter-spacing: -0.7px;
+  height: 85px;
+  padding-left: 9px;
+}
+.brand div,
+.profile i,
+.avatar,
+.metric-name span,
+.icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  flex-shrink: 0;
+}
+.brand div {
+  color: white;
+  background: linear-gradient(145deg, #9d8aff, #6346ec);
+  box-shadow: 0 3px 14px #6346ec3a;
+}
+nav {
+  margin-top: 22px;
+}
+aside button {
+  display: flex;
+  width: 100%;
+  justify-content: flex-start;
+  gap: 13px;
+  font-weight: 500;
+  min-height: 44px;
+  padding: 0 14px;
+  margin-bottom: 5px;
+  border-radius: 9px;
+  color: var(--muted);
+}
+aside button svg,
+.icon svg {
+  width: 19px;
+  height: 19px;
+}
+aside button:hover,
+.icon:hover,
+.period:hover,
+.games button:hover,
+.plays button:hover {
+  background: var(--hover);
+}
+aside button[aria-current] {
+  background: var(--active);
+  color: var(--accent);
+}
+.bottom {
+  margin-top: auto;
+}
+.profile {
+  padding: 21px 8px;
+  border-top: 1px solid var(--border);
+  margin-top: 13px;
+}
+.profile i,
+.avatar {
+  color: #e5ddff;
+  background: linear-gradient(150deg, #6154b5, #342972);
+  font-weight: 600;
+  font-style: normal;
+  border-radius: 50%;
+}
+.profile small {
+  color: var(--muted);
+  font-size: 12px;
+}
+strong {
+  font-weight: 550;
+  color: var(--text);
+}
+.topline {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  border-bottom: 1px solid var(--border);
+  padding: 0 3.2%;
+  height: 72px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.toggle {
+  border-right: 1px solid var(--border);
+  padding-right: 17px;
+}
+.primary {
+  font-weight: 550;
+  background: #7156e9;
+  color: white;
+  padding: 10px 15px;
+  border-radius: 9px;
+  box-shadow: inset 0 1px #ffffff30;
+}
+.primary:hover {
+  background: #5e45d4;
+  color: white;
+}
+.content {
+  padding: 30px 3.2%;
+  max-width: 1600px;
+  margin: auto;
+}
+header,
+.heading,
+.number {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+header {
+  margin-bottom: 26px;
+}
+h1 {
+  font-size: 30px;
+  letter-spacing: -1px;
+  font-weight: 650;
+}
+p,
+footer {
+  color: var(--muted);
+}
+.period,
+.search {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 10px 13px;
+  font-weight: 500;
+  position: relative;
+  font-size: 13px;
+}
+.period select {
+  appearance: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  padding-left: 40px;
+  outline: none;
+}
+.period {
+  justify-content: space-between;
+  width: 134px;
+  height: 40px;
+}
+.period svg {
+  pointer-events: none;
+  color: var(--muted);
+}
+option {
+  background: var(--surface);
+}
+.metrics,
+.columns {
+  display: grid;
+  gap: 18px;
+  margin-bottom: 20px;
+}
+.metrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.columns {
+  grid-template-columns: minmax(0, 1.7fr) minmax(325px, 1fr);
+}
+article,
+dialog {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  padding: 21px 23px;
+  min-width: 0;
+}
+.metrics article {
+  padding: 18px 20px;
+}
+.metric-name {
+  color: var(--muted);
+  font-weight: 500;
+  gap: 10px;
+}
+.metric-name span {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+}
+.number {
+  margin-top: 13px;
+}
+.number b {
+  font-size: clamp(23px, 2.1vw, 34px);
+  line-height: 1.2;
+  font-weight: 620;
+  letter-spacing: -0.7px;
+  white-space: nowrap;
+}
+.number small {
+  font-size: 0.64em;
+  margin-left: 2px;
+}
+.number svg {
+  min-width: 0;
+  max-width: 45%;
+}
+.heading {
+  min-height: 32px;
+}
+h2,
+h3 {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.45px;
+}
+.link {
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 550;
+  gap: 6px;
+}
+.link:hover {
+  text-decoration: underline;
+}
+.link svg {
+  width: 15px;
+  height: 15px;
+}
+.tabs {
+  background: var(--bg);
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 9px;
+  gap: 3px;
+}
+.tabs button {
+  font-weight: 500;
+  border-radius: 6px;
+  font-size: 12px;
+  padding: 5px 13px;
+  color: var(--muted);
+}
+.tabs [aria-pressed="true"] {
+  color: var(--text);
+  background: var(--hover);
+  box-shadow: 0 1px 5px #0001;
+}
+.legend {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 17px 0 8px;
+  gap: 7px;
+}
+.legend i {
+  width: 8px;
+  height: 8px;
+  background: #9281ff;
+  border-radius: 50%;
+}
+.trend {
+  height: 245px;
+}
+.games,
+.plays {
+  margin-top: 14px;
+}
+.games button,
+.plays button {
+  width: 100%;
+  padding: 8px 4px;
+  gap: 14px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.games button {
+  display: flex;
+}
+.games strong,
+.plays strong {
+  font-size: 14px;
+}
+.track {
+  display: block;
+  width: 100%;
+  height: 5px;
+  background: var(--border);
+  border-radius: 10px;
+  margin-top: 8px;
+}
+.track span {
+  background: linear-gradient(90deg, #735bec, #a293ff);
+  display: block;
+  height: 100%;
+  border-radius: 10px;
+}
+.art {
+  width: 43px;
+  height: 43px;
+  border-radius: 7px;
+  flex-shrink: 0;
+}
+.plays button {
+  display: grid;
+  grid-template-columns: minmax(180px, 2fr) 1fr 0.65fr 0.8fr 1fr 16px;
+  text-align: left;
+  padding-block: 12px;
+  border-top: 1px solid var(--border);
+}
+.plays button > span:nth-child(3),
+.plays button > span:nth-child(4) {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.plays button > span > svg:not(.art) {
+  width: 15px;
+  height: 15px;
+}
+.plays .art {
+  width: 37px;
+  height: 37px;
+}
+.pagination {
+  justify-content: center;
+  margin-top: 15px;
+}
+.search input {
+  outline: none;
+  width: 100%;
+  min-width: 0;
+}
+.wrap {
+  flex-wrap: wrap;
+}
+footer {
+  justify-content: center;
+  font-size: 13px;
+  margin-top: 22px;
+  flex-wrap: wrap;
+}
+dialog {
+  margin: auto;
+  max-width: min(430px, 93%);
+  color: var(--text);
+  width: 100%;
+  padding: 24px;
+  overflow-wrap: anywhere;
+}
+dialog::backdrop {
+  background: #040716aa;
+  backdrop-filter: blur(4px);
+}
+dialog p {
+  margin: 15px 0;
+}
+.drop {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  justify-content: center;
+  padding: 30px;
+  color: var(--accent);
+  border: 1px dashed;
+  border-radius: 10px;
+}
+[role="alert"] {
+  padding: 10px;
+  background: var(--active);
+  border-radius: 8px;
+  color: var(--text);
+}
+@media (min-width: 1001px) {
+  .compact {
+    grid-template-columns: 78px minmax(0, 1fr);
+  }
+  .compact aside span,
+  .compact .brand b {
+    display: none;
+  }
+  .compact aside button,
+  .compact .brand,
+  .compact .profile {
+    justify-content: center;
+    padding: 0;
+  }
+  .compact .profile {
+    padding: 20px 0;
+  }
+}
+@media (max-width: 1180px) {
+  .shell:not(.compact) {
+    grid-template-columns: 185px minmax(0, 1fr);
+  }
+  .metrics,
+  .columns {
+    gap: 12px;
+  }
+  article,
+  .metrics article {
+    padding: 16px;
+  }
+  .number svg {
+    max-width: 35%;
+  }
+}
+@media (max-width: 1000px) {
+  .shell,
+  .shell:not(.compact) {
+    display: block;
+  }
+  aside {
+    height: auto;
+    position: static;
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    padding: 0 3%;
+    border-bottom: 1px solid var(--border);
+  }
+  .toggle,
+  .profile {
+    display: none;
+  }
+  nav {
+    display: flex;
+    gap: 3px;
+    margin: 0;
+  }
+  aside button {
+    margin: 0;
+    padding: 0 10px;
+    width: auto;
+    gap: 6px;
+  }
+  .bottom {
+    margin: 0 0 0 auto;
+  }
+  .brand {
+    height: 65px;
+    padding-left: 0;
+    font-size: 18px;
+  }
+  .content {
+    padding-top: 16px;
+  }
+  .columns {
+    grid-template-columns: minmax(0, 1.4fr) minmax(295px, 1fr);
+  }
+  .topline {
+    height: 58px;
+  }
+}
+@media (max-width: 760px) {
+  .columns {
+    grid-template-columns: 100%;
+  }
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .brand b,
+  .bottom span,
+  .plays button > span:nth-child(3),
+  .plays button > span:nth-child(5) {
+    display: none;
+  }
+  .plays button {
+    grid-template-columns: minmax(115px, 2fr) 1.2fr 1fr 16px;
+    gap: 6px;
+  }
+}
+@media (max-width: 590px) {
+  aside {
+    justify-content: space-between;
+    gap: 3px;
+  }
+  nav {
+    flex: 1;
+    justify-content: space-around;
+  }
+  aside button {
+    flex-direction: column;
+    font-size: 10px;
+    gap: 3px;
+    padding: 6px;
+  }
+  .crumb {
+    display: none;
+  }
+  .topline {
+    gap: 6px;
+  }
+  .topline::before {
+    content: "BG Stats";
+    font-weight: 700;
+    color: var(--text);
+    font-size: 17px;
+  }
+  h1 {
+    font-size: 24px;
+  }
+  header p {
+    font-size: 12px;
+    max-width: 95%;
+  }
+  header {
+    margin-bottom: 15px;
+  }
+  .period {
+    width: 125px;
+  }
+  .metrics article {
+    padding: 12px;
+  }
+  .number {
+    margin-top: 6px;
+  }
+  .number b {
+    font-size: 21px;
+  }
+  .metric-name {
+    font-size: 12px;
+    gap: 5px;
+  }
+  .plays button {
+    grid-template-columns: minmax(0, 1fr) 92px 15px;
+  }
+  .plays button > span:nth-child(4) {
+    display: none;
+  }
+  .games button {
+    gap: 9px;
+  }
+  .trend {
+    height: 210px;
+  }
+  .tabs button {
+    padding: 5px 8px;
+  }
+}
