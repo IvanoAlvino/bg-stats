@@ -3,6 +3,7 @@ import { Clock3, UsersRound, ChevronRight } from "lucide-react";
 import { Art } from "../art";
 import { byFrequency, type Play, type Game } from "@/domain/preview";
 import { dateText, numberText, type Preferences } from "@/domain/workspace";
+import { inPeriod } from "@/domain/layout";
 const format = (minutes: number) =>
   minutes ? `${Math.floor(minutes / 60)}h ${minutes % 60}m` : "—";
 export function Spark({ points, color }: { points: number[]; color: string }) {
@@ -39,13 +40,18 @@ export function GameList({
   plays,
   choose,
   limit,
+  compare,
 }: {
   plays: Play[];
   prefs: Preferences;
   choose: (g: Game) => void;
   limit?: number;
+  compare?: { plays: Play[]; name: string };
 }) {
   const rows = byFrequency(plays, (p) => [p.game]);
+  const before = new Map<number, number>();
+  for (const p of compare?.plays ?? [])
+    before.set(p.game.id, (before.get(p.game.id) ?? 0) + 1);
   return (
     <div className="games">
       {rows.slice(0, limit).map(({ item, count }) => (
@@ -57,8 +63,17 @@ export function GameList({
               <span style={{ width: `${(100 * count) / rows[0].count}%` }} />
             </span>
           </span>
-          <span>
+          <span className="game-count">
             {numberText(count, prefs)} {count === 1 ? "play" : "plays"}
+            {compare && (
+              <small className="then-count">
+                {before.get(item.id)
+                  ? numberText(before.get(item.id)!, prefs) +
+                    " " +
+                    inPeriod(compare.name)
+                  : "none " + inPeriod(compare.name)}
+              </small>
+            )}
           </span>
         </button>
       ))}

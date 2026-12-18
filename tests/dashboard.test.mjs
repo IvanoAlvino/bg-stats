@@ -22,6 +22,7 @@ import {
   compareOptions,
   periodNames,
   periodPhrase,
+  inPeriod,
 } from "../src/domain/layout.ts";
 import { series } from "../src/domain/preview.ts";
 
@@ -324,4 +325,12 @@ test("period phrases read as plain words", () => {
     periodPhrase("Custom", { start: "2025-03-01", end: "2025-03-10" }, date),
     "between 2025-03-01 and 2025-03-10",
   );
+});
+
+test("compared periods read as plain words inside a sentence", () => {
+  assert.equal(inPeriod("Previous week"), "in the previous week");
+  assert.equal(inPeriod("Same month last year"), "in the same month last year");
+  assert.equal(inPeriod("October 2026"), "in October 2026");
+  assert.equal(inPeriod("2025"), "in 2025");
+  assert.equal(inPeriod("Yesterday"), "yesterday");
 });

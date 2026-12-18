@@ -727,3 +727,34 @@
 .tile .compare-change.decline {
   color: var(--change-decline);
 }
+.compare-legend {
+  gap: 14px;
+  margin-bottom: 0;
+}
+.compare-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 550;
+}
+.compare-legend .now {
+  color: var(--period-now);
+}
+.compare-legend .then {
+  color: var(--period-then);
+}
+.compare-legend .now i {
+  background: var(--period-now);
+}
+.compare-legend .then i {
+  background: var(--period-then);
+}
+.tile .games .game-count {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.tile .games .then-count {
+  color: var(--period-then);
+  font-size: 11px;
+}

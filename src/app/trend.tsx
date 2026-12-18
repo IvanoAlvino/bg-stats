@@ -11,12 +11,18 @@ export default function Trend({
   labels,
   points,
   unit,
+  name,
+  compare,
   light,
   pick,
 }: {
   labels: string[];
   points: (number | null)[];
   unit: string;
+  /** Name of the current period, shown in the tooltip when comparing. */
+  name?: string;
+  /** The compared period, drawn as a dashed amber line. */
+  compare?: { name: string; labels: string[]; points: (number | null)[] };
   light: boolean;
   pick: (index: number) => void;
 }) {
@@ -25,6 +31,7 @@ export default function Trend({
     const el = ref.current!;
     const chart = init(el, null, { renderer: "svg" });
     const color = light ? "#5943de" : "#9281ff";
+    const amber = light ? "#a86a00" : "#f0b350";
     const label = {
       color: light ? "#475569" : "#9aa5bb",
       fontSize: 12,
@@ -40,6 +47,27 @@ export default function Trend({
         backgroundColor: "#20283d",
         borderWidth: 0,
         textStyle: { color: "#fff" },
+        ...(compare && {
+          formatter: (params: unknown) =>
+            (
+              params as {
+                seriesIndex: number;
+                dataIndex: number;
+                value: number | null;
+              }[]
+            )
+              .map(
+                (p) =>
+                  (p.seriesIndex
+                    ? compare.name +
+                      " · " +
+                      (compare.labels[p.dataIndex] || "—")
+                    : name + " · " + labels[p.dataIndex]) +
+                  ": " +
+                  (p.value ?? "—"),
+              )
+              .join("\n"),
+        }),
       },
       xAxis: {
         type: "category",
@@ -79,16 +107,34 @@ export default function Trend({
           },
           data: points,
         },
+        ...(compare
+          ? [
+              {
+                name: compare.name,
+                type: "line",
+                smooth: 0.3,
+                smoothMonotone: "x",
+                symbol: "circle",
+                symbolSize: 5,
+                itemStyle: { color: amber },
+                lineStyle: { color: amber, width: 2, type: "dashed" },
+                data: compare.points,
+                z: 1,
+              },
+            ]
+          : []),
       ],
     });
-    chart.on("click", "series.line", ({ dataIndex }) => pick(dataIndex));
+    chart.on("click", "series.line", ({ seriesIndex, dataIndex }) => {
+      if (!seriesIndex) pick(dataIndex);
+    });
     const watcher = new ResizeObserver(() => chart.resize());
     watcher.observe(el);
     return () => {
       watcher.disconnect();
       chart.dispose();
     };
-  }, [labels, points, unit, light, pick]);
+  }, [labels, points, unit, name, compare, light, pick]);
   return (
     <>
       <div className="trend" aria-hidden ref={ref} />
@@ -99,6 +145,7 @@ export default function Trend({
             <tr key={v}>
               <th>{v}</th>
               <td>{points[i] ?? "—"}</td>
+              {compare && <td>{compare.points[i] ?? "—"}</td>}
             </tr>
           ))}
         </tbody>

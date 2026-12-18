@@ -25,6 +25,8 @@ import {
 import {
   type Metric,
   type Widget,
+  comparedMetrics,
+  inPeriod,
   metrics,
   periodPhrase,
   titles,
@@ -94,8 +96,7 @@ function Figure({
     k === "plays" || k === "games" || k === "minutes" || k === "players"
       ? s.series.values.map((v) => v[k])
       : [];
-  const diff =
-    value !== null && prev && prev.value !== null ? value - prev.value : null;
+  const compared = !!(prev && s.previous && comparedMetrics.includes(k));
   return (
     <>
       {k === "hIndex" && (
@@ -122,7 +123,7 @@ function Figure({
           {name}
         </span>
         <span className="number">
-          <b className={s.previous ? "current-value" : undefined}>
+          <b className={compared ? "current-value" : undefined}>
             {valueText(k, value, prefs)}
           </b>
           {points.length > 1 && <Spark color={color} points={points} />}
@@ -137,7 +138,7 @@ function Figure({
           Win rates by game <ArrowRight />
         </button>
       )}
-      {prev && s.previous && (
+      {compared && (
         <Compared keyName={k} name={name} population={s} board={board} />
       )}
     </>
@@ -262,6 +263,22 @@ function Activity({ widget: w, population: s, board }: TileProps) {
       : v.plays,
   );
   const name = w.title || titles[w.kind];
+  const before = s.previous?.series;
+  // The compared period is drawn by position: day 1 against day 1.
+  const compare = before && {
+    name: s.names.then,
+    labels: labels.map((_, i) => before.labels[i] ?? ""),
+    points: labels.map((_, i) => {
+      const v = before.values[i];
+      if (!v)
+        return i < before.labels.length || !before.labels.length ? 0 : null;
+      return hours
+        ? v.plays && !v.minutes
+          ? null
+          : Number((v.minutes / 60).toFixed(2))
+        : v.plays;
+    }),
+  };
   function pick(i: number) {
     const group = groups[i]?.filter((p) => !hours || p.minutes > 0);
     if (group?.length)
@@ -287,8 +304,20 @@ function Activity({ widget: w, population: s, board }: TileProps) {
         <p>{s.rows.length ? "No recorded durations." : "No matching plays."}</p>
       ) : (
         <>
+          {compare && (
+            <div className="legend compare-legend">
+              <span className="now">
+                <i />
+                {s.names.now}
+              </span>
+              <span className="then">
+                <i />
+                {s.names.then}
+              </span>
+            </div>
+          )}
           <div className="legend">
-            <i />
+            {!compare && <i />}
             {hours
               ? "Hours played · " +
                 s.metrics.minutes.note[0].toLowerCase() +
@@ -299,6 +328,8 @@ function Activity({ widget: w, population: s, board }: TileProps) {
             labels={labels}
             points={points}
             unit={hours ? "Hours" : "Plays"}
+            name={compare ? s.names.now : undefined}
+            compare={compare}
             light={board.prefs.theme === "light"}
             pick={pick}
           />
@@ -577,6 +608,7 @@ export function Tile(props: TileProps) {
           prefs={prefs}
           plays={rows}
           limit={w.limit}
+          compare={s.previous && { plays: s.previous.rows, name: s.names.then }}
           choose={(g) =>
             inspect(
               g.name,

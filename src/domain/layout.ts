@@ -124,6 +124,23 @@ export function periodPhrase(
   if (period.startsWith("Last ")) return "in the " + period.toLowerCase();
   return period.toLowerCase();
 }
+// The compared period inside a sentence: "in the previous week",
+// "in the same month last year", "in October 2026", "yesterday".
+export function inPeriod(name: string) {
+  if (name === "Yesterday" || name === "Today") return name.toLowerCase();
+  if (/^(Previous|Same|Period|Selected|Last|This) /.test(name + " "))
+    return "in the " + name[0].toLowerCase() + name.slice(1);
+  return "in " + name;
+}
+// Key figures where a change between two periods is useful to read.
+export const comparedMetrics: Metric[] = [
+  "plays",
+  "minutes",
+  "days",
+  "games",
+  "first",
+  "winRate",
+];
 // Widget kinds that were removed. Saved layouts drop them on load.
 const retired = new Set(["companions"]);
 const id = z.string().regex(/^[a-zA-Z0-9_-]{1,48}$/);
