@@ -668,10 +668,10 @@ aside button.profile {
 }
 .explorer .score-sheet th,
 .explorer .score-sheet td {
-  padding: 8px 12px;
+  padding: 8px 18px;
 }
 .explorer .score-sheet thead th:not(:first-child) {
-  max-width: 96px;
+  max-width: 144px;
   overflow: hidden;
   text-overflow: ellipsis;
   text-align: center;
@@ -684,8 +684,8 @@ aside button.profile {
   left: 0;
   z-index: 1;
   background: var(--surface);
-  min-width: 140px;
-  max-width: 220px;
+  min-width: 210px;
+  max-width: 330px;
   white-space: normal;
 }
 .explorer .score-sheet tbody th small {
@@ -695,7 +695,7 @@ aside button.profile {
   font-weight: 400;
 }
 .explorer .score-sheet td {
-  min-width: 56px;
+  min-width: 84px;
   text-align: center;
 }
 .explorer .score-sheet td.best {
