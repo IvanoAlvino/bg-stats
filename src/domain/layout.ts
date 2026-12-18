@@ -25,6 +25,7 @@ export const titles = {
   recent: "Recent plays",
   places: "Frequent locations",
   goals: "Challenge pace",
+  today: "On this day",
 };
 export type Metric = keyof typeof metrics;
 export type Kind = keyof typeof titles;
@@ -40,7 +41,7 @@ export const categories: Record<string, Kind[]> = {
     "hIndex",
   ],
   Personal: ["winRate", "first", "highlights", "goals"],
-  Activity: ["trend", "calendar", "recent", "places", "people"],
+  Activity: ["trend", "calendar", "recent", "today", "places", "people"],
   Library: ["top", "usage", "strip"],
 };
 export const sizes = ["desktop", "tablet", "phone"] as const;
@@ -270,6 +271,7 @@ export const initialKinds: Kind[] = [
   "goals",
   "highlights",
   "recent",
+  "today",
 ];
 
 export function addWidget(layout: Layout, kind: Kind, id: string): Layout {

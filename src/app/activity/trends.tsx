@@ -7,16 +7,10 @@ import {
   measure,
   activityStreak,
   gamingGroups,
-  memories,
   winStreak,
 } from "@/domain/activity";
 import { timeline, people } from "@/domain/sessions";
-import {
-  dateText,
-  keyFor,
-  matchesPlay,
-  normalizeSearch,
-} from "@/domain/workspace";
+import { dateText, keyFor, normalizeSearch } from "@/domain/workspace";
 import { Evidence } from "../analytics/shared";
 import {
   duration,
@@ -24,7 +18,6 @@ import {
   useExplorer,
   usePage,
   LinkTo,
-  HistoryList,
 } from "../explorer/shared";
 import { useMemo } from "react";
 
@@ -271,87 +264,6 @@ export function Streaks() {
           />
         </article>
       </div>
-    </>
-  );
-}
-export function Memories() {
-  const { all, today, view, update, prefs, open } = useExplorer();
-  const date = view.memoryDate ?? today;
-  const source = all.filter((p) =>
-    matchesPlay(p, view.filters, { start: "", end: "" }),
-  );
-  const result = memories(source, date);
-  const last = source.find((p) => !p.ignored && p.date < today);
-  return (
-    <>
-      <article>
-        <div className="activity-line">
-          <h2>On this day</h2>
-          <div className="act-nav">
-            <button
-              className="link"
-              onClick={() => update({ memoryDate: today })}
-            >
-              Today
-            </button>
-            <input
-              aria-label="Memory date"
-              type="date"
-              min="0001-01-01"
-              max="9999-12-31"
-              value={date}
-              onChange={(e) => {
-                if (e.target.value && e.target.validity.valid)
-                  update({ memoryDate: e.target.value });
-              }}
-            />
-          </div>
-        </div>
-        <p>
-          Earlier years on the same month and day across all periods. Other
-          filters still apply.
-        </p>
-        {result.anniversaries.length > 0 && (
-          <>
-            <h2>First play anniversaries</h2>
-            {result.anniversaries.map((p) => (
-              <button
-                key={p.uuid}
-                className="act-week"
-                onClick={() => open({ kind: "play", play: p })}
-              >
-                <strong>{p.game.name}</strong>
-                <span>
-                  {Number(date.slice(0, 4)) - Number(p.date.slice(0, 4))} yr ·{" "}
-                  {dateText(p.date, prefs)}
-                </span>
-              </button>
-            ))}
-          </>
-        )}
-        {!result.plays.length && (
-          <>
-            <p>No earlier plays on this date.</p>
-            {last && (
-              <button
-                className="link"
-                onClick={() => open({ kind: "play", play: last })}
-              >
-                Revisit {dateText(last.date, prefs)}
-              </button>
-            )}
-          </>
-        )}
-      </article>
-      {!!result.plays.length && (
-        <article>
-          <h2>
-            {result.plays.length} past{" "}
-            {result.plays.length === 1 ? "play" : "plays"}
-          </h2>
-          <HistoryList items={result.plays} mode="Timeline" />
-        </article>
-      )}
     </>
   );
 }
