@@ -4,6 +4,19 @@
 
 **Decision** — enrich the local catalog with BoardGameGeek (BGG) information. BG Stats remains the authority for plays, personal ratings, ownership, editions and private notes. Core import, analysis and reporting must work without BGG.
 
+## Sources without an API key
+
+Since 2025-07-02 the BGG XML API requires an approved application and a bearer token. Until BGG approves the application, two sources need no key:
+
+1. **Covers from the backup.** The BG Stats export stores `urlThumb` and `urlImage` for each game. `coverUrl()` in `src/domain/catalog.ts` accepts only HTTPS links to `cf.geekdo-images.com` without credentials or port. The browser loads them with `referrerPolicy="no-referrer"`. The Content-Security-Policy allows only that image host. The server does not fetch, cache or export the images. The **Show BGG cover images** setting turns them off.
+2. **Rank data dump.** BGG publishes a daily CSV of ranks and ratings for all games at `boardgamegeek.com/data_dumps/bg_ranks` (sign-in required). The BGG wiki says that this file falls under the XML API terms. The user downloads it and uploads it in Settings. `src/domain/rankings.ts` parses it by column name. `POST /api/bgg/ranks` (`src/server/bgg/ranks.ts`) saves it in one transaction:
+   - `BggRanking` — current row for every game in the file. Replaced on each upload.
+   - `BggRankFile` — date, row count and file name of the current data. An older file is refused with HTTP 409.
+   - `BggRankHistory` — one row for each upload and each BGG ID in the library.
+   - `catalogRecords()` adds this data as `community` to each record, using the resolved ID (manual match first). It works while live access is disabled.
+
+The current BGG rank file has about 170,000 rows (12 MB as CSV). A test upload of that size takes about 10 seconds.
+
 ## Current release
 
 **Local discovery is available.** [Discover](../README.md#discover) uses imported metadata and recorded plays. The Buy pool is limited to the local library. Play suggestions give unfinished games in active challenge grids a bonus, subject to the picker’s filters. Community data, external candidate lists, title search against BGG, artwork and Top 100 comparisons remain unavailable.

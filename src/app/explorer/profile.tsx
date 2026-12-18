@@ -24,6 +24,8 @@ import { Results } from "../analytics";
 import Scores from "../analytics/scores";
 import { Evidence, Meter, Table, useFormat } from "../analytics/shared";
 import { GameMatch } from "../discover/matches";
+import { communityOf, useCatalog } from "../discover/catalog";
+import { categoryLabel, type Community as Data } from "@/domain/rankings";
 import { EmptyState, SectionTabs, StatRow } from "../ui";
 import { profileSections } from "../use-navigation";
 import { Art } from "../art";
@@ -333,6 +335,42 @@ function PlayerOpponents({
   );
 }
 
+// From the uploaded BGG rank file. Kept apart from your own rating.
+function Community({ data }: { data: Data }) {
+  const { prefs } = useExplorer();
+  const n = (v: number) => numberText(Math.round(v * 100) / 100, prefs);
+  const ranked = data.history.filter((h) => h.rank);
+  const first = ranked[0],
+    last = ranked.at(-1);
+  const categories = Object.entries(data.categories);
+  return (
+    <p className="community">
+      <strong>BGG</strong>{" "}
+      {[
+        data.rank ? "rank #" + numberText(data.rank, prefs) : "not ranked",
+        data.average && n(data.average) + " average",
+        numberText(data.usersRated, prefs) + " ratings",
+        ...categories.map(
+          ([k, r]) => categoryLabel(k) + " #" + numberText(r, prefs),
+        ),
+      ]
+        .filter(Boolean)
+        .join(" · ")}
+      <small>
+        {" "}
+        · data of {dateText(data.observedOn, prefs)}
+        {first && last && first !== last && (
+          <>
+            {" "}
+            · was #{numberText(first.rank!, prefs)} on{" "}
+            {dateText(first.observedOn, prefs)}
+          </>
+        )}
+      </small>
+    </p>
+  );
+}
+
 export function Profile({ item, kind }: { item: Player; kind: Dimension }) {
   const { plays, prefs, view, update, library } = useExplorer(),
     { percent } = useFormat();
@@ -355,6 +393,10 @@ export function Profile({ item, kind }: { item: Player; kind: Dimension }) {
     : undefined;
   const { section } = view;
   const tabs = profileSections[kind];
+  const catalog = useCatalog();
+  const bgg = game?.uuid
+    ? communityOf(catalog).community.get(game.uuid)
+    : undefined;
   const last = history[0],
     first = history.at(-1);
   const players = byFrequency(history, (p) =>
@@ -364,7 +406,7 @@ export function Profile({ item, kind }: { item: Player; kind: Dimension }) {
     <div className="detail-stack">
       <article className="identity">
         {game ? (
-          <Art game={game} />
+          <Art game={game} large />
         ) : (
           <i className="avatar">
             {player ? item.name.slice(0, 1) : <MapPin />}
@@ -390,7 +432,7 @@ export function Profile({ item, kind }: { item: Player; kind: Dimension }) {
                   game.timeRange && game.timeRange + " min",
                   game.age && "Age " + game.age + "+",
                   game.bggId && "BGG #" + game.bggId,
-                  game.rating && "Source rating " + game.rating,
+                  game.rating && "My rating " + game.rating,
                   ...new Set(game.copies?.flatMap((c) => c.status)),
                 ]
                   .filter(Boolean)
@@ -398,6 +440,7 @@ export function Profile({ item, kind }: { item: Player; kind: Dimension }) {
                     <span key={v}>{v}</span>
                   ))}
               </div>
+              {bgg && <Community data={bgg} />}
             </>
           ) : (
             <h2>
@@ -497,7 +540,9 @@ export function Profile({ item, kind }: { item: Player; kind: Dimension }) {
       {player && section === "Opponents" && (
         <PlayerOpponents player={item} history={history} />
       )}
-      {game && section === "Overview" && <GameMatch game={game} />}
+      {game && section === "Overview" && (
+        <GameMatch game={game} data={catalog} />
+      )}
       {game && section === "Copies" && <Copies game={game} history={history} />}
       {game && section === "Expansions" && (
         <div className="profile-pair">

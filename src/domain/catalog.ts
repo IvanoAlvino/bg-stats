@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { Community, RankStatus } from "./rankings.ts";
 
 const positive = z.int32().positive();
 const names = z.array(z.string().trim().min(1).max(512)).max(256);
@@ -36,5 +37,30 @@ export type CatalogRecord = {
   facts?: Facts;
   observedAt?: string;
   ranks?: { category: string; rank: number; observedAt: string }[];
+  // From the uploaded BGG rank data dump. Independent of live access.
+  community?: Community;
 };
-export type CatalogStatus = { enabled: boolean; records: CatalogRecord[] };
+export type CatalogStatus = {
+  enabled: boolean;
+  records: CatalogRecord[];
+  rankFile?: RankStatus;
+};
+
+// Covers come from the backup's own BGG image links. The browser loads them
+// directly, so accept only HTTPS links to BGG's image host and drop the rest.
+export const coverHost = "cf.geekdo-images.com";
+export function coverUrl(value: unknown) {
+  if (typeof value !== "string" || value.length > 2048) return undefined;
+  try {
+    const url = new URL(value.trim());
+    return url.protocol === "https:" &&
+      url.hostname === coverHost &&
+      !url.username &&
+      !url.password &&
+      !url.port
+      ? url.href
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}

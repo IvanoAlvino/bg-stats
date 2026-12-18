@@ -2,7 +2,7 @@ import type { Game } from "@/domain/preview";
 import { catalog } from "@/domain/workspace";
 import { useExplorer } from "../explorer/shared";
 import { Table } from "../analytics/shared";
-import { CatalogPanel, Match, useCatalog } from "./catalog";
+import { CatalogPanel, Match, useCatalog, type Catalog } from "./catalog";
 import "./style.css";
 
 // Games › BGG matches: every title at once.
@@ -20,9 +20,8 @@ export default function Matches() {
 }
 
 // Game page: the same editor for one title.
-export function GameMatch({ game }: { game: Game }) {
+export function GameMatch({ game, data }: { game: Game; data: Catalog }) {
   const { revision } = useExplorer();
-  const data = useCatalog();
   return (
     <article className="discovery">
       <h2>BoardGameGeek</h2>
@@ -34,7 +33,14 @@ export function GameMatch({ game }: { game: Game }) {
       {data.message && <p role="status">{data.message}</p>}
       <Table
         name="BGG match"
-        labels={["Game", "Imported ID", "Local match", "Status", "Actions"]}
+        labels={[
+          "Game",
+          "Imported ID",
+          "Local match",
+          "Status",
+          "BGG rank",
+          "Actions",
+        ]}
       >
         <Match
           game={game}

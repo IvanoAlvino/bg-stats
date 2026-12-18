@@ -83,6 +83,7 @@ const timeZones = new Set(["UTC", ...Intl.supportedValuesOf("timeZone")]);
 export const preferencesSchema = z.strictObject({
   theme: z.enum(["dark", "light"]),
   collapsed: z.boolean(),
+  covers: z.boolean(),
   dateFormat: z.enum(dateFormats),
   clock: z.enum(["12h", "24h"]),
   weekStart: z.enum(["Monday", "Sunday"]),
@@ -128,6 +129,7 @@ export type Preferences = z.infer<typeof preferencesSchema>;
 export const defaults: Preferences = {
   theme: "dark",
   collapsed: false,
+  covers: true,
   dateFormat: "DD/MM/YYYY",
   clock: "24h",
   weekStart: "Monday",

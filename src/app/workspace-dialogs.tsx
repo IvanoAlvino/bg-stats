@@ -6,6 +6,7 @@ import {
   UsersRound,
   Search,
   ArrowRight,
+  ExternalLink,
 } from "lucide-react";
 import {
   type Catalog,
@@ -16,9 +17,11 @@ import {
   dateFormats,
   numberFormats,
   timestamp,
+  dateText,
   numberText,
 } from "@/domain/workspace";
 import type { Player } from "@/domain/preview";
+import { fileDate, type RankStatus } from "@/domain/rankings";
 
 export type EditorProps = {
   prefs: Preferences;
@@ -225,6 +228,23 @@ export function SettingsDialog({
             />
             Compact sidebar
           </label>
+          <div className="field-wide">
+            <label className="consent">
+              <input
+                type="checkbox"
+                checked={draft.covers}
+                onChange={(e) =>
+                  setDraft({ ...draft, covers: e.target.checked })
+                }
+              />
+              Show BGG cover images
+            </label>
+            <small>
+              Covers use the image links in your backup. Your browser loads them
+              from BoardGameGeek’s image server, so BoardGameGeek receives your
+              IP address. Turn this off to keep every request on this server.
+            </small>
+          </div>
         </div>
         <p className="example">
           {timestamp(new Date().toISOString(), example)} ·{" "}
@@ -244,6 +264,128 @@ export function SettingsDialog({
           </button>
         </div>
       </form>
+      {connected && <RankUpload prefs={prefs} />}
     </Modal>
+  );
+}
+
+// Settings › BoardGameGeek data. The user downloads the rank file from BGG
+// (sign-in required) and uploads it here; bg-stats never contacts BGG.
+function RankUpload({ prefs }: { prefs: Preferences }) {
+  const [status, setStatus] = useState<RankStatus>();
+  const [file, setFile] = useState<File>();
+  const [day, setDay] = useState(new Date().toISOString().slice(0, 10));
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  useEffect(() => {
+    fetch("/api/bgg/ranks", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then(setStatus, () => setStatus(null));
+  }, []);
+  const named = file && fileDate(file.name);
+  async function upload() {
+    if (!file) return;
+    setBusy(true);
+    setMessage("");
+    try {
+      const res = await fetch("/api/bgg/ranks", {
+        method: "POST",
+        headers: {
+          "Content-Type": /\.zip$/i.test(file.name)
+            ? "application/zip"
+            : "text/csv",
+          "X-File-Name": file.name.replace(/[^\x20-\x7e]/g, "_"),
+          ...(named ? {} : { "X-Data-Date": day }),
+        },
+        body: file,
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setMessage(body.error ?? "Upload failed.");
+        return;
+      }
+      setStatus(body);
+      setFile(undefined);
+      setMessage(
+        "Saved " +
+          numberText(body.rows, prefs) +
+          (body.rows === 1 ? " game, " : " games, ") +
+          numberText(body.matched, prefs) +
+          " in your library. Reload the page to see the new data.",
+      );
+    } catch {
+      setMessage("Upload failed. Check the connection and try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section className="rank-upload">
+      <h3>BoardGameGeek data</h3>
+      <p>
+        Ranks and ratings come from BGG’s daily data file. A newer file replaces
+        the current data. Each upload also adds a point to the rank history of
+        your games.
+      </p>
+      <small>
+        {status
+          ? "Current data: " +
+            dateText(status.observedOn, prefs) +
+            " · " +
+            numberText(status.rows, prefs) +
+            (status.rows === 1 ? " game" : " games") +
+            " · uploaded " +
+            timestamp(status.uploadedAt, prefs)
+          : status === null
+            ? "No BGG data uploaded yet."
+            : "Checking…"}
+      </small>
+      <ol className="rank-steps">
+        <li>
+          <span>Sign in on BGG and download the file.</span>
+          <a
+            className="rank-source"
+            href="https://boardgamegeek.com/data_dumps/bg_ranks"
+            target="_blank"
+            rel="noreferrer noopener"
+          >
+            Open BGG data dumps <ExternalLink size={14} aria-hidden />
+          </a>
+        </li>
+        <li>
+          <span>Upload the file as it is (ZIP or CSV).</span>
+          <div className="toolbar">
+            <input
+              type="file"
+              aria-label="BGG rank file"
+              accept=".zip,.csv,application/zip,text/csv"
+              onChange={(e) => {
+                setFile(e.target.files?.[0]);
+                setMessage("");
+              }}
+            />
+            {file && !named && (
+              <label>
+                Date of the data{" "}
+                <input
+                  type="date"
+                  value={day}
+                  onChange={(e) => setDay(e.target.value)}
+                />
+              </label>
+            )}
+            <button
+              type="button"
+              className="primary"
+              disabled={!file || busy}
+              onClick={upload}
+            >
+              {busy ? "Uploading…" : "Upload"}
+            </button>
+          </div>
+        </li>
+      </ol>
+      {message && <p role="status">{message}</p>}
+    </section>
   );
 }

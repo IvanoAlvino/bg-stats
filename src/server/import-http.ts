@@ -4,19 +4,19 @@ import { hash, replace, review, StalePreview } from "./library";
 
 import { reply } from "./reply";
 export { reply };
-class Oversized extends Error {}
-async function readFile(request: Request) {
-  if (Number(request.headers.get("content-length")) > maxBytes)
+export class Oversized extends Error {}
+export async function readFile(request: Request, limit = maxBytes) {
+  if (Number(request.headers.get("content-length")) > limit)
     throw new Oversized();
   const reader = request.body?.getReader();
-  if (!reader) throw new InvalidBackup("Select a JSON file.");
+  if (!reader) throw new InvalidBackup("Select a file.");
   let size = 0;
   const chunks: Uint8Array[] = [];
   while (true) {
     const { done, value } = await reader.read();
     if (done) break;
     size += value.length;
-    if (size > maxBytes) {
+    if (size > limit) {
       await reader.cancel();
       throw new Oversized();
     }

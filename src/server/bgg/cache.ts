@@ -4,17 +4,15 @@ import {
   validId,
   type CatalogRecord,
 } from "../../domain/catalog.ts";
+import type { Community, RankStatus } from "../../domain/rankings.ts";
 import { allowed, lookup, type Access, type Result } from "./provider.ts";
 
 // A token or an environment flag alone cannot authorize remote requests.
 // Activation requires a separate review of credentials, retention and pacing.
 export const access: Access = { verified: false, enabled: false };
 
-export async function catalogRecords(
-  tx: Prisma.TransactionClient,
-  showFacts: boolean,
-  now: Date,
-) {
+// Resolved BGG ID for each library game: a manual match wins over the import.
+export async function linkedGames(tx: Prisma.TransactionClient) {
   const games = await tx.game.findMany({ select: { uuid: true, bggId: true } });
   const matches = new Map(
     (await tx.bggMatch.findMany()).map((m) => [m.gameUuid, m.bggId]),
@@ -24,7 +22,58 @@ export async function catalogRecords(
       id = manual ? matches.get(uuid) : bggId;
     return { uuid, manual, id: validId(id) ? id : null };
   });
+  return linked;
+}
+
+const day = (d: Date) => d.toISOString().slice(0, 10);
+async function communityData(tx: Prisma.TransactionClient, ids: number[]) {
+  const [file, current, history] = await Promise.all([
+    tx.bggRankFile.findUnique({ where: { id: 1 } }),
+    ids.length ? tx.bggRanking.findMany({ where: { bggId: { in: ids } } }) : [],
+    ids.length
+      ? tx.bggRankHistory.findMany({
+          where: { bggId: { in: ids } },
+          orderBy: { observedOn: "asc" },
+        })
+      : [],
+  ]);
+  const trend = new Map<number, Community["history"]>();
+  for (const h of history) {
+    if (!trend.has(h.bggId)) trend.set(h.bggId, []);
+    trend.get(h.bggId)!.push({
+      observedOn: day(h.observedOn),
+      rank: h.rank ?? undefined,
+      average: h.average ?? undefined,
+    });
+  }
+  const rankFile: RankStatus = file && {
+    observedOn: day(file.observedOn),
+    uploadedAt: file.uploadedAt.toISOString(),
+    rows: file.rows,
+    fileName: file.fileName,
+  };
+  const map = new Map<number, Community>();
+  for (const r of current)
+    map.set(r.bggId, {
+      rank: r.rank ?? undefined,
+      average: r.average ?? undefined,
+      bayesAverage: r.bayesAverage ?? undefined,
+      usersRated: r.usersRated,
+      categories: (r.categories ?? {}) as Record<string, number>,
+      observedOn: rankFile!.observedOn,
+      history: trend.get(r.bggId) ?? [],
+    });
+  return { rankFile, map };
+}
+
+export async function catalogRecords(
+  tx: Prisma.TransactionClient,
+  showFacts: boolean,
+  now: Date,
+) {
+  const linked = await linkedGames(tx);
   const ids = [...new Set(linked.map((g) => g.id).filter(validId))];
+  const { map } = await communityData(tx, ids);
   const entries =
     showFacts && ids.length
       ? await tx.bggCache.findMany({
@@ -33,7 +82,9 @@ export async function catalogRecords(
         })
       : [];
   const cache = new Map(entries.map((e) => [e.bggId, e]));
-  return linked.map((item): CatalogRecord => {
+  const records = linked.map((plain): CatalogRecord => {
+    const community = plain.id ? map.get(plain.id) : undefined;
+    const item = community ? { ...plain, community } : plain;
     const e = item.id && cache.get(item.id);
     if (!e)
       return {
@@ -56,6 +107,10 @@ export async function catalogRecords(
       })),
     };
   });
+  return records;
+}
+export async function rankStatus(tx: Prisma.TransactionClient) {
+  return (await communityData(tx, [])).rankFile;
 }
 
 export function retryDelay(

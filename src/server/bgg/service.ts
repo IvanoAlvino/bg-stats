@@ -3,7 +3,13 @@ import { z } from "zod";
 import { database } from "../db";
 import { sameOrigin } from "../origin";
 import { reply } from "../reply";
-import { access, catalogRecords, CatalogQueue, type Policy } from "./cache";
+import {
+  access,
+  catalogRecords,
+  CatalogQueue,
+  rankStatus,
+  type Policy,
+} from "./cache";
 import { allowed } from "./provider";
 import { validId } from "@/domain/catalog";
 import type { Prisma } from "@prisma/client";
@@ -46,6 +52,7 @@ async function status(revision: number) {
       return {
         enabled,
         records: await catalogRecords(tx, enabled, new Date()),
+        rankFile: await rankStatus(tx),
       };
     },
     { isolationLevel: "RepeatableRead" },

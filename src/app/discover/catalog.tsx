@@ -6,7 +6,12 @@ import {
   type CatalogRecord,
 } from "@/domain/catalog";
 import type { Game } from "@/domain/preview";
-import { normalizeSearch, timestamp } from "@/domain/workspace";
+import {
+  dateText,
+  normalizeSearch,
+  numberText,
+  timestamp,
+} from "@/domain/workspace";
 import { useExplorer, Find, usePage, LinkTo } from "../explorer/shared";
 import { Table } from "../analytics/shared";
 
@@ -80,7 +85,21 @@ export function useCatalog() {
   }
   return { data, message, busy, send, reload: () => setVersion((v) => v + 1) };
 }
-type Catalog = ReturnType<typeof useCatalog>;
+export type Catalog = ReturnType<typeof useCatalog>;
+// Community data from the uploaded BGG rank file, by source game UUID.
+export function useCommunity() {
+  return communityOf(useCatalog());
+}
+export function communityOf(catalog: Catalog) {
+  return {
+    community: new Map(
+      catalog.data.records.flatMap((r) =>
+        r.community ? [[r.uuid, r.community] as const] : [],
+      ),
+    ),
+    rankFile: catalog.data.rankFile,
+  };
+}
 
 export function Match({
   game,
@@ -130,6 +149,15 @@ export function Match({
             ))}
           </details>
         )}
+      </td>
+      <td data-label="BGG rank">
+        {catalog.data.rankFile
+          ? record?.community
+            ? record.community.rank
+              ? "#" + numberText(record.community.rank, prefs)
+              : "Not ranked"
+            : "Not in file"
+          : "—"}
       </td>
       <td>
         {permitted &&
@@ -219,7 +247,7 @@ export function CatalogPanel({
   games: Game[];
   catalog: Catalog;
 }) {
-  const { view, revision } = useExplorer();
+  const { view, revision, prefs } = useExplorer();
   const { data, busy, message } = catalog;
   const records = new Map(data.records.map((r) => [r.uuid, r]));
   const id = (g: Game) =>
@@ -260,6 +288,12 @@ export function CatalogPanel({
         <span>{games.length} titles</span>
         <span>{ids.length} linked</span>
         <span>{new Set(ids).size} distinct IDs</span>
+        {data.rankFile && (
+          <span>
+            Rank data of {dateText(data.rankFile.observedOn, prefs)} ·{" "}
+            {data.records.filter((r) => r.community).length} matched
+          </span>
+        )}
         {[...statuses].map(([state, n]) => (
           <span key={state}>
             {n} {state}
@@ -280,7 +314,14 @@ export function CatalogPanel({
       {rows.length ? (
         <Table
           name="BGG matches"
-          labels={["Game", "Imported ID", "Local match", "Status", "Actions"]}
+          labels={[
+            "Game",
+            "Imported ID",
+            "Local match",
+            "Status",
+            "BGG rank",
+            "Actions",
+          ]}
         >
           {rows.map((game) => (
             <Match

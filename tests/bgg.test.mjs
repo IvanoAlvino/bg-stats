@@ -124,3 +124,112 @@ test("distinguish permanent and retryable failures, honor retry guidance and bou
   assert.equal(retryDelay(lost, 3), null);
   assert.equal(retryDelay(await fetchStatus(403), 1), null);
 });
+
+import { zipSync, strToU8 } from "fflate";
+import {
+  parseCsv,
+  parseRanks,
+  unpackRanks,
+  fileDate,
+  validDay,
+  InvalidRanks,
+} from "../src/domain/rankings.ts";
+import { coverUrl } from "../src/domain/catalog.ts";
+
+const header =
+  "id,name,yearpublished,rank,bayesaverage,average,usersrated,is_expansion,abstracts_rank,cgs_rank,childrensgames_rank,familygames_rank,partygames_rank,strategygames_rank,thematic_rank,wargames_rank";
+const csv = [
+  header,
+  '224517,"Brass: Birmingham",2018,1,8.4,8.57,52000,0,,,,,,1,,',
+  '13,"Catan, ""the"" game",1995,600,7.0,7.1,120000,0,,,,120,,,,',
+  "999,Some Expansion,2020,0,0,7.9,40,1,,,,,,,,",
+].join("\r\n");
+
+test("rank file parser reads quoted names, CRLF, unranked rows and category ranks", () => {
+  assert.deepEqual(parseCsv('a,"b,""c"""\n"x\ny",z\n'), [
+    ["a", 'b,"c"'],
+    ["x\ny", "z"],
+  ]);
+  const rows = parseRanks("\ufeff" + csv + "\r\n");
+  assert.equal(rows.length, 3);
+  assert.deepEqual(rows[0], {
+    bggId: 224517,
+    name: "Brass: Birmingham",
+    year: 2018,
+    rank: 1,
+    average: 8.57,
+    bayesAverage: 8.4,
+    usersRated: 52000,
+    expansion: false,
+    categories: { strategygames: 1 },
+  });
+  assert.equal(rows[1].name, 'Catan, "the" game');
+  assert.deepEqual(rows[1].categories, { familygames: 120 });
+  assert.equal(rows[2].rank, undefined);
+  assert.equal(rows[2].bayesAverage, undefined);
+  assert.equal(rows[2].expansion, true);
+});
+
+test("rank file parser rejects files that are not BGG rank data", () => {
+  for (const bad of [
+    "",
+    "id,name\n1,a",
+    header + "\n1,a,2000,1,7,7,1,0",
+    header + "\nx,a,2000,1,7,7,1,0,,,,,,,,",
+    header + "\n1,a,2000,1,7,7,1,0,,,,,,,,\n1,b,2000,2,7,7,1,0,,,,,,,,",
+    header + '\n1,"open,2000,1,7,7,1,0,,,,,,,,',
+    header,
+  ])
+    assert.throws(
+      () => parseRanks(bad),
+      InvalidRanks,
+      JSON.stringify(bad.slice(-30)),
+    );
+});
+
+test("rank upload accepts the BGG zip with one csv, or the csv itself", () => {
+  const one = zipSync({ "boardgames_ranks.csv": strToU8(csv) });
+  assert.equal(parseRanks(unpackRanks(one)).length, 3);
+  assert.equal(parseRanks(unpackRanks(strToU8(csv))).length, 3);
+  const two = zipSync({ "a.csv": strToU8(csv), "b.csv": strToU8(csv) });
+  assert.throws(() => unpackRanks(two), InvalidRanks);
+  const none = zipSync({ "readme.txt": strToU8("x") });
+  assert.throws(() => unpackRanks(none), InvalidRanks);
+  const mac = zipSync({
+    "boardgames_ranks.csv": strToU8(csv),
+    "__MACOSX/._boardgames_ranks.csv": strToU8("junk"),
+  });
+  assert.equal(parseRanks(unpackRanks(mac)).length, 3);
+  assert.throws(
+    () => unpackRanks(new Uint8Array([0xff, 0xfe, 0x00])),
+    InvalidRanks,
+  );
+});
+
+test("the data date comes from the file name and must be a real day", () => {
+  assert.equal(fileDate("boardgames_ranks_2026-12-18.zip"), "2026-12-18");
+  assert.equal(fileDate("boardgames_ranks.zip"), undefined);
+  assert.equal(fileDate("ranks_2026-02-30.csv"), undefined);
+  assert.equal(validDay("2026-12-18"), "2026-12-18");
+  assert.equal(validDay("18/12/2026"), undefined);
+});
+
+test("covers accept only HTTPS links to the BGG image host", () => {
+  const good =
+    "https://cf.geekdo-images.com/abc__thumb/img/x=/fit-in/200x150/pic123.jpg";
+  assert.equal(coverUrl(good), good);
+  for (const bad of [
+    "http://cf.geekdo-images.com/a.jpg",
+    "https://evil.example/a.jpg",
+    "https://cf.geekdo-images.com.evil.example/a.jpg",
+    "https://user:pw@cf.geekdo-images.com/a.jpg",
+    "https://cf.geekdo-images.com:8443/a.jpg",
+    "javascript:alert(1)",
+    "file:///etc/passwd",
+    "",
+    42,
+    null,
+    "https://cf.geekdo-images.com/" + "a".repeat(2100),
+  ])
+    assert.equal(coverUrl(bad), undefined, String(bad).slice(0, 50));
+});
