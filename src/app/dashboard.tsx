@@ -1,13 +1,12 @@
 "use client";
-import { useId, useState, useEffect, useMemo } from "react";
-import dynamic from "next/dynamic";
+import { useState, useEffect, useMemo } from "react";
+
 import {
   LayoutDashboard,
   LibraryBig,
   History,
   UsersRound,
   Settings2,
-  Clock3,
   Dices,
   CalendarDays,
   ChevronDown,
@@ -22,28 +21,17 @@ import {
   Search,
   ArrowLeft,
   ChevronRight,
-  Boxes,
 } from "lucide-react";
 import { demo } from "@/domain/sample";
-import {
-  type Library,
-  byFrequency,
-  series,
-  totals,
-  type Game,
-  type Player,
-  type Play,
-} from "@/domain/preview";
+import { type Library, type Game, type Player } from "@/domain/preview";
 import {
   catalog,
   chips,
   dayInZone,
   dateBounds,
-  dateText,
   emptyFilters,
   keyFor,
   matchesPlay,
-  numberText,
   playDay,
   timestamp,
   type Preferences,
@@ -56,11 +44,8 @@ import { SearchDialog, SettingsDialog } from "./workspace-dialogs";
 import { FilterDialog, periodOptions } from "./filter-dialog";
 import { ImportDialog } from "./import-dialog";
 import type { LastImport } from "@/domain/import";
-import { Art } from "./art";
-const Trend = dynamic(() => import("./trend"), {
-  ssr: false,
-  loading: () => <div className="trend" />,
-});
+import { Board } from "./board";
+import { initialDashboard, type Snapshot } from "@/domain/layout";
 const pages = [
   ["Dashboard", LayoutDashboard],
   ["Games", LibraryBig],
@@ -68,119 +53,15 @@ const pages = [
   ["Players", UsersRound],
   ["Locations", MapPin],
 ] as const;
-const measures = [
-  ["plays", "Total plays", Dices, "#9885ff"],
-  ["games", "Games played", Boxes, "#43cebf"],
-  ["minutes", "Playtime", Clock3, "#f5ad60"],
-  ["players", "Players", UsersRound, "#64a4ff"],
-] as const;
-const format = (minutes: number) =>
-  minutes ? `${Math.floor(minutes / 60)}h ${minutes % 60}m` : "—";
-function Spark({ points, color }: { points: number[]; color: string }) {
-  const id = useId();
-  const max = Math.max(...points, 1),
-    min = Math.min(...points);
-  const path = points
-    .map(
-      (y, i) =>
-        `${i ? "L" : "M"}${(i * 96) / Math.max(1, points.length - 1)} ${30 - ((y - min) * 26) / (max - min || 1)}`,
-    )
-    .join(" ");
-  return (
-    <svg viewBox="0 0 96 40" width="90" height="40" aria-hidden="true">
-      <defs>
-        <linearGradient id={id} x2="0" y2="1">
-          <stop stopColor={color} stopOpacity=".32" />
-          <stop offset="1" stopColor={color} stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <path d={path + " L96 40 H0 Z"} fill={`url(#${id})`} />
-      <path
-        d={path}
-        fill="none"
-        stroke={color}
-        strokeLinejoin="round"
-        strokeWidth="2"
-      />
-    </svg>
-  );
-}
-function GameList({
-  prefs,
-  plays,
-  choose,
-  limit,
-}: {
-  plays: Play[];
-  prefs: Preferences;
-  choose: (g: Game) => void;
-  limit?: number;
-}) {
-  const rows = byFrequency(plays, (p) => [p.game]);
-  return (
-    <div className="games">
-      {rows.slice(0, limit).map(({ item, count }) => (
-        <button key={item.id} onClick={() => choose(item)}>
-          <Art game={item} />
-          <span className="min-w-0 flex-1 text-left">
-            <strong className="truncate block">{item.name}</strong>
-            <span className="track">
-              <span style={{ width: `${(100 * count) / rows[0].count}%` }} />
-            </span>
-          </span>
-          <span>
-            {numberText(count, prefs)} {count === 1 ? "play" : "plays"}
-          </span>
-        </button>
-      ))}
-    </div>
-  );
-}
-function Plays({
-  prefs,
-  plays,
-  select,
-}: {
-  plays: Play[];
-  prefs: Preferences;
-  select: (p: Play) => void;
-}) {
-  return (
-    <div className="plays">
-      {plays.map((p, i) => (
-        <button onClick={() => select(p)} key={i}>
-          <span className="flex items-center gap-3 min-w-0">
-            <Art game={p.game} />
-            <strong className="truncate">{p.game.name}</strong>
-          </span>
-          <span>{dateText(p.date, prefs)}</span>
-          <span>
-            <UsersRound />
-            {p.players.length}
-          </span>
-          <span>
-            <Clock3 />
-            {format(p.minutes)}
-          </span>
-          <span className="truncate">
-            {p.coop
-              ? "Cooperative"
-              : p.winners.map((r) => r.name).join(", ") || "—"}
-          </span>
-          <ChevronRight size={16} />
-        </button>
-      ))}
-    </div>
-  );
-}
-
 export default function Dashboard({
+  initialBoard,
   initialPrefs,
   initialNow,
   connected,
   saved,
 }: {
   saved: { library: Library; info: LastImport } | null;
+  initialBoard: Snapshot | null;
   initialPrefs: Preferences;
   initialNow: number;
   connected: boolean;
@@ -188,14 +69,18 @@ export default function Dashboard({
   const [temp, setTemp] = useState<Library>();
   const library = temp ?? saved?.library ?? demo;
   const [modal, setModal] = useState<"open" | "details">();
-  const { view, update, navigate, reset, open } = useNavigation(library.sample);
+  const { view, update, navigate, reset, open, inspect } = useNavigation(
+    library.sample,
+  );
   const { page, filters, target } = view;
   const [prefs, setPrefs] = useState(initialPrefs);
   const { collapsed } = prefs;
   const light = prefs.theme === "light";
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [hours, setHours] = useState(false);
+  const [board, setBoard] = useState(initialBoard);
+  const [previewBoard, setPreviewBoard] = useState(initialDashboard);
+
   const [localStars, setLocalStars] = useState<string[]>([]);
   const [panel, setPanel] = useState<
     "search" | "settings" | "filters" | "custom"
@@ -249,20 +134,18 @@ export default function Dashboard({
   const years = [...new Set(all.map((p) => p.date.slice(0, 4)))];
   const bounds = dateBounds(filters, today, prefs.weekStart);
   const activePlays = all.filter((p) => !p.ignored);
-  const plays = activePlays.filter((p) => matchesPlay(p, filters, bounds));
+  const plays = activePlays.filter(
+    (p) =>
+      (!view.drill || view.drill.ids.has(p.uuid)) &&
+      matchesPlay(p, filters, bounds),
+  );
   const active = chips(filters, items, prefs);
-  const stats = totals(plays);
-  const { labels, values } =
-    page === "Dashboard" ? series(plays, bounds) : { labels: [], values: [] };
   function choose(kind: Dimension, item: Player) {
     close();
     open({ kind, item });
   }
   function apply(next: Filters) {
-    update({ filters: next, query: "" });
-  }
-  function showPlay(play: Play) {
-    open({ kind: "play", play });
+    update({ filters: next, query: "", drill: undefined });
   }
   const stars = temp ? localStars : prefs.favorites;
   async function favorite(game: Game) {
@@ -400,7 +283,7 @@ export default function Dashboard({
           {error && <p role="alert">{error}</p>}
           <header>
             <div>
-              {target && (
+              {(target || view.drill) && (
                 <button className="link" onClick={() => history.back()}>
                   <ArrowLeft /> Back
                 </button>
@@ -465,6 +348,14 @@ export default function Dashboard({
               </div>
             )}
           </header>
+          {view.drill && (
+            <div className="chips active-filters">
+              <button onClick={() => update({ drill: undefined })}>
+                {view.drill.title} · {view.drill.ids.size} supporting{" "}
+                {view.drill.ids.size === 1 ? "play" : "plays"} <X size={14} />
+              </button>
+            </div>
+          )}
           {target?.kind !== "play" && !!active.length && (
             <div className="chips active-filters">
               {active.map(({ label, clear }, i) => (
@@ -505,110 +396,22 @@ export default function Dashboard({
                 Open backup <ArrowRight />
               </button>
             </article>
-          ) : !plays.length ? (
-            <article className="empty">
-              <h2>No matching plays</h2>
-              <p>Try a wider period or remove a filter.</p>
-              <button className="link" onClick={() => apply(emptyFilters())}>
-                Clear filters
-              </button>
-            </article>
           ) : (
-            <>
-              <section className="metrics">
-                {measures.map(([key, label, Icon, color]) => (
-                  <article key={key}>
-                    <div className="metric-name">
-                      <span style={{ color, backgroundColor: color + "1c" }}>
-                        <Icon size={18} />
-                      </span>
-                      {label}
-                    </div>
-                    <div className="number">
-                      <b>
-                        {key === "minutes" ? (
-                          stats.minutes ? (
-                            <>
-                              {numberText(
-                                Math.floor(stats.minutes / 60),
-                                prefs,
-                              )}
-                              <small>h</small> {stats.minutes % 60}
-                              <small>m</small>
-                            </>
-                          ) : (
-                            "—"
-                          )
-                        ) : (
-                          numberText(stats[key], prefs)
-                        )}
-                      </b>
-                      <Spark color={color} points={values.map((v) => v[key])} />
-                    </div>
-                  </article>
-                ))}
-              </section>
-              <div className="columns">
-                <article className="activity">
-                  <div className="heading">
-                    <h2>Activity</h2>
-                    <div className="tabs">
-                      {["Plays", "Playtime"].map((x, i) => (
-                        <button
-                          key={x}
-                          aria-pressed={hours === !!i}
-                          onClick={() => setHours(!!i)}
-                        >
-                          {x}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                  <div className="legend">
-                    <i />
-                    {hours ? "Recorded hours" : "Number of plays"}
-                  </div>
-                  <Trend
-                    labels={labels}
-                    points={values.map((v) =>
-                      hours ? Number((v.minutes / 60).toFixed(1)) : v.plays,
-                    )}
-                    unit={hours ? "Hours" : "Plays"}
-                    light={light}
-                  />
-                </article>
-                <article>
-                  <div className="heading">
-                    <h2>Most played</h2>
-                    <button
-                      className="link"
-                      onClick={() => navigate("Games", undefined, "Played")}
-                    >
-                      View all <ArrowRight />
-                    </button>
-                  </div>
-                  <GameList
-                    prefs={prefs}
-                    plays={plays}
-                    choose={(game) => choose("games", game)}
-                    limit={5}
-                  />
-                </article>
-              </div>
-              <article>
-                <div className="heading">
-                  <h2>Recent plays</h2>
-                  <button className="link" onClick={() => navigate("Plays")}>
-                    View all <ArrowRight />
-                  </button>
-                </div>
-                <Plays
-                  prefs={prefs}
-                  plays={plays.slice(0, 5)}
-                  select={showPlay}
-                />
-              </article>
-            </>
+            <Board
+              state={temp ? previewBoard : board}
+              commit={temp ? setPreviewBoard : setBoard}
+              scope={temp ? "local" : library.sample ? "sample" : "saved"}
+              library={library}
+              all={activePlays}
+              filters={filters}
+              items={items}
+              prefs={prefs}
+              years={years}
+              today={today}
+              open={open}
+              inspect={inspect}
+              clear={() => apply(emptyFilters())}
+            />
           )}
           <footer>
             {temp ? (
@@ -643,6 +446,7 @@ export default function Dashboard({
           onClose={() => setModal(undefined)}
           onLocal={(lib) => {
             setTemp(lib);
+            setPreviewBoard(initialDashboard());
             setLocalStars([]);
             reset(false);
             setModal(undefined);

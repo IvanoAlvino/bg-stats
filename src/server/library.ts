@@ -44,7 +44,7 @@ export async function savedLibrary(): Promise<{
         games: await tx.game.findMany(),
         copies: await tx.gameCopy.findMany({ orderBy: { uuid: "asc" } }),
         players: await tx.player.findMany({
-          select: { ...identity, npc: true },
+          select: { ...identity, npc: true, anonymous: true },
         }),
         locations: await tx.location.findMany({ select: identity }),
         plays: await tx.play.findMany({

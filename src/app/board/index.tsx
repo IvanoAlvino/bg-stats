@@ -1,0 +1,294 @@
+import { useEffect, useState } from "react";
+import { LayoutGrid, Pencil, Pin, ArrowLeftRight } from "lucide-react";
+import type { Target } from "../use-navigation";
+import type { Library, Play } from "@/domain/preview";
+import { series } from "@/domain/preview";
+import {
+  type Preferences,
+  type Filters,
+  type Catalog,
+  dateBounds,
+  dateText,
+  matchesPlay,
+  chips,
+  dimensions,
+  keyFor,
+} from "@/domain/workspace";
+import {
+  comparisons,
+  titles,
+  currentLayout,
+  effectiveFilters,
+  initialDashboard,
+  type Snapshot,
+  type DashboardData,
+  type Compare,
+  type Size,
+} from "@/domain/layout";
+import {
+  comparisonBounds,
+  firstPlays,
+  measures,
+  partialPeriod,
+} from "@/domain/analytics";
+import { Editor } from "./editor";
+import { Tile } from "./tiles";
+
+export type BoardProps = {
+  state: Snapshot | null;
+  commit: (s: Snapshot) => void;
+  scope: "local" | "sample" | "saved";
+  library: Library;
+  all: Play[];
+  filters: Filters;
+  items: Catalog;
+  prefs: Preferences;
+  years: string[];
+  today: string;
+  open: (target: Target, filters?: Filters) => void;
+  inspect: (title: string, rows: Play[], filters: Filters) => void;
+  clear: () => void;
+};
+function useSize() {
+  const [size, setSize] = useState<Size>("desktop");
+  useEffect(() => {
+    const check = () =>
+      setSize(
+        window.innerWidth <= 590
+          ? "phone"
+          : window.innerWidth <= 1080
+            ? "tablet"
+            : "desktop",
+      );
+    check();
+    window.addEventListener("resize", check);
+    return () => window.removeEventListener("resize", check);
+  }, []);
+  return size;
+}
+function population(
+  props: BoardProps,
+  filters: Filters,
+  first: Set<Play>,
+  comparison: Compare,
+) {
+  const { prefs, today, all, library } = props;
+  const bounds = dateBounds(filters, today, prefs.weekStart);
+  const rows = all.filter((p) => matchesPlay(p, filters, bounds));
+  const prev = comparisonBounds(bounds, filters.period, comparison);
+  const previous = prev ? all.filter((p) => matchesPlay(p, filters, prev)) : [];
+  const range = prev
+    ? dateText(prev.start, prefs) + " – " + dateText(prev.end, prefs)
+    : "";
+  return {
+    filters,
+    bounds,
+    rows,
+    metrics: measures(rows, library.me, first),
+    series: series(rows, bounds),
+    comparison,
+    range,
+    previous: prev
+      ? { bounds: prev, metrics: measures(previous, library.me, first) }
+      : undefined,
+  };
+}
+export type Population = ReturnType<typeof population>;
+
+export function Board(props: BoardProps) {
+  const { scope, commit, state, items, prefs, all, filters, library, today } =
+    props;
+  const { data, revision } = state ?? initialDashboard();
+  const layout = currentLayout(data);
+  const size = useSize();
+  const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  async function save(next: DashboardData) {
+    if (scope === "local") {
+      commit({ revision: revision + 1, data: next });
+      return true;
+    }
+    setSaving(true);
+    setError("");
+    try {
+      const response = await fetch("/api/dashboard", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sample: scope === "sample",
+          revision,
+          data: next,
+        }),
+      });
+      if (!response.ok) {
+        setError(
+          response.status === 409
+            ? "Another tab changed these layouts. Reload to edit the latest version."
+            : response.status === 413
+              ? "Layout data is too large. Remove some filters or layouts."
+              : "Couldn’t save layouts. Please try again.",
+        );
+        return false;
+      }
+      commit(await response.json());
+      return true;
+    } catch {
+      setError("Couldn’t reach the server. Try again.");
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  }
+  const first = firstPlays(all, library.me);
+  const cache = new Map<string, Population>();
+  function getPopulation(f: Filters) {
+    const key = JSON.stringify(f);
+    if (!cache.has(key))
+      cache.set(key, population(props, f, first, data.comparison));
+    return cache.get(key)!;
+  }
+  const current = getPopulation(filters);
+  const partial = partialPeriod(filters.period, current.bounds, today);
+  const locked = saving || !state;
+  return (
+    <div className="board">
+      <div className="board-bar">
+        <label>
+          <LayoutGrid />
+          <select
+            aria-label="Dashboard layout"
+            value={layout.id}
+            disabled={locked}
+            onChange={(e) => void save({ ...data, active: e.target.value })}
+          >
+            {data.layouts.map((l) => (
+              <option key={l.id} value={l.id}>
+                {l.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          <ArrowLeftRight />
+          <span>Compare</span>
+          <select
+            aria-label="Compare"
+            disabled={locked}
+            value={data.comparison}
+            onChange={(e) =>
+              void save({ ...data, comparison: e.target.value as Compare })
+            }
+          >
+            {comparisons.map((c) => (
+              <option key={c}>{c}</option>
+            ))}
+          </select>
+        </label>
+        <button
+          className="filter-button ml-auto"
+          disabled={locked}
+          onClick={() => {
+            setError("");
+            setEditing(true);
+          }}
+        >
+          <Pencil size={15} />
+          Edit dashboard
+        </button>
+      </div>
+      {!state && (
+        <p role="alert">
+          Saved layouts are unavailable. Showing the default dashboard.{" "}
+          <a className="link" href="/">
+            Retry
+          </a>
+        </p>
+      )}
+      {error && !editing && <p role="alert">{error}</p>}
+      {scope === "local" && (
+        <p className="board-note">Layout changes stay in this preview.</p>
+      )}
+      {(partial || data.comparison !== "Off") && (
+        <p className="board-note">
+          {partial
+            ? "Partial period through " + dateText(today, prefs) + " · "
+            : ""}
+          {data.comparison === "Off"
+            ? "Current results"
+            : current.range
+              ? "Comparing key figures with " +
+                current.range +
+                ". Select a prior value to see its plays."
+              : "Choose a year or date range to compare key figures."}
+        </p>
+      )}
+      {!current.rows.length && (
+        <p className="board-note">
+          No matching plays for the global filters.{" "}
+          <button className="link" onClick={props.clear}>
+            Clear filters
+          </button>
+        </p>
+      )}
+      <div className={"board-grid " + size}>
+        {layout[size].map(({ id, span }) => {
+          const w = layout.widgets.find((v) => v.id === id)!;
+          if (w.hidden) return null;
+          const pin = w.pin;
+          const missing =
+            pin &&
+            dimensions.some((k) =>
+              pin[k].some(
+                (ref) => !items[k].some((item) => keyFor(item) === ref),
+              ),
+            );
+          const f = effectiveFilters(filters, pin);
+          return (
+            <article
+              className={"tile tile-" + w.kind}
+              key={layout.id + "-" + id}
+              style={{ gridColumn: "span " + span }}
+            >
+              {pin && (
+                <div className="pinned">
+                  <Pin size={13} />
+                  {[
+                    pin.period === "All time" || pin.period === "Custom"
+                      ? ""
+                      : pin.period,
+                    ...chips(pin, items, prefs).map((c) => c.label),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </div>
+              )}
+              {missing ? (
+                <>
+                  <h2>{w.title || titles[w.kind]}</h2>
+                  <p>
+                    A pinned record is missing. Update the widget filters or
+                    restore the original record.
+                  </p>
+                </>
+              ) : (
+                <Tile widget={w} population={getPopulation(f)} board={props} />
+              )}
+            </article>
+          );
+        })}
+      </div>
+      {editing && (
+        <Editor
+          {...props}
+          initial={data}
+          size={size}
+          save={save}
+          saving={saving}
+          error={error}
+          close={() => setEditing(false)}
+        />
+      )}
+    </div>
+  );
+}

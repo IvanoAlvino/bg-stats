@@ -1,3 +1,4 @@
+import { effectiveFilters } from "@/domain/layout";
 import { useState } from "react";
 import { X } from "lucide-react";
 import { type Play } from "@/domain/preview";
@@ -31,6 +32,7 @@ type Props = EditorProps & {
   today: string;
   plays: Play[];
   scope: "sample" | "saved" | "local";
+  widget?: Filters;
   apply: (f: Filters) => void;
 };
 
@@ -46,6 +48,7 @@ export function FilterDialog({
   plays,
   scope,
   apply,
+  widget,
 }: Props) {
   const [draft, setDraft] = useState(initial);
   const [name, setName] = useState("");
@@ -58,11 +61,12 @@ export function FilterDialog({
     setError("");
   }
   const parsed = filtersSchema.safeParse(draft);
+  const effective = widget ? effectiveFilters(widget, draft) : draft;
   const bounds = parsed.success
-    ? dateBounds(draft, today, prefs.weekStart)
+    ? dateBounds(effective, today, prefs.weekStart)
     : null;
   const count = bounds
-    ? plays.filter((p) => matchesPlay(p, draft, bounds)).length
+    ? plays.filter((p) => matchesPlay(p, effective, bounds)).length
     : 0;
 
   async function submit() {
@@ -94,7 +98,13 @@ export function FilterDialog({
   }
 
   return (
-    <Modal title="Filters" close={close}>
+    <Modal title={widget ? "Widget filters" : "Filters"} close={close}>
+      {widget && (
+        <p>
+          Set only the filters to pin. Empty fields and All time follow the
+          dashboard.
+        </p>
+      )}
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -115,13 +125,15 @@ export function FilterDialog({
                 >
                   {p.name}
                 </button>
-                <button
-                  type="button"
-                  title={"Remove " + p.name}
-                  onClick={() => setPresets(presets.filter((v) => v !== p))}
-                >
-                  <X size={14} />
-                </button>
+                {!widget && (
+                  <button
+                    type="button"
+                    title={"Remove " + p.name}
+                    onClick={() => setPresets(presets.filter((v) => v !== p))}
+                  >
+                    <X size={14} />
+                  </button>
+                )}
               </span>
             ))}
           </div>
@@ -239,7 +251,7 @@ export function FilterDialog({
             </fieldset>
           ))}
         </div>
-        {scope !== "local" ? (
+        {widget ? null : scope !== "local" ? (
           <label className="block mt-4">
             Save as preset <small>· optional</small>
             <input
@@ -276,7 +288,7 @@ export function FilterDialog({
             Cancel
           </button>
           <button className="primary" disabled={saving || !parsed.success}>
-            Apply filters
+            {widget ? "Pin filters" : "Apply filters"}
           </button>
         </div>
       </form>

@@ -138,7 +138,12 @@ type Source = {
   >[];
   expansions: Normalized["expansions"];
 };
-const identity = ({ id, name, uuid }: Player) => ({ id, name, uuid });
+const identity = ({ id, name, uuid, anonymous }: Player) => ({
+  id,
+  name,
+  uuid,
+  anonymous,
+});
 
 // Build the same public projection for a local backup and a database snapshot.
 // Never spread private metadata, imported URLs or device paths into this view.

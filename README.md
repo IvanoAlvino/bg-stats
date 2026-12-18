@@ -9,11 +9,21 @@ Personal dashboard for exploring a BG Stats Android JSON export. Built with Next
 3. Choose **Confirm import** within 15 minutes. For subsequent imports, check the replacement box and choose **Replace library**. The browser sends the same file again. The server verifies its digest and rejects expired or superseded previews.
 4. The dashboard reloads with the saved library and selects your player from the export. Open **Last import** to review coverage later. Games played and players on the dashboard count participation, so they can be lower than the full library counts.
 
-**Full replacement.** Each successful import replaces the previous imported records in one transaction. Preferences, favorites and saved filters survive. A failed transaction leaves the previous library intact. Keep your original JSON files separately. To undo a successful replacement, import your previous file again.
+**Full replacement.** Each successful import replaces the previous imported records in one transaction. Preferences, dashboards, favorites and saved filters survive. A failed transaction leaves the previous library intact. Keep your original JSON files separately. To undo a successful replacement, import your previous file again.
 
 **Browser only** is still available under **Open backup**. It previews plays locally without sending the selected file. Closing the preview or refreshing returns to the saved library, or to sample data before the first import.
 
 The server stores normalized game, copy, player, location, play, expansion, result and score sheet records, plus selected metadata and the latest summary. This includes private notes and purchase details when present. There is no stored copy of the source file.
+
+## Customize the dashboard
+
+- Choose **Edit dashboard**. Create a named layout or duplicate an existing one. Add widgets from the library, use a widget’s settings to rename it or pin filters, and hide or remove widgets you no longer want. **Save layout** commits the draft. Cancel discards it. Reset restores the default widgets in the selected draft.
+- Drag rows or use the arrow buttons to reorder widgets. The width selector works with a keyboard. Desktop, tablet and phone have independent ordering on grids of 12, 6 and 1 columns. Visibility, names and pinned filters apply to all screen sizes. The dashboard supports up to 12 layouts and 32 widgets per layout.
+- **Choose filters** starts from the current filters. Clear the fields that should follow the dashboard. Each pinned selection overrides just that category. To pin only a game, reset the widget filters, choose a game and select **Pin filters**. If an import removes the game, its widget stays in place and shows a missing-record notice until the same UUID returns or you change the pin.
+- Choose **Compare** with a bounded period. **Previous period** compares complete calendar years or previous months with their calendar predecessors. Other ranges use the preceding equal number of days. **Last year** shifts the dates back one year and clamps leap days. Key figures show the baseline and absolute difference. Win rate changes use percentage points.
+- Choose a key figure, baseline, chart point or active calendar day to see its supporting plays. **Explore by period** provides keyboard access to the chart. The calendar shows up to the last 366 days in scope. Back restores the dashboard filters. A play selected from the recent list opens its details directly.
+- Playtime and mean duration include only positive recorded minutes. Personal figures use the identified profile from the export. New games use the first recorded personal play across the entire backup. Win rate uses resolved individual competitive appearances, counts a shared win once and excludes solo, team, cooperative, NPC and ambiguous outcomes. See the [analytics rules](docs/ANALYTICS.md).
+- Layouts, the selected dashboard and the comparison choice persist on your server. Sample data uses a separate workspace. Browser-only previews keep changes in the tab until the preview closes. If another tab saves first, reload before editing again.
 
 ## Core Explorer
 
@@ -50,7 +60,7 @@ Docker publishes the app on **all host interfaces**. There is **no login**. Rest
 
 ## Upgrade an existing stack
 
-Use **Pull and redeploy** with a fresh build of `main`. Keep the same stack, database volume and password. The favorites migration runs at startup. Existing server imports, presets and your theme remain in place. No new environment variables are required.
+Use **Pull and redeploy** with a fresh build of `main`. Keep the same stack, database volume and password. The dashboard migration runs at startup. Existing server imports, favorites, presets and your theme remain in place. No new environment variables are required.
 
 If upgrading directly from the foundation release, open the backup again to persist it. The previous browser-only preview cannot be recovered from the server.
 
@@ -76,6 +86,6 @@ npm run dev
 - `TEST_APP_ORIGIN=http://127.0.0.1:3000 npm test` also checks health, settings validation, origin protection and preference persistence. Run against a disposable stack. The test briefly changes settings and restores them.
 - `/api/health/live` checks the web process. `/api/health/ready` checks the migrated settings and library state rows and returns HTTP 503 when storage is unavailable.
 
-For the replacement test, point a local test server at a **fresh, disposable PostgreSQL database** with both migrations applied. Set `TEST_IMPORT_ORIGIN` to its loopback URL and `TEST_IMPORT_DATABASE_URL` to the same loopback database connection string, then run `npm test`. This test writes synthetic records and temporarily adds a failing constraint to verify rollback. Never point it at a personal stack.
+For the replacement test, point a local test server at a **fresh, disposable PostgreSQL database** with all migrations applied. Set `TEST_IMPORT_ORIGIN` to its loopback URL and `TEST_IMPORT_DATABASE_URL` to the same loopback database connection string, then run `npm test`. This test writes synthetic records and temporarily adds a failing constraint to verify rollback. Never point it at a personal stack.
 
 See the [import format](docs/IMPORT_FORMAT.md) and [planning index](docs/PRODUCT_REQUIREMENTS.md) for scope and compatibility.

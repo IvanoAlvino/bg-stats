@@ -1,0 +1,520 @@
+import dynamic from "next/dynamic";
+import { useState } from "react";
+import {
+  ArrowRight,
+  Boxes,
+  CalendarDays,
+  Clock3,
+  Dices,
+  Hourglass,
+  MapPin,
+  Medal,
+  Puzzle,
+  Star,
+  TrendingUp,
+  Users,
+  UsersRound,
+} from "lucide-react";
+import { byFrequency, type Play } from "@/domain/preview";
+import {
+  dateText,
+  keyFor,
+  numberText,
+  type Preferences,
+} from "@/domain/workspace";
+import { type Metric, type Widget, metrics, titles } from "@/domain/layout";
+import { shiftDay, utilization } from "@/domain/analytics";
+import { Art } from "../art";
+import { GameList, Plays, Spark } from "./rows";
+import type { BoardProps, Population } from "./index";
+
+const Trend = dynamic(() => import("../trend"), {
+  ssr: false,
+  loading: () => (
+    <div className="trend" role="status">
+      Loading chart…
+    </div>
+  ),
+});
+const icons = {
+  plays: Dices,
+  games: Boxes,
+  minutes: Clock3,
+  winRate: Medal,
+  companions: Users,
+  hIndex: TrendingUp,
+  first: Star,
+  mean: Hourglass,
+  days: CalendarDays,
+  players: UsersRound,
+  expansions: Puzzle,
+};
+const colors = {
+  plays: "#9885ff",
+  games: "#43cebf",
+  minutes: "#f5ad60",
+  winRate: "#64a4ff",
+  companions: "#60b2ff",
+  hIndex: "#bc88ef",
+  first: "#f1967f",
+  mean: "#4cc8af",
+  days: "#60b2ff",
+  players: "#64a4ff",
+  expansions: "#43cebf",
+};
+type TileProps = { widget: Widget; population: Population; board: BoardProps };
+function valueText(key: Metric, n: number | null, p: Preferences) {
+  if (n === null) return "—";
+  const display = (v: number) => numberText(Math.round(v * 10) / 10, p);
+  if (key === "minutes")
+    return (
+      (n >= 60 ? display(Math.floor(n / 60)) + "h " : "") +
+      (n % 60 || !n ? display(n % 60) + "m" : "")
+    );
+  if (key === "mean") return display(n) + " min";
+  return display(n) + (key === "winRate" ? "%" : "");
+}
+function Figure({
+  widget: w,
+  population: s,
+  board,
+  keyName: k,
+}: TileProps & { keyName: Metric }) {
+  const { prefs, inspect } = board;
+  const { value, note, rows } = s.metrics[k];
+  const prev = s.previous?.metrics[k];
+  const Icon = icons[k],
+    color = colors[k],
+    name = w.title || titles[k];
+  const points =
+    k === "plays" || k === "games" || k === "minutes" || k === "players"
+      ? s.series.values.map((v) => v[k])
+      : [];
+  const diff =
+    value !== null && prev && prev.value !== null ? value - prev.value : null;
+  return (
+    <>
+      <button
+        className="figure"
+        disabled={!rows.length}
+        onClick={() => inspect(name, rows, s.filters)}
+      >
+        <span className="metric-name">
+          <span style={{ color, backgroundColor: color + "1c" }}>
+            <Icon size={18} />
+          </span>
+          {name}
+        </span>
+        <span className="number">
+          <b>{valueText(k, value, prefs)}</b>
+          {points.length > 1 && <Spark color={color} points={points} />}
+        </span>
+        <small>
+          {k === "winRate" && value !== null ? "Individual · " : ""}
+          {note}
+        </small>
+      </button>
+      {prev && s.previous && (
+        <button
+          className="baseline"
+          title={s.range + " · " + prev.note}
+          disabled={!prev.rows.length}
+          onClick={() =>
+            inspect(name + " · " + s.range, prev.rows, {
+              ...s.filters,
+              period: "Custom",
+              ...s.previous!.bounds,
+            })
+          }
+        >
+          <span>vs {valueText(k, prev.value, prefs)}</span>
+          {diff !== null && (
+            <b className={diff > 0 ? "gain" : diff < 0 ? "decline" : ""}>
+              {diff > 0 ? "+" : diff < 0 ? "−" : ""}
+              {k === "winRate"
+                ? numberText(Math.round(Math.abs(diff) * 10) / 10, prefs) +
+                  " pp"
+                : valueText(k, Math.abs(diff), prefs)}
+            </b>
+          )}
+        </button>
+      )}
+    </>
+  );
+}
+function Activity({ widget: w, population: s, board }: TileProps) {
+  const [hours, setHours] = useState(false);
+  const { groups, values, labels } = s.series;
+  const points = values.map((v) =>
+    hours
+      ? v.plays && !v.minutes
+        ? null
+        : Number((v.minutes / 60).toFixed(2))
+      : v.plays,
+  );
+  const name = w.title || titles[w.kind];
+  function pick(i: number) {
+    const group = groups[i]?.filter((p) => !hours || p.minutes > 0);
+    if (group?.length)
+      board.inspect(name + " · " + labels[i], group, s.filters);
+  }
+  return (
+    <>
+      <div className="heading">
+        <h2>{name}</h2>
+        <div className="tabs">
+          {["Plays", "Playtime"].map((x, i) => (
+            <button
+              key={x}
+              aria-pressed={hours === !!i}
+              onClick={() => setHours(!!i)}
+            >
+              {x}
+            </button>
+          ))}
+        </div>
+      </div>
+      {!s.rows.length || (hours && s.metrics.minutes.value === null) ? (
+        <p>{s.rows.length ? "No recorded durations." : "No matching plays."}</p>
+      ) : (
+        <>
+          <div className="legend">
+            <i />
+            {hours
+              ? "Recorded hours · " + s.metrics.minutes.note
+              : "Number of plays"}
+          </div>
+          <Trend
+            labels={labels}
+            points={points}
+            unit={hours ? "Hours" : "Plays"}
+            light={board.prefs.theme === "light"}
+            pick={pick}
+          />
+          <details className="chart-data">
+            <summary>Explore by period</summary>
+            {labels.map((v, i) => (
+              <button key={v} disabled={!points[i]} onClick={() => pick(i)}>
+                {v} ·{" "}
+                {points[i] === null ? "—" : numberText(points[i], board.prefs)}
+              </button>
+            ))}
+          </details>
+        </>
+      )}
+    </>
+  );
+}
+
+function Calendar({ widget: w, board, population: s }: TileProps) {
+  const { prefs, inspect } = board;
+  const [focus, setFocus] = useState<string>();
+  const end = s.bounds.end || s.rows[0]?.date || board.today;
+  const start = [
+    s.bounds.start || s.rows.at(-1)?.date || end,
+    shiftDay(end, -365),
+  ]
+    .sort()
+    .at(-1)!;
+  const byDate = new Map<string, Play[]>();
+  for (const p of s.rows)
+    if (p.date >= start) {
+      if (!byDate.has(p.date)) byDate.set(p.date, []);
+      byDate.get(p.date)!.push(p);
+    }
+  const days = Array.from(
+    {
+      length: Math.round((Date.parse(end) - Date.parse(start)) / 86400000) + 1,
+    },
+    (_, i) => shiftDay(start, i),
+  );
+  const first =
+    (new Date(start + "T12:00Z").getUTCDay() +
+      (prefs.weekStart === "Monday" ? 6 : 0)) %
+    7;
+  const active = focus && byDate.has(focus) ? focus : undefined;
+  const filled = days.filter((day) => byDate.has(day));
+  function step(event: React.KeyboardEvent<HTMLButtonElement>, day: string) {
+    const index = filled.indexOf(day);
+    const to = (
+      {
+        ArrowLeft: index - 1,
+        ArrowRight: index + 1,
+        ArrowDown: index + 1,
+        ArrowUp: index - 1,
+        Home: 0,
+        End: filled.length - 1,
+      } as Record<string, number>
+    )[event.key];
+    if (typeof to !== "number") return;
+    event.preventDefault();
+    event.currentTarget.parentElement
+      ?.querySelectorAll<HTMLButtonElement>("button:enabled")
+      [to]?.focus();
+  }
+  const weekdays = prefs.weekStart === "Monday" ? "MTWTFSS" : "SMTWTFS";
+  const max = Math.max(1, ...Array.from(byDate.values(), (v) => v.length));
+  const description = (d: string) => {
+    const n = byDate.get(d)?.length ?? 0;
+    return (
+      dateText(d, prefs) +
+      " · " +
+      numberText(n, prefs) +
+      (n === 1 ? " play" : " plays")
+    );
+  };
+  return (
+    <>
+      <div className="heading">
+        <h2>{w.title || titles.calendar}</h2>
+        <small>
+          {dateText(start, prefs)} – {dateText(end, prefs)}
+        </small>
+      </div>
+      <div className="calendar-scroll">
+        <div
+          className="heat"
+          style={{
+            gridTemplateColumns:
+              "22px repeat(" +
+              Math.ceil((first + days.length) / 7) +
+              ",minmax(12px,1fr))",
+          }}
+        >
+          {Array.from(weekdays, (v, i) => (
+            <small key={i}>{v}</small>
+          ))}
+          {Array.from({ length: first }, (_, i) => (
+            <span key={i} />
+          ))}
+          {days.map((day) => {
+            const group = byDate.get(day);
+            return (
+              <button
+                key={day}
+                tabIndex={day === (active ?? filled[0]) ? 0 : -1}
+                onKeyDown={(e) => step(e, day)}
+                disabled={!group}
+                style={
+                  group
+                    ? {
+                        background: "var(--accent)",
+                        opacity: 0.35 + (0.65 * group.length) / max,
+                      }
+                    : undefined
+                }
+                title={description(day)}
+                aria-label={description(day)}
+                onFocus={() => setFocus(day)}
+                onMouseEnter={() => setFocus(day)}
+                onClick={() =>
+                  group && inspect(description(day), group, s.filters)
+                }
+              />
+            );
+          })}
+        </div>
+      </div>
+      <small>
+        {active
+          ? description(active)
+          : byDate.size +
+            (byDate.size === 1 ? " active day" : " active days") +
+            " · Stronger color means more plays"}
+      </small>
+    </>
+  );
+}
+
+function Collection({ widget: w, population: s, board }: TileProps) {
+  const { owned, used, rows } = utilization(
+    board.items.games,
+    s.rows,
+    s.filters.games,
+    keyFor,
+  );
+  return (
+    <>
+      <h2>{w.title || titles.usage}</h2>
+      <p>Owned now · use within filters</p>
+      {owned.length ? (
+        <>
+          <button
+            className="usage"
+            disabled={!rows.length}
+            onClick={() => board.inspect(titles.usage, rows, s.filters)}
+          >
+            <b>{Math.round((100 * used.size) / owned.length)}%</b>
+            <span>
+              {used.size} of {owned.length}{" "}
+              {owned.length === 1 ? "title" : "titles"} used
+            </span>
+            <span className="track">
+              <span style={{ width: (100 * used.size) / owned.length + "%" }} />
+            </span>
+          </button>
+          <details className="chart-data">
+            <summary>Explore owned titles</summary>
+            {owned.map((g) => (
+              <button
+                key={g.id}
+                onClick={() =>
+                  board.open({ kind: "games", item: g }, s.filters)
+                }
+              >
+                {g.name} · {used.has(g.id) ? "Used" : "Unused"}
+              </button>
+            ))}
+          </details>
+        </>
+      ) : (
+        <p>No owned titles in this selection.</p>
+      )}
+    </>
+  );
+}
+export function Tile(props: TileProps) {
+  const { widget: w, population: s, board } = props;
+  const { prefs, inspect, open } = board;
+  const name = w.title || titles[w.kind];
+  const { rows } = s;
+  if (w.kind in metrics)
+    return <Figure {...props} keyName={w.kind as Metric} />;
+  if (w.kind === "trend") return <Activity {...props} />;
+  if (w.kind === "calendar") return <Calendar {...props} />;
+  if (w.kind === "usage") return <Collection {...props} />;
+  const personal =
+    w.kind !== "highlights"
+      ? []
+      : rows.filter((p) =>
+          p.players.some((r) => r.id === board.library.me?.id),
+        );
+  const longest = personal
+    .filter((p) => p.minutes)
+    .sort((a, b) => b.minutes - a.minutes)[0];
+  const days = new Map<string, Play[]>();
+  if (w.kind === "highlights")
+    for (const p of personal) {
+      if (!days.has(p.date)) days.set(p.date, []);
+      days.get(p.date)!.push(p);
+    }
+  const busiest = [...days.values()].sort((a, b) => b.length - a.length)[0];
+  const who = w.kind === "people";
+  const ranked =
+    who || w.kind === "places"
+      ? byFrequency(rows, (p) =>
+          who
+            ? p.players.filter((v) => !v.anonymous)
+            : p.place
+              ? [p.place]
+              : [],
+        )
+      : [];
+  const supporting =
+    w.kind === "highlights"
+      ? personal
+      : who
+        ? s.metrics.players.rows
+        : w.kind === "places"
+          ? rows.filter((p) => p.place)
+          : rows;
+  return (
+    <>
+      <div className="heading">
+        <h2>{name}</h2>
+        {!!supporting.length && (
+          <button
+            className="link"
+            onClick={() => inspect(name, supporting, s.filters)}
+          >
+            View plays <ArrowRight />
+          </button>
+        )}
+      </div>
+      {!supporting.length ? (
+        <p>
+          {w.kind === "highlights" && !board.library.me
+            ? "No personal profile."
+            : "No matching plays."}
+        </p>
+      ) : w.kind === "top" ? (
+        <GameList
+          prefs={prefs}
+          plays={rows}
+          limit={w.limit}
+          choose={(g) =>
+            inspect(
+              g.name,
+              rows.filter((p) => p.game.id === g.id),
+              s.filters,
+            )
+          }
+        />
+      ) : w.kind === "recent" ? (
+        <Plays
+          prefs={prefs}
+          plays={rows.slice(0, w.limit)}
+          select={(play) => open({ kind: "play", play }, s.filters)}
+        />
+      ) : w.kind === "strip" ? (
+        <div className="cover-strip">
+          {[...new Map(rows.map((p) => [p.game.id, p.game])).values()]
+            .slice(0, w.limit)
+            .map((game) => (
+              <button
+                key={game.id}
+                onClick={() => open({ kind: "games", item: game }, s.filters)}
+              >
+                <Art game={game} />
+                <strong>{game.name}</strong>
+              </button>
+            ))}
+        </div>
+      ) : w.kind === "highlights" ? (
+        <div className="frequent">
+          {busiest && (
+            <button onClick={() => inspect("Busiest day", busiest, s.filters)}>
+              <span>Busiest day · {dateText(busiest[0].date, prefs)}</span>
+              {busiest.length} {busiest.length === 1 ? "play" : "plays"}
+            </button>
+          )}
+          {longest && (
+            <button
+              onClick={() => open({ kind: "play", play: longest }, s.filters)}
+            >
+              <span>Longest · {longest.game.name}</span>
+              {valueText("minutes", longest.minutes, prefs)}
+            </button>
+          )}
+        </div>
+      ) : (
+        <div className="frequent">
+          {ranked.slice(0, w.limit).map(({ item, count }) => (
+            <button
+              key={item.id}
+              onClick={() =>
+                inspect(
+                  item.name,
+                  rows.filter((p) =>
+                    who
+                      ? p.players.some((v) => v.id === item.id)
+                      : p.place?.id === item.id,
+                  ),
+                  s.filters,
+                )
+              }
+            >
+              {who ? (
+                <i className="avatar">{item.name.slice(0, 1)}</i>
+              ) : (
+                <MapPin size={16} />
+              )}
+              <span>{item.name}</span>
+              {count} {count === 1 ? "play" : "plays"}
+            </button>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}

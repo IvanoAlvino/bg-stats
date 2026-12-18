@@ -183,3 +183,10 @@ model ScoreCell {
 
   @@id([playUuid, rowIndex, sourceKey])
 }
+
+// Separate sample and saved library workspaces, independent of imports.
+model DashboardState {
+  id       Int   @id
+  revision Int   @default(0)
+  data     Json?
+}

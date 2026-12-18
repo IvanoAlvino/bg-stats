@@ -83,7 +83,7 @@ function PlaysView() {
             "With winners",
             "No winner recorded",
             "First plays",
-            "Ignored",
+            ...(view.drill ? [] : ["Ignored"]),
           ]}
         />
         <Select

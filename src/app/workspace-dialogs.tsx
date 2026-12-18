@@ -47,7 +47,10 @@ export function Modal({
       ref={ref}
       className="workspace-dialog"
       aria-label={title}
-      onCancel={close}
+      onCancel={(event) => {
+        event.preventDefault();
+        close();
+      }}
     >
       <div className="heading">
         <h2>{title}</h2>
