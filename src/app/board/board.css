@@ -758,3 +758,8 @@
   color: var(--period-then);
   font-size: 11px;
 }
+.compare-hidden {
+  flex-basis: 100%;
+  color: var(--muted);
+  font-size: 12px;
+}

@@ -23,6 +23,7 @@ import {
   periodNames,
   periodPhrase,
   inPeriod,
+  comparedKinds,
 } from "../src/domain/layout.ts";
 import { series } from "../src/domain/preview.ts";
 
@@ -333,4 +334,30 @@ test("compared periods read as plain words inside a sentence", () => {
   assert.equal(inPeriod("October 2026"), "in October 2026");
   assert.equal(inPeriod("2025"), "in 2025");
   assert.equal(inPeriod("Yesterday"), "yesterday");
+});
+
+test("while comparing, the board keeps only cards that compare two periods", () => {
+  assert.deepEqual(comparedKinds, [
+    "plays",
+    "minutes",
+    "days",
+    "games",
+    "first",
+    "winRate",
+    "trend",
+    "top",
+    "usage",
+  ]);
+});
+test("utilization of a compared period counts only the titles played in it", () => {
+  const owned = { status: ["Owned"] };
+  const games = [
+    { id: 1, copies: [owned] },
+    { id: 2, copies: [owned] },
+  ];
+  const now = utilization(games, [play(1), play(2)], [], keyFor);
+  const before = utilization(games, [play(1, { uuid: "old" })], [], keyFor);
+  assert.equal(now.used.size, 2);
+  assert.equal(before.used.size, 1);
+  assert.equal(before.owned.length, 2);
 });

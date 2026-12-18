@@ -18,6 +18,7 @@ import {
 import {
   compareLabel,
   compareOptions,
+  comparedKinds,
   periodNames,
   titles,
   currentLayout,
@@ -252,6 +253,9 @@ export function Board(props: BoardProps) {
             <b>{current.names.then}</b>
             <small>{current.range}</small>
           </span>
+          <small className="compare-hidden">
+            Cards that have no comparison are hidden until you turn Compare off.
+          </small>
         </div>
       )}
       {partial && (
@@ -270,7 +274,8 @@ export function Board(props: BoardProps) {
       <div className={"board-grid " + size}>
         {layout[size].map(({ id, span }) => {
           const w = layout.widgets.find((v) => v.id === id)!;
-          if (w.hidden) return null;
+          if (w.hidden || (comparing && !comparedKinds.includes(w.kind)))
+            return null;
           const pin = w.pin;
           const missing =
             pin &&
