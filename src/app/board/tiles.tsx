@@ -25,7 +25,7 @@ import {
 import {
   type Metric,
   type Widget,
-  comparedMetrics,
+  comparedKinds,
   inPeriod,
   metrics,
   periodPhrase,
@@ -96,7 +96,7 @@ function Figure({
     k === "plays" || k === "games" || k === "minutes" || k === "players"
       ? s.series.values.map((v) => v[k])
       : [];
-  const compared = !!(prev && s.previous && comparedMetrics.includes(k));
+  const compared = !!(prev && s.previous && comparedKinds.includes(k));
   return (
     <>
       {k === "hIndex" && (
@@ -139,7 +139,18 @@ function Figure({
         </button>
       )}
       {compared && (
-        <Compared keyName={k} name={name} population={s} board={board} />
+        <Compared
+          name={name}
+          population={s}
+          board={board}
+          now={{ ...s.metrics[k], text: unitText(k, value ?? 0, prefs) }}
+          then={{
+            ...prev!,
+            text: unitText(k, prev!.value ?? 0, prefs),
+          }}
+          points={k === "winRate"}
+          size={(n) => unitText(k, n, prefs)}
+        />
       )}
     </>
   );
@@ -164,27 +175,37 @@ const inSentence = (name: string) =>
   /^(Previous|Same|Period|Selected|Yesterday|Today|This|Last) /.test(name + " ")
     ? name[0].toLowerCase() + name.slice(1)
     : name;
+type Side = { value: number | null; rows: Play[]; note: string; text: string };
 function Compared({
-  keyName: k,
   name,
   population: s,
   board,
+  now,
+  then,
+  points,
+  size,
+  extra = "",
 }: {
-  keyName: Metric;
   name: string;
   population: Population;
   board: BoardProps;
+  now: Side;
+  then: Side;
+  /** The values are percentages: write the change in percentage points. */
+  points?: boolean;
+  /** The change with its unit, e.g. "3 plays". */
+  size: (n: number) => string;
+  /** More words after the change, e.g. " (2 more titles played)". */
+  extra?: string;
 }) {
   const { prefs, inspect } = board;
-  const now = s.metrics[k],
-    then = s.previous!.metrics[k];
   const { names } = s;
   const max = Math.max(now.value ?? 0, then.value ?? 0);
   const row = (
     tone: "now" | "then",
     label: string,
     range: string,
-    m: typeof now,
+    m: Side,
     filters: typeof s.filters,
   ) => (
     <button
@@ -195,7 +216,7 @@ function Compared({
     >
       <i aria-hidden />
       <span className="period-name">{label}</span>
-      <b>{m.value === null ? "—" : unitText(k, m.value, prefs)}</b>
+      <b>{m.value === null ? "—" : m.text}</b>
       <span className="bar" aria-hidden>
         <span
           style={{
@@ -216,14 +237,13 @@ function Compared({
     if (Math.abs(diff) < 0.05) change = "No change compared with " + other;
     else {
       tone = diff > 0 ? "gain" : "decline";
-      const size =
-        k === "winRate"
-          ? numberText(Math.round(Math.abs(diff) * 10) / 10, prefs) +
-            " percentage points"
-          : unitText(k, Math.abs(diff), prefs);
+      const amount = points
+        ? numberText(Math.round(Math.abs(diff) * 10) / 10, prefs) +
+          " percentage points"
+        : size(Math.abs(diff));
       const sign = diff > 0 ? "+" : "−";
       const percent =
-        k !== "winRate" && then.value
+        !points && then.value
           ? " (" +
             sign +
             numberText(Math.round((100 * Math.abs(diff)) / then.value), prefs) +
@@ -232,10 +252,11 @@ function Compared({
       change = (
         <>
           <span aria-hidden>{diff > 0 ? "▲" : "▼"}</span> {sign}
-          {size}
-          {then.value
+          {amount}
+          {then.value || points
             ? " compared with " + other + percent
             : "; none in " + other}
+          {extra}
         </>
       );
     }
@@ -459,6 +480,54 @@ function Calendar({ widget: w, board, population: s }: TileProps) {
   );
 }
 
+function UsageCompared({
+  population: s,
+  board,
+}: {
+  population: Population;
+  board: BoardProps;
+}) {
+  const side = (plays: Play[]): Side & { used: number } => {
+    const u = utilization(board.items.games, plays, s.filters.games, keyFor);
+    const percent = Math.round((100 * u.used.size) / u.owned.length);
+    return {
+      value: percent,
+      rows: u.rows,
+      note: u.used.size + " of " + u.owned.length + " owned titles played",
+      text:
+        percent +
+        "% · " +
+        u.used.size +
+        " of " +
+        u.owned.length +
+        (u.owned.length === 1 ? " title" : " titles"),
+      used: u.used.size,
+    };
+  };
+  const now = side(s.rows),
+    then = side(s.previous!.rows);
+  const more = now.used - then.used;
+  return (
+    <Compared
+      name={titles.usage}
+      population={s}
+      board={board}
+      now={now}
+      then={then}
+      points
+      size={String}
+      extra={
+        more
+          ? " (" +
+            Math.abs(more) +
+            (more > 0 ? " more " : " fewer ") +
+            (Math.abs(more) === 1 ? "title" : "titles") +
+            " played)"
+          : ""
+      }
+    />
+  );
+}
 function Collection({ widget: w, population: s, board }: TileProps) {
   const { owned, used, rows } = utilization(
     board.items.games,
@@ -489,6 +558,9 @@ function Collection({ widget: w, population: s, board }: TileProps) {
         </button>
       ) : (
         <p>No owned titles in this selection.</p>
+      )}
+      {!!owned.length && s.previous && (
+        <UsageCompared population={s} board={board} />
       )}
       <button className="link mt-3" onClick={() => board.collection(s.filters)}>
         More collection statistics <ArrowRight />

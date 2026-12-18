@@ -132,14 +132,18 @@ export function inPeriod(name: string) {
     return "in the " + name[0].toLowerCase() + name.slice(1);
   return "in " + name;
 }
-// Key figures where a change between two periods is useful to read.
-export const comparedMetrics: Metric[] = [
+// Cards where a change between two periods is useful to read. While
+// Compare is on, the board shows only these cards.
+export const comparedKinds: Kind[] = [
   "plays",
   "minutes",
   "days",
   "games",
   "first",
   "winRate",
+  "trend",
+  "top",
+  "usage",
 ];
 // Widget kinds that were removed. Saved layouts drop them on load.
 const retired = new Set(["companions"]);
