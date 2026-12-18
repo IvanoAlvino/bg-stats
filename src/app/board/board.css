@@ -763,3 +763,15 @@
   color: var(--muted);
   font-size: 12px;
 }
+.tile-today .frequent .art {
+  width: 30px;
+  height: 30px;
+}
+.tile-today .tag {
+  margin-left: 8px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent);
+  font-size: 11px;
+}

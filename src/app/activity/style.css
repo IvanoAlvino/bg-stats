@@ -311,3 +311,27 @@
     max-width: 100%;
   }
 }
+
+/* Session facts with a centered dot between items. */
+.session-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 12px 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.session-facts span {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.session-facts span + span::before {
+  content: "";
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.7;
+}

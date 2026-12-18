@@ -19,6 +19,7 @@ import { byFrequency, type Play } from "@/domain/preview";
 import {
   dateText,
   keyFor,
+  matchesPlay,
   numberText,
   type Preferences,
 } from "@/domain/workspace";
@@ -32,6 +33,7 @@ import {
   titles,
 } from "@/domain/layout";
 import { shiftDay, utilization } from "@/domain/analytics";
+import { memories } from "@/domain/activity";
 import { Art } from "../art";
 import { GameList, Plays, Spark } from "./rows";
 import type { BoardProps, Population } from "./index";
@@ -528,6 +530,55 @@ function UsageCompared({
     />
   );
 }
+// Plays on today's month and day in earlier years. The period filter does
+// not apply; the other filters do.
+function OnThisDay({ widget: w, population: s, board }: TileProps) {
+  const { prefs, open, today } = board;
+  const source = board.all.filter((p) =>
+    matchesPlay(p, s.filters, { start: "", end: "" }),
+  );
+  const { plays, anniversaries } = memories(source, today);
+  const first = new Set(anniversaries);
+  const year = Number(today.slice(0, 4));
+  return (
+    <>
+      <div className="heading">
+        <h2>{w.title || titles.today}</h2>
+        <small>{dayMonth(today)}</small>
+      </div>
+      {!plays.length ? (
+        <p>No plays on this day in earlier years.</p>
+      ) : (
+        <div className="frequent">
+          {plays.slice(0, w.limit).map((p) => {
+            const ago = year - Number(p.date.slice(0, 4));
+            return (
+              <button
+                key={p.uuid}
+                title={dateText(p.date, prefs)}
+                onClick={() => open({ kind: "play", play: p }, s.filters)}
+              >
+                <Art game={p.game} />
+                <span>
+                  {p.game.name}
+                  {first.has(p) && <small className="tag">First play</small>}
+                </span>
+                {ago === 1 ? "1 year ago" : ago + " years ago"}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </>
+  );
+}
+// "2026-12-18" → "18 December".
+const dayMonth = (day: string) =>
+  new Date(day + "T12:00Z").toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    timeZone: "UTC",
+  });
 function Collection({ widget: w, population: s, board }: TileProps) {
   const { owned, used, rows } = utilization(
     board.items.games,
@@ -619,6 +670,7 @@ export function Tile(props: TileProps) {
   if (w.kind === "trend") return <Activity {...props} />;
   if (w.kind === "calendar") return <Calendar {...props} />;
   if (w.kind === "usage") return <Collection {...props} />;
+  if (w.kind === "today") return <OnThisDay {...props} />;
   const personal =
     w.kind !== "highlights"
       ? []

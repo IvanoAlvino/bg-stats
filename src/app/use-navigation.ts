@@ -86,9 +86,7 @@ export type View = {
   activityDate?: string;
   activityMetric?: string;
   calendar?: string;
-  memoryDate?: string;
   sessionPlay?: string;
-  sessionScope?: string;
   subset?: boolean;
   discovery?: Choices;
   picked?: number;

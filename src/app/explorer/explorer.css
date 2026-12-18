@@ -584,3 +584,54 @@ aside button.profile {
 .explorer .covers-shelf .cover:hover {
   border-bottom-color: var(--accent);
 }
+
+/* "Sort by Newest first": label and select look like one control. */
+.explorer .labeled-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding-left: 11px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 13px;
+}
+.explorer .labeled-select:focus-within {
+  border-color: var(--accent);
+}
+.explorer .labeled-select select {
+  border: 0;
+  min-height: 38px;
+  padding: 0 9px 0 2px;
+  color: var(--text);
+  font-weight: 550;
+  background: transparent;
+}
+.explorer .labeled-select select:focus {
+  outline: none;
+}
+.explorer .toggles {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+.explorer .toggles > span {
+  color: var(--muted);
+}
+.explorer .toggles button {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+}
+.explorer .toggles button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent);
+  font-weight: 550;
+}

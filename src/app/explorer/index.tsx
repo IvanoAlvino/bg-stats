@@ -17,8 +17,9 @@ import {
   Context,
   useExplorer,
   Find,
-  Select,
+  LabeledSelect,
   Switch,
+  Toggles,
   NoRows,
   HistoryList,
   duration,
@@ -36,10 +37,6 @@ const Goals = dynamic(() => import("../goals"), {
 const Calendar = dynamic(
   () => import("../activity/calendar").then((m) => m.Calendar),
   { loading: loading("Loading calendar…") },
-);
-const Memories = dynamic(
-  () => import("../activity/trends").then((m) => m.Memories),
-  { loading: loading("Loading memories…") },
 );
 const Sessions = dynamic(
   () => import("../activity/sessions").then((m) => m.Sessions),
@@ -66,35 +63,37 @@ const Rankings = dynamic(
   { loading: loading("Calculating ratings…") },
 );
 
+const playSorts = [
+  { value: "Newest", label: "Newest first" },
+  { value: "Oldest", label: "Oldest first" },
+  { value: "Longest", label: "Longest first" },
+  { value: "Title", label: "Game name (A–Z)" },
+];
 function PlaysView() {
-  const { all, plays, view, update, prefs, bounds } = useExplorer();
-  const { query, sort, mode, status, expansion, role, notes } = view;
-  const source =
-    status === "Ignored"
-      ? all.filter((p) => p.ignored && matchesPlay(p, view.filters, bounds))
-      : plays;
-  const expansions = byFrequency(source, (p) => p.expansions ?? []);
+  const { plays, view, update, prefs } = useExplorer();
+  const { query, sort, mode, notes } = view;
+  const firstOnly = view.status === "First plays";
+  // Expansions and roles belong to one game. With more games they mix.
+  const single = view.filters.games.length === 1;
+  const expansion = single ? view.expansion : "";
+  const role = single ? view.role : "";
+  const expansions = byFrequency(plays, (p) => p.expansions ?? []);
   const roles = [
     ...new Set(
-      source.flatMap(
+      plays.flatMap(
         (p) => p.results?.flatMap((r) => (r.role ? [r.role] : [])) ?? [],
       ),
     ),
   ].sort();
   const term = normalizeSearch(query);
-  const found = source.filter((p) => {
+  const found = plays.filter((p) => {
     if (
       (notes && !p.hasNotes) ||
       (expansion && !p.expansions?.some((g) => keyFor(g) === expansion))
     )
       return false;
     if (role && !p.results?.some((r) => r.role === role)) return false;
-    if (
-      (status === "With winners" && !p.winners.length) ||
-      (status === "No winner recorded" && p.winners.length) ||
-      (status === "First plays" && !p.results?.some((r) => r.first))
-    )
-      return false;
+    if (firstOnly && !p.results?.some((r) => r.first)) return false;
     return (
       !term ||
       normalizeSearch(
@@ -117,23 +116,12 @@ function PlaysView() {
     <article>
       <div className="toolbar">
         <Find placeholder="Game, player or location" />
-        <Select
-          name="Play history"
-          value={status}
-          set={(status) => update({ status, role: "", expansion: "" })}
-          choices={[
-            "Active",
-            "With winners",
-            "No winner recorded",
-            "First plays",
-            ...(view.drill ? [] : ["Ignored"]),
-          ]}
-        />
-        <Select
-          name="Sort plays"
+        <LabeledSelect
+          sort
+          label="Sort by"
           value={sort}
           set={(sort) => update({ sort })}
-          choices={["Newest", "Oldest", "Longest", "Title"]}
+          choices={playSorts}
         />
         <Switch
           name="Play layout"
@@ -143,43 +131,50 @@ function PlaysView() {
         />
       </div>
       <div className="toolbar">
-        <select
-          aria-label="Expansion"
-          value={expansion}
-          onChange={(e) => update({ expansion: e.target.value })}
-        >
-          <option value="">All expansions</option>
-          {expansions.map(({ item }) => (
-            <option key={item.id} value={keyFor(item)}>
-              {item.name}
-            </option>
-          ))}
-          {expansion &&
-            !expansions.some((e) => keyFor(e.item) === expansion) && (
-              <option value={expansion}>Outside filters</option>
-            )}
-        </select>
-        <select
-          aria-label="Role"
-          value={role}
-          onChange={(e) => update({ role: e.target.value })}
-        >
-          <option value="">All roles</option>
-          {[...new Set([...roles, role])].filter(Boolean).map((r) => (
-            <option key={r}>{r}</option>
-          ))}
-        </select>
-        <label className="consent">
-          <input
-            type="checkbox"
-            checked={notes}
-            onChange={(e) => update({ notes: e.target.checked })}
+        <Toggles
+          label="Show only"
+          options={[
+            {
+              label: "First plays",
+              on: firstOnly,
+              set: (on) => update({ status: on ? "First plays" : "Active" }),
+            },
+            {
+              label: "With notes",
+              on: notes,
+              set: (notes) => update({ notes }),
+            },
+          ]}
+        />
+        {single && !!expansions.length && (
+          <LabeledSelect
+            label="Expansion"
+            value={expansion}
+            set={(expansion) => update({ expansion })}
+            choices={[
+              { value: "", label: "All" },
+              ...expansions.map(({ item }) => ({
+                value: keyFor(item),
+                label: item.name,
+              })),
+            ]}
           />
-          With notes
-        </label>
+        )}
+        {single && !!roles.length && (
+          <LabeledSelect
+            label="Role"
+            value={role}
+            set={(role) => update({ role })}
+            choices={[
+              { value: "", label: "All" },
+              ...roles.map((r) => ({ value: r, label: r })),
+            ]}
+          />
+        )}
         <p className="ml-auto">
-          {numberText(summary.plays, prefs)} plays · {summary.games} games ·{" "}
-          {duration(summary.minutes)}
+          {numberText(summary.plays, prefs)}{" "}
+          {summary.plays === 1 ? "play" : "plays"} · {summary.games}{" "}
+          {summary.games === 1 ? "game" : "games"} · {duration(summary.minutes)}
         </p>
       </div>
       <HistoryList items={found} mode={mode} />
@@ -194,10 +189,11 @@ function Directory({ kind }: { kind: "players" | "locations" }) {
   const frequency = new Map(
     byFrequency(plays, get).map((r) => [r.item.id, r.count]),
   );
+  // Only records with plays in the filters show.
   const items = catalog(library)[kind].filter(
     (item) =>
       normalizeSearch(item.name).includes(normalizeSearch(view.query)) &&
-      (frequency.has(item.id) || view.status === "All records"),
+      frequency.has(item.id),
   );
   if (view.sort === "Most plays")
     items.sort(
@@ -208,16 +204,14 @@ function Directory({ kind }: { kind: "players" | "locations" }) {
     <article>
       <div className="toolbar">
         <Find placeholder={"Search " + kind} />
-        <Select
-          name="Show records"
-          value={view.status}
-          choices={["Active", "All records"]}
-          set={(status) => update({ status })}
-        />
-        <Select
-          name="Sort records"
+        <LabeledSelect
+          sort
+          label="Sort by"
           value={view.sort}
-          choices={["Name", "Most plays"]}
+          choices={[
+            { value: "Most plays", label: "Most plays first" },
+            { value: "Name", label: "Name (A–Z)" },
+          ]}
           set={(sort) => update({ sort })}
         />
         <p className="ml-auto">
@@ -253,7 +247,6 @@ function Page() {
       return section === "Calendar" ? (
         <div className="detail-stack activity">
           <Calendar />
-          <Memories />
         </div>
       ) : section === "Sessions" ? (
         <div className="detail-stack activity">
