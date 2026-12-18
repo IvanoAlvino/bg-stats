@@ -107,13 +107,7 @@ export function Results({
       </p>
       <Table
         name={title}
-        labels={[
-          "Player",
-          "Win rate",
-          "Wins",
-          "Shared wins",
-          "Adjusted wins",
-        ]}
+        labels={["Player", "Win rate", "Wins", "Shared wins", "Adjusted wins"]}
       >
         {people.map((group) => {
           const player = group[0].member.player,
@@ -181,7 +175,7 @@ function Cell({ t, label }: { t?: Tally; label: string }) {
       >
         <b>{percent(t.rate)}</b>
         <small>
-          {t.wins}/{t.resolved}
+          {t.wins} of {t.resolved} won
         </small>
       </button>
     </td>
@@ -407,10 +401,7 @@ function WinRates({ contests }: { contests: Contest[] }) {
           />
         </article>
       )}
-      <Results
-        rows={appearances(resolved).filter((r) => r.play.teams)}
-        teams
-      />
+      <Results rows={appearances(resolved).filter((r) => r.play.teams)} teams />
       {resolved.some((c) => c.reason) && (
         <article>
           <Evidence

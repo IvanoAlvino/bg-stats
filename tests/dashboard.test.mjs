@@ -96,7 +96,7 @@ test("personal win rate reports shared wins and excludes unknown, conflicting, t
   const m = stats(rows).winRate;
   assert.equal(m.value, 50);
   assert.deepEqual(m.rows, [tie, loss]);
-  assert.equal(m.note, "1/2 wins · 1 shared win");
+  assert.equal(m.note, "1 win out of 2 games · 1 shared win");
 });
 test("utilization counts an owned title once across copies and includes linked expansion uses", () => {
   const owned = { status: ["Owned"] };
