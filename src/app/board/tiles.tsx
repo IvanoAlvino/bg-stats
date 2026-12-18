@@ -22,7 +22,13 @@ import {
   numberText,
   type Preferences,
 } from "@/domain/workspace";
-import { type Metric, type Widget, metrics, titles } from "@/domain/layout";
+import {
+  type Metric,
+  type Widget,
+  metrics,
+  periodPhrase,
+  titles,
+} from "@/domain/layout";
 import { shiftDay, utilization } from "@/domain/analytics";
 import { Art } from "../art";
 import { GameList, Plays, Spark } from "./rows";
@@ -447,8 +453,11 @@ function Collection({ widget: w, population: s, board }: TileProps) {
         >
           <b>{Math.round((100 * used.size) / owned.length)}%</b>
           <span>
-            {used.size} of {owned.length}{" "}
-            {owned.length === 1 ? "title" : "titles"} used
+            {used.size} of {owned.length} owned{" "}
+            {owned.length === 1 ? "title" : "titles"} played{" "}
+            {periodPhrase(s.filters.period, s.bounds, (d) =>
+              dateText(d, board.prefs),
+            )}
           </span>
           <span className="track">
             <span style={{ width: (100 * used.size) / owned.length + "%" }} />

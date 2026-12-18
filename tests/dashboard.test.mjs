@@ -21,6 +21,7 @@ import {
   compareLabel,
   compareOptions,
   periodNames,
+  periodPhrase,
 } from "../src/domain/layout.ts";
 import { series } from "../src/domain/preview.ts";
 
@@ -307,4 +308,20 @@ test("period names use year numbers, name custom ranges and follow the compare m
     now: "This week",
     then: "Same week last year",
   });
+});
+
+test("period phrases read as plain words", () => {
+  const date = (d) => d;
+  assert.equal(periodPhrase("This month", {}, date), "this month");
+  assert.equal(periodPhrase("All time", {}, date), "at least once");
+  assert.equal(periodPhrase("2025", {}, date), "in 2025");
+  assert.equal(periodPhrase("Last 30 days", {}, date), "in the last 30 days");
+  assert.equal(
+    periodPhrase("Previous month", { start: "2026-11-01" }, date),
+    "in November 2026",
+  );
+  assert.equal(
+    periodPhrase("Custom", { start: "2025-03-01", end: "2025-03-10" }, date),
+    "between 2025-03-01 and 2025-03-10",
+  );
 });
