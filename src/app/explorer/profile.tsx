@@ -21,6 +21,7 @@ import {
   type Tally,
 } from "@/domain/contests";
 import { Results } from "../analytics";
+import { winsText } from "@/domain/analytics";
 import Scores from "../analytics/scores";
 import { Evidence, Meter, Table, useFormat } from "../analytics/shared";
 import { GameMatch } from "../discover/matches";
@@ -153,14 +154,8 @@ function GamePlayers({ game, history }: { game: Game; history: Play[] }) {
     );
   return (
     <>
-      <Results
-        rows={rows.filter((r) => !r.play.teams)}
-        teams={false}
-      />
-      <Results
-        rows={rows.filter((r) => r.play.teams)}
-        teams
-      />
+      <Results rows={rows.filter((r) => !r.play.teams)} teams={false} />
+      <Results rows={rows.filter((r) => r.play.teams)} teams />
     </>
   );
 }
@@ -469,7 +464,7 @@ export function Profile({ item, kind }: { item: Player; kind: Dimension }) {
             ? {
                 label: "Win rate",
                 value: percent(mine.rate),
-                note: mine.wins + "/" + mine.resolved + " wins",
+                note: winsText(mine.wins, mine.resolved),
               }
             : { label: "Players", value: stats.players },
         ]}

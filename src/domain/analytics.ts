@@ -70,6 +70,16 @@ export function firstPlays(all: Play[], person?: Player) {
   return new Set(first.values());
 }
 export type Measure = { value: number | null; rows: Play[]; note: string };
+// Plain words instead of "2/3": "2 wins out of 3 games".
+export function winsText(wins: number, games: number) {
+  return (
+    wins +
+    (wins === 1 ? " win" : " wins") +
+    " out of " +
+    games +
+    (games === 1 ? " game" : " games")
+  );
+}
 export function measures(
   rows: Play[],
   person: Player | undefined,
@@ -146,10 +156,8 @@ export function measures(
       ? metric(
           resolved.length ? (wins.length / resolved.length) * 100 : null,
           resolved,
-          wins.length +
-            "/" +
-            resolved.length +
-            " wins · " +
+          winsText(wins.length, resolved.length) +
+            " · " +
             plural(tied.length, "shared win"),
         )
       : unavailable,
