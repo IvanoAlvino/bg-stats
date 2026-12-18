@@ -6,7 +6,7 @@
 
 ## Current release
 
-**Local discovery is available.** [Discover](../README.md#discover) uses imported metadata and recorded plays. The Buy pool is limited to the local library. Challenge progress depends on milestone 10. Community data, external candidate lists, title search against BGG, artwork and Top 100 comparisons remain unavailable.
+**Local discovery is available.** [Discover](../README.md#discover) uses imported metadata and recorded plays. The Buy pool is limited to the local library. Play suggestions give unfinished games in active challenge grids a bonus, subject to the picker’s filters. Community data, external candidate lists, title search against BGG, artwork and Top 100 comparisons remain unavailable.
 
 **Live access is disabled.** On 2026-12-18 this build environment returned HTTP 403 while connecting to the documentation and terms. No application credential was available and no authenticated lookup was attempted. Setting environment variables cannot enable this build. The provider and queue have been exercised with synthetic responses only.
 

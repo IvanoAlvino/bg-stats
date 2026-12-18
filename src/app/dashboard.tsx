@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo } from "react";
 import {
   ChartNoAxesCombined,
   LayoutDashboard,
+  Trophy,
   LibraryBig,
   Boxes,
   Compass,
@@ -26,6 +27,8 @@ import {
   ChevronRight,
 } from "lucide-react";
 import type { Correction } from "@/domain/sessions";
+import { useGoals } from "./goals/use-goals";
+import type { GoalState } from "@/domain/goals";
 import { demo } from "@/domain/sample";
 import { type Library, type Game, type Player } from "@/domain/preview";
 import {
@@ -57,18 +60,21 @@ const pages = [
   ["Collection", Boxes],
   ["Discover", Compass],
   ["Activity", CalendarDays],
+  ["Goals", Trophy],
   ["Plays", History],
   ["Players", UsersRound],
   ["Locations", MapPin],
 ] as const;
 export default function Dashboard({
   initialBoard,
+  initialGoals,
   initialPrefs,
   initialNow,
   connected,
   saved,
 }: {
   saved: { library: Library; info: LastImport } | null;
+  initialGoals: GoalState | null;
   initialBoard: Snapshot | null;
   initialPrefs: Preferences;
   initialNow: number;
@@ -139,6 +145,13 @@ export default function Dashboard({
         }))
         .sort((a, b) => b.date.localeCompare(a.date)),
     [library, prefs.timeZone],
+  );
+  const goals = useGoals(
+    initialGoals,
+    library,
+    all,
+    today,
+    temp ? undefined : saved?.info.revision,
   );
   const years = [
     ...new Set([
@@ -351,7 +364,7 @@ export default function Dashboard({
                       : null}
               </p>
             </div>
-            {target?.kind !== "play" && (
+            {page !== "Goals" && target?.kind !== "play" && (
               <div className="flex items-center gap-2">
                 <label className="period">
                   <CalendarDays size={17} />
@@ -388,7 +401,7 @@ export default function Dashboard({
               </button>
             </div>
           )}
-          {target?.kind !== "play" && !!active.length && (
+          {page !== "Goals" && target?.kind !== "play" && !!active.length && (
             <div className="chips active-filters">
               {active.map(({ label, clear }, i) => (
                 <button
@@ -407,6 +420,7 @@ export default function Dashboard({
           )}
           {page !== "Dashboard" ? (
             <Explorer
+              goals={goals}
               localCorrections={localCorrections}
               setLocalCorrections={setLocalCorrections}
               showSession={(sessionPlay) =>
@@ -454,6 +468,12 @@ export default function Dashboard({
             </article>
           ) : (
             <Board
+              goals={goals}
+              showGoals={(goalId) =>
+                navigate("Goals", undefined, "All", undefined, filters, {
+                  goalId,
+                })
+              }
               state={temp ? previewBoard : board}
               commit={temp ? setPreviewBoard : setBoard}
               scope={temp ? "local" : library.sample ? "sample" : "saved"}
@@ -506,6 +526,7 @@ export default function Dashboard({
           onClose={() => setModal(undefined)}
           onLocal={(lib) => {
             setLocalCorrections([]);
+            goals.resetPreview();
             setTemp(lib);
             setPreviewBoard(initialDashboard());
             setLocalStars([]);

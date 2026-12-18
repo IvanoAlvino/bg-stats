@@ -380,7 +380,7 @@ export function Editor({
                 onChange={(e) => patch(active.id, { title: e.target.value })}
               />
             </label>
-            {["recent", "top", "strip", "people", "places"].includes(
+            {["recent", "top", "strip", "people", "places", "goals"].includes(
               active.kind,
             ) && (
               <label>
@@ -397,27 +397,38 @@ export function Editor({
                 </select>
               </label>
             )}
-            <p>
-              {active.pin
-                ? [
-                    "Pinned",
-                    active.pin.period !== "All time" ? active.pin.period : "",
-                    ...chips(active.pin, items, prefs).map((c) => c.label),
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")
-                : "Follows the dashboard filters."}
-            </p>
-            <button className="filter-button" onClick={() => setPinning(true)}>
-              Choose filters
-            </button>
-            {active.pin && (
-              <button
-                className="link ml-3"
-                onClick={() => patch(active.id, { pin: undefined })}
-              >
-                Unpin
-              </button>
+            {active.kind === "goals" ? (
+              <p>Uses each challenge’s own dates and conditions.</p>
+            ) : (
+              <>
+                <p>
+                  {active.pin
+                    ? [
+                        "Pinned",
+                        active.pin.period !== "All time"
+                          ? active.pin.period
+                          : "",
+                        ...chips(active.pin, items, prefs).map((c) => c.label),
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")
+                    : "Follows the dashboard filters."}
+                </p>
+                <button
+                  className="filter-button"
+                  onClick={() => setPinning(true)}
+                >
+                  Choose filters
+                </button>
+                {active.pin && (
+                  <button
+                    className="link ml-3"
+                    onClick={() => patch(active.id, { pin: undefined })}
+                  >
+                    Unpin
+                  </button>
+                )}
+              </>
             )}
           </div>
           <div className="actions">

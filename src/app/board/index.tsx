@@ -1,3 +1,4 @@
+import type { Goals } from "../goals/use-goals";
 import { useEffect, useState } from "react";
 import { LayoutGrid, Pencil, Pin, ArrowLeftRight } from "lucide-react";
 import type { Target } from "../use-navigation";
@@ -47,6 +48,8 @@ export type BoardProps = {
   today: string;
   open: (target: Target, filters?: Filters) => void;
   collection: (filters: Filters) => void;
+  goals: Goals;
+  showGoals: (goalId?: string) => void;
   inspect: (title: string, rows: Play[], filters: Filters) => void;
   clear: () => void;
 };

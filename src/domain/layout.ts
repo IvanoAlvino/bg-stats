@@ -25,6 +25,7 @@ export const titles = {
   highlights: "My highlights",
   recent: "Recent plays",
   places: "Frequent locations",
+  goals: "Challenge pace",
 };
 export type Metric = keyof typeof metrics;
 export type Kind = keyof typeof titles;
@@ -39,7 +40,7 @@ export const categories: Record<string, Kind[]> = {
     "expansions",
     "hIndex",
   ],
-  Personal: ["winRate", "companions", "first", "highlights"],
+  Personal: ["winRate", "companions", "first", "highlights", "goals"],
   Activity: ["trend", "calendar", "recent", "places", "people"],
   Library: ["top", "usage", "strip"],
 };
@@ -54,14 +55,16 @@ const text = z
   .trim()
   .max(48)
   .regex(/^[^\x00-\x1f]*$/);
-const widgetSchema = z.strictObject({
-  id,
-  kind: z.enum(Object.keys(titles) as [Kind, ...Kind[]]),
-  title: text,
-  hidden: z.boolean(),
-  limit: z.int().min(1).max(12),
-  pin: filtersSchema.optional(),
-});
+const widgetSchema = z
+  .strictObject({
+    id,
+    kind: z.enum(Object.keys(titles) as [Kind, ...Kind[]]),
+    title: text,
+    hidden: z.boolean(),
+    limit: z.int().min(1).max(12),
+    pin: filtersSchema.optional(),
+  })
+  .refine((w) => w.kind !== "goals" || !w.pin);
 const placements = (max: number) =>
   z
     .array(z.strictObject({ id, span: z.int().min(Math.min(3, max)).max(max) }))
@@ -141,8 +144,8 @@ export const initialKinds: Kind[] = [
   "people",
   "usage",
   "strip",
+  "goals",
   "highlights",
-  "places",
   "recent",
 ];
 
