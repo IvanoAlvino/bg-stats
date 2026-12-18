@@ -1,3 +1,4 @@
+import { initialDashboard } from "../src/domain/layout.ts";
 import { createHash } from "node:crypto";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -53,6 +54,21 @@ test(
       );
       const settings = await one('SELECT * FROM "Settings"');
       const a = fixture();
+      const dashboard = initialDashboard();
+      dashboard.data.layouts[0].name = "My library";
+      const save = (value, origin = base) =>
+        fetch(base + "/api/dashboard", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json", Origin: origin },
+          body: JSON.stringify({ sample: false, ...value }),
+        });
+      assert.equal(
+        (await save(dashboard, "https://outside.invalid")).status,
+        403,
+      );
+      assert.equal((await save({ ...dashboard, data: {} })).status, 422);
+      const edits = await Promise.all([save(dashboard), save(dashboard)]);
+      assert.deepEqual(edits.map((r) => r.status).sort(), [200, 409]);
       a.plays[0].comments = "Test note for detail view";
       a.plays[0].playImages = ["private-device-path.jpg"];
       const details = (revision) =>
@@ -165,6 +181,11 @@ test(
       assert.equal((await current()).revision, 3);
       assert.equal((await details(1)).status, 409);
       assert.equal((await details(3)).status, 404);
+      const saved = await one(
+        'SELECT revision,data FROM "DashboardState" WHERE id=2',
+      );
+      assert.equal(saved.revision, 1);
+      assert.deepEqual(saved.data, dashboard.data);
     } finally {
       await sql.end();
     }

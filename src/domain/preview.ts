@@ -94,7 +94,12 @@ export type PlayExtras = {
   rows?: SheetRow[];
   photoCount?: number;
 };
-export type Player = { id: number; uuid?: string; name: string };
+export type Player = {
+  anonymous?: boolean;
+  id: number;
+  uuid?: string;
+  name: string;
+};
 export type Play = {
   uuid?: string;
   copyUuid?: string;
@@ -140,8 +145,9 @@ export function preview(text: string): Library {
   if (!raw.success) throw Error("Expected a complete BG Stats JSON export.");
   const data = raw.data;
   const locations = new Map(data.locations.map((l) => [l.id, l]));
+  const people = data.players.map((p) => ({ ...p, anonymous: p.isAnonymous }));
   const game = index(data.games),
-    player = index(data.players);
+    player = index(people);
   const plays = data.plays
     .filter((p) => !p.ignored)
     .map((p) => {
@@ -167,9 +173,9 @@ export function preview(text: string): Library {
   if (!plays.length) throw Error("This export has no active plays to preview.");
   return {
     plays: plays.sort((a, b) => b.date.localeCompare(a.date)),
-    me: data.players.find((p) => p.id === data.userInfo.meRefId),
+    me: people.find((p) => p.id === data.userInfo.meRefId),
     games: data.games,
-    players: data.players.filter((p) => !npc(p.metaData)),
+    players: people.filter((p) => !npc(p.metaData)),
     locations: data.locations,
     sample: false,
   };
@@ -216,7 +222,7 @@ export function series(plays: Play[], bounds?: { start: string; end: string }) {
     "Nov",
     "Dec",
   ];
-  if (!plays.length) return { labels: [], values: [] };
+  if (!plays.length) return { labels: [], values: [], groups: [] as Play[][] };
   const days = plays.map((p) => p.date.slice(0, 10)).sort();
   const start = bounds?.start || days[0]?.slice(0, 4) + "-01-01";
   const end = bounds?.end || days.at(-1)?.slice(0, 4) + "-12-31";
@@ -254,5 +260,6 @@ export function series(plays: Play[], bounds?: { start: string; end: string }) {
       ? label
       : label + " " + year.slice(-2);
   });
-  return { labels, values: keys.map((key) => totals(groups.get(key)!)) };
+  const buckets = keys.map((key) => groups.get(key)!);
+  return { labels, values: buckets.map(totals), groups: buckets };
 }

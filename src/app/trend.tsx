@@ -12,11 +12,13 @@ export default function Trend({
   points,
   unit,
   light,
+  pick,
 }: {
   labels: string[];
-  points: number[];
+  points: (number | null)[];
   unit: string;
   light: boolean;
+  pick: (index: number) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -49,7 +51,7 @@ export default function Trend({
       },
       yAxis: {
         type: "value",
-        minInterval: 1,
+        minInterval: unit === "Hours" ? 0.01 : 1,
         axisLabel: label,
         splitLine: {
           lineStyle: { type: "dashed", color: light ? "#dee3ef" : "#30384d" },
@@ -79,13 +81,14 @@ export default function Trend({
         },
       ],
     });
+    chart.on("click", "series.line", ({ dataIndex }) => pick(dataIndex));
     const watcher = new ResizeObserver(() => chart.resize());
     watcher.observe(el);
     return () => {
       watcher.disconnect();
       chart.dispose();
     };
-  }, [labels, points, unit, light]);
+  }, [labels, points, unit, light, pick]);
   return (
     <>
       <div className="trend" aria-hidden ref={ref} />
@@ -95,7 +98,7 @@ export default function Trend({
           {labels.map((v, i) => (
             <tr key={v}>
               <th>{v}</th>
-              <td>{points[i]}</td>
+              <td>{points[i] ?? "—"}</td>
             </tr>
           ))}
         </tbody>

@@ -1,0 +1,209 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { emptyFilters, keyFor, dateBounds } from "../src/domain/workspace.ts";
+import {
+  comparisonBounds,
+  firstPlays,
+  measures,
+  hIndex,
+  partialPeriod,
+  utilization,
+} from "../src/domain/analytics.ts";
+import {
+  initialDashboard,
+  defaultLayout,
+  moveWidget,
+  addWidget,
+  removeWidget,
+  dashboardSchema,
+  saveDashboardSchema,
+  effectiveFilters,
+} from "../src/domain/layout.ts";
+import { series } from "../src/domain/preview.ts";
+
+const me = { id: 1, name: "Sky" },
+  friend = { id: 2, name: "Leaf" },
+  anon = { id: 3, name: "Unknown", anonymous: true };
+function play(id, patch = {}) {
+  return {
+    uuid: "p" + id,
+    game: { id, name: "Game " + id },
+    players: [me, friend],
+    winners: [me],
+    minutes: 30,
+    date: "2025-01-03",
+    ...patch,
+  };
+}
+const stats = (rows, all = rows) => measures(rows, me, firstPlays(all, me));
+test("metric populations count plays once and exclude untimed durations", () => {
+  const a = play(1),
+    b = play(2, { minutes: 60, date: "2025-01-04" }),
+    c = play(3, { minutes: 0, expansions: [a.game, b.game] });
+  const m = stats([a, b, c]);
+  assert.equal(m.plays.value, 3);
+  assert.equal(m.days.value, 2);
+  assert.equal(m.games.value, 3);
+  assert.equal(m.expansions.value, 2);
+  assert.deepEqual(m.expansions.rows, [c]);
+  assert.equal(m.minutes.value, 90);
+  assert.equal(m.mean.value, 45);
+  assert.equal(m.mean.note, "2 / 3 timed");
+  assert.deepEqual(m.minutes.rows, [a, b]);
+  assert.equal(stats([c]).minutes.value, null);
+  assert.equal(stats([]).winRate.value, null);
+  const buckets = series([a, b, c], { start: "2025-01-02", end: "2025-01-04" });
+  assert.deepEqual(buckets.groups, [[], [a, c], [b]]);
+  assert.deepEqual(
+    buckets.values.map((v) => v.minutes),
+    [0, 30, 60],
+  );
+});
+test("H-index uses primary titles and includes empty history", () => {
+  const history = [6, 4, 3, 1].flatMap((n, i) =>
+    Array.from({ length: n }, (_, j) => play(i, { uuid: i + "-" + j })),
+  );
+  assert.equal(hIndex(history), 3);
+  assert.equal(hIndex([]), 0);
+});
+test("first recorded games search earlier participation, companions exclude anonymous identities and self", () => {
+  const old = play(1, { date: "2024-12-30" });
+  const a = play(1),
+    b = play(2, { players: [me, anon] }),
+    c = play(3, { players: [friend] });
+  const m = stats([a, b, c], [a, b, c, old]);
+  assert.deepEqual(m.first.rows, [b]);
+  assert.equal(m.companions.value, 1);
+  assert.deepEqual(m.companions.rows, [a]);
+  assert.equal(m.players.value, 2);
+  assert.equal(measures([a], undefined, new Set()).companions.value, null);
+});
+test("personal win rate reports shared wins and excludes unknown, conflicting, team, NPC, solo and cooperative outcomes", () => {
+  const tie = play(1, { winners: [me, friend] }),
+    loss = play(2, { winners: [friend] });
+  const rows = [
+    tie,
+    loss,
+    play(3, { winners: [] }),
+    play(4, { coop: true }),
+    play(5, { players: [me] }),
+    play(6, { teams: true }),
+    play(7, { players: [friend, anon] }),
+    play(8, { results: [{ npc: true, winner: true }] }),
+    play(9, { results: [{ winner: true, rank: 2 }] }),
+  ];
+  const m = stats(rows).winRate;
+  assert.equal(m.value, 50);
+  assert.deepEqual(m.rows, [tie, loss]);
+  assert.match(m.note, /1 shared.*2\/5 resolved/);
+});
+test("utilization counts an owned title once across copies and includes linked expansion uses", () => {
+  const owned = { status: ["Owned"] };
+  const a = play(1, { expansions: [{ id: 2 }] }),
+    b = play(3);
+  const games = [
+    { id: 1, copies: [owned, owned] },
+    { id: 2, copies: [owned] },
+    { id: 3, copies: [] },
+    { id: 4, copies: [owned] },
+  ];
+  const value = utilization(games, [a, b], [], keyFor);
+  assert.equal(value.owned.length, 3);
+  assert.equal(value.used.size, 2);
+  assert.deepEqual(value.rows, [a]);
+});
+test("comparisons clamp leap days, keep custom periods inclusive and mark partial months", () => {
+  const bounds = (period, today) =>
+    dateBounds(emptyFilters(period), today, "Monday");
+  const prior = (period, today) =>
+    comparisonBounds(bounds(period, today), period, "Previous period");
+  assert.deepEqual(prior("Previous month", "2024-04-04"), {
+    start: "2024-02-01",
+    end: "2024-02-29",
+  });
+  assert.deepEqual(prior("2025", "2026-02-01"), {
+    start: "2024-01-01",
+    end: "2024-12-31",
+  });
+  assert.deepEqual(prior("Last 7 days", "2025-01-02"), {
+    start: "2024-12-20",
+    end: "2024-12-26",
+  });
+  assert.deepEqual(
+    comparisonBounds(
+      { start: "2024-02-29", end: "2024-03-01" },
+      "Custom",
+      "Last year",
+    ),
+    { start: "2023-02-28", end: "2023-03-01" },
+  );
+  assert.equal(prior("All time", "2025-01-01"), undefined);
+  assert.ok(
+    partialPeriod(
+      "This month",
+      bounds("This month", "2024-02-28"),
+      "2024-02-28",
+    ),
+  );
+  assert.ok(
+    !partialPeriod(
+      "This month",
+      bounds("This month", "2024-02-29"),
+      "2024-02-29",
+    ),
+  );
+});
+test("layout edits are immutable, independent per screen, and require valid references and visible widgets", () => {
+  const d = initialDashboard().data;
+  const layout = d.layouts[0];
+  const next = moveWidget(layout, "phone", 0, 3);
+  assert.equal(next.phone[3].id, "plays");
+  assert.equal(next.desktop[0].id, "plays");
+  assert.equal(layout.phone[0].id, "plays");
+  assert.deepEqual(
+    removeWidget(addWidget(next, "days", "added"), "added"),
+    next,
+  );
+  assert.ok(dashboardSchema.safeParse(d).success);
+  for (const patch of [
+    { phone: [] },
+    { widgets: layout.widgets.map((w) => ({ ...w, hidden: true })) },
+    { desktop: layout.desktop.map((v) => ({ ...v, span: 13 })) },
+    { name: " " },
+  ]) {
+    assert.equal(
+      dashboardSchema.safeParse({ ...d, layouts: [{ ...layout, ...patch }] })
+        .success,
+      false,
+    );
+  }
+  assert.equal(
+    dashboardSchema.safeParse({
+      ...d,
+      layouts: [layout, defaultLayout("copy", "overview")],
+    }).success,
+    false,
+  );
+});
+test("pins override only selected dimensions and sample identities cannot enter saved layouts", () => {
+  const global = {
+    ...emptyFilters("2025"),
+    mode: "Solo",
+    players: ["local:1"],
+    minMinutes: 20,
+    maxMinutes: 60,
+  };
+  const pin = { ...emptyFilters(), players: ["local:2"], minMinutes: 90 };
+  const applied = effectiveFilters(global, pin);
+  assert.equal(applied.period, "2025");
+  assert.equal(applied.mode, "Solo");
+  assert.deepEqual(applied.players, ["local:2"]);
+  assert.equal(applied.maxMinutes, null);
+  const state = initialDashboard();
+  state.data.layouts[0].widgets[0].pin = pin;
+  assert.ok(saveDashboardSchema.safeParse({ ...state, sample: true }).success);
+  assert.equal(
+    saveDashboardSchema.safeParse({ ...state, sample: false }).success,
+    false,
+  );
+});

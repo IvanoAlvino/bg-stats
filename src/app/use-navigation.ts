@@ -7,7 +7,9 @@ type Page = "Dashboard" | "Games" | "Players" | "Locations" | "Plays";
 export type Target =
   | { kind: Dimension; item: Player; copy?: string }
   | { kind: "play"; play: Play };
+export type Drill = { title: string; ids: Set<string>; filters: Filters };
 export type View = {
+  drill?: Drill;
   target?: Target;
   tab: LibraryTab;
   mode: string;
@@ -77,7 +79,13 @@ export function useNavigation(sample: boolean) {
     return () => window.removeEventListener("scroll", remember);
   }, [view]);
 
-  function navigate(page: Page, target?: Target, tab: LibraryTab = "All") {
+  function navigate(
+    page: Page,
+    target?: Target,
+    tab: LibraryTab = "All",
+    drill?: Drill,
+    filters = view.filters,
+  ) {
     const next: View = {
       ...start(sample),
       page,
@@ -85,7 +93,8 @@ export function useNavigation(sample: boolean) {
       section: target?.kind === "games" && target.copy ? "Copies" : "Overview",
       expandedCopy: target?.kind === "games" ? target.copy : undefined,
       tab,
-      filters: view.filters,
+      drill,
+      filters: drill?.filters ?? filters,
       mode: page === "Games" ? "Grid" : "Table",
       sort:
         page === "Plays" ? "Newest" : page === "Games" ? "Title" : "Most plays",
@@ -107,7 +116,7 @@ export function useNavigation(sample: boolean) {
   function update(patch: Partial<View>) {
     setView((v) => ({ ...v, index: 0, ...patch }));
   }
-  function open(target: Target) {
+  function open(target: Target, filters?: Filters) {
     navigate(
       target.kind === "play"
         ? "Plays"
@@ -117,7 +126,17 @@ export function useNavigation(sample: boolean) {
             ? "Players"
             : "Locations",
       target,
+      "All",
+      undefined,
+      filters,
     );
   }
-  return { view, update, navigate, reset, open };
+  function inspect(title: string, rows: Play[], filters: Filters) {
+    navigate("Plays", undefined, "All", {
+      title,
+      ids: new Set(rows.map((p) => p.uuid!)),
+      filters,
+    });
+  }
+  return { view, update, navigate, reset, open, inspect };
 }

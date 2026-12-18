@@ -136,6 +136,7 @@ export function NoRows({ children }: { children: ReactNode }) {
         className="link"
         onClick={() =>
           update({
+            drill: undefined,
             filters: emptyFilters(),
             query: "",
             tab: "All",
