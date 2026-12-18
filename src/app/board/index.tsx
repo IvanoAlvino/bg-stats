@@ -48,6 +48,7 @@ export type BoardProps = {
   today: string;
   open: (target: Target, filters?: Filters) => void;
   collection: (filters: Filters) => void;
+  insights: (filters: Filters) => void;
   goals: Goals;
   showGoals: (goalId?: string) => void;
   inspect: (title: string, rows: Play[], filters: Filters) => void;

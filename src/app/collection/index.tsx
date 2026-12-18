@@ -7,15 +7,13 @@ import {
   type TitleList,
 } from "@/domain/collection";
 import { catalog, dateText } from "@/domain/workspace";
-import { useExplorer, Switch, Select, NoRows } from "../explorer/shared";
+import { useExplorer, Select, NoRows } from "../explorer/shared";
 import { useFormat } from "../analytics/shared";
 import { Art } from "../art";
 import { Copies, Acquisitions, Spending } from "./purchases";
 import Titles from "./titles";
 import { clear, useCollectionNavigation } from "./navigation";
-import "./style.css";
 
-const sections = ["Overview", "Titles", "Copies & costs", "Acquisitions"];
 type Props = { data: Collection };
 function Overview({ data }: Props) {
   const { open, view } = useExplorer(),
@@ -194,12 +192,6 @@ export default function CollectionInsights() {
   return (
     <div className="detail-stack collection">
       <div className="collection-controls">
-        <Switch
-          name="Collection views"
-          options={sections}
-          selected={view.section}
-          set={(section) => update({ ...clear, section })}
-        />
         <Select
           name="Ownership"
           value={ownership}
@@ -225,10 +217,20 @@ export default function CollectionInsights() {
             </button>
           )}
         </article>
-      ) : view.section === "Overview" ? (
-        <Overview data={data} />
-      ) : view.section === "Titles" ? (
-        <Titles data={data} asOf={asOf} />
+      ) : view.section === "Utilization" ? (
+        view.titleList ? (
+          <>
+            <button
+              className="link"
+              onClick={() => update({ ...clear, titleList: undefined })}
+            >
+              ← Utilization overview
+            </button>
+            <Titles data={data} asOf={asOf} />
+          </>
+        ) : (
+          <Overview data={data} />
+        )
       ) : view.section === "Acquisitions" ? (
         <Acquisitions data={data} />
       ) : (
