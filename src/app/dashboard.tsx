@@ -5,6 +5,7 @@ import {
   ChartNoAxesCombined,
   LayoutDashboard,
   Trophy,
+  NotepadText,
   LibraryBig,
   Boxes,
   Compass,
@@ -29,6 +30,7 @@ import {
 import type { Correction } from "@/domain/sessions";
 import { useGoals } from "./goals/use-goals";
 import type { GoalState } from "@/domain/goals";
+import { annual, type ReportState } from "@/domain/templates";
 import { demo } from "@/domain/sample";
 import { type Library, type Game, type Player } from "@/domain/preview";
 import {
@@ -61,12 +63,14 @@ const pages = [
   ["Discover", Compass],
   ["Activity", CalendarDays],
   ["Goals", Trophy],
+  ["Reports", NotepadText],
   ["Plays", History],
   ["Players", UsersRound],
   ["Locations", MapPin],
 ] as const;
 export default function Dashboard({
   initialBoard,
+  initialReports,
   initialGoals,
   initialPrefs,
   initialNow,
@@ -75,12 +79,22 @@ export default function Dashboard({
 }: {
   saved: { library: Library; info: LastImport } | null;
   initialGoals: GoalState | null;
+  initialReports: ReportState | null;
   initialBoard: Snapshot | null;
   initialPrefs: Preferences;
   initialNow: number;
   connected: boolean;
 }) {
   const [localCorrections, setLocalCorrections] = useState<Correction[]>([]);
+  const [reports, setReports] = useState(initialReports);
+  const [demoReports, setDemoReports] = useState<ReportState>({
+    revision: 0,
+    templates: [],
+  });
+  const [previewReports, setPreviewReports] = useState<ReportState>({
+    revision: 0,
+    templates: [],
+  });
   const [temp, setTemp] = useState<Library>();
   const library = temp ?? saved?.library ?? demo;
   const [modal, setModal] = useState<"open" | "details">();
@@ -181,6 +195,12 @@ export default function Dashboard({
   function apply(next: Filters) {
     update({
       filters: next,
+      reportPage: 0,
+      ...(view.report &&
+      annual(view.report.format) &&
+      !/^\d{4}$/.test(next.period)
+        ? { report: { ...view.report, format: "Report" as const } }
+        : {}),
       query: "",
       drill: undefined,
       picked: undefined,
@@ -377,7 +397,14 @@ export default function Dashboard({
                       else apply({ ...filters, period });
                     }}
                   >
-                    {periodOptions(years, filters.period).map((y) => (
+                    {(page === "Reports" &&
+                    view.report &&
+                    annual(view.report.format)
+                      ? periodOptions(years, filters.period).filter((y) =>
+                          /^\d{4}$/.test(y),
+                        )
+                      : periodOptions(years, filters.period)
+                    ).map((y) => (
                       <option key={y}>{y}</option>
                     ))}
                   </select>
@@ -403,16 +430,23 @@ export default function Dashboard({
           )}
           {page !== "Goals" && target?.kind !== "play" && !!active.length && (
             <div className="chips active-filters">
-              {active.map(({ label, clear }, i) => (
-                <button
-                  key={i}
-                  aria-label={"Remove " + label}
-                  onClick={() => apply({ ...filters, ...clear })}
-                >
-                  {label}
-                  <X size={14} />
-                </button>
-              ))}
+              {page === "Reports" ? (
+                <small>
+                  {active.length} active{" "}
+                  {active.length === 1 ? "filter" : "filters"}
+                </small>
+              ) : (
+                active.map(({ label, clear }, i) => (
+                  <button
+                    key={i}
+                    aria-label={"Remove " + label}
+                    onClick={() => apply({ ...filters, ...clear })}
+                  >
+                    {label}
+                    <X size={14} />
+                  </button>
+                ))
+              )}
               <button className="link" onClick={() => apply(emptyFilters())}>
                 Clear all
               </button>
@@ -421,6 +455,16 @@ export default function Dashboard({
           {page !== "Dashboard" ? (
             <Explorer
               goals={goals}
+              reports={
+                temp ? previewReports : library.sample ? demoReports : reports
+              }
+              storeReports={
+                temp
+                  ? setPreviewReports
+                  : library.sample
+                    ? setDemoReports
+                    : setReports
+              }
               localCorrections={localCorrections}
               setLocalCorrections={setLocalCorrections}
               showSession={(sessionPlay) =>
@@ -527,6 +571,7 @@ export default function Dashboard({
           onLocal={(lib) => {
             setLocalCorrections([]);
             goals.resetPreview();
+            setPreviewReports({ revision: 0, templates: [] });
             setTemp(lib);
             setPreviewBoard(initialDashboard());
             setLocalStars([]);

@@ -1,0 +1,148 @@
+.report-tools,
+.report-gallery {
+  display: grid;
+  gap: 18px;
+}
+.report-row,
+.report-row label,
+.report-row strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.report-row {
+  gap: 12px 18px;
+  min-width: 0;
+}
+.reports .tabs {
+  flex-wrap: wrap;
+  margin-right: auto;
+}
+.reports .report-row button:not(.tabs button, .primary) {
+  padding: 8px 11px;
+  background: var(--hover);
+  border-radius: 8px;
+}
+.reports .report-row button[aria-pressed="true"]:not(.tabs button) {
+  color: var(--accent);
+  background: var(--active);
+}
+.reports select {
+  border: 1px solid var(--border);
+  background: var(--bg);
+  border-radius: 8px;
+  color: var(--text);
+  padding: 7px;
+  max-width: 100%;
+}
+.reports summary,
+.reports label {
+  cursor: pointer;
+}
+.reports details[open] {
+  flex-basis: 100%;
+}
+.reports summary {
+  color: var(--accent);
+  padding-block: 6px;
+}
+.reports input {
+  accent-color: var(--accent);
+}
+.report-privacy,
+.report-template {
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+}
+.reports p {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0;
+}
+.report-privacy p {
+  margin-top: 8px;
+}
+.report-download > div,
+.report-template > div {
+  margin-right: auto;
+  overflow-wrap: anywhere;
+}
+.reports .report-download h2 {
+  margin: 0;
+}
+.reports .table-box {
+  margin-top: 16px;
+}
+.reports .table-box table {
+  width: 100%;
+  text-align: left;
+}
+.reports .table-box :is(td, th) {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+  overflow-wrap: anywhere;
+  white-space: normal;
+  min-width: 90px;
+}
+.reports .table-box th {
+  color: var(--muted);
+  font-weight: 500;
+  min-width: 105px;
+}
+.report-gallery img {
+  margin: auto;
+  max-height: 85dvh;
+  object-fit: contain;
+  max-width: 100%;
+}
+.report-nav {
+  margin-right: auto;
+  gap: 10px;
+}
+.report-nav span {
+  overflow-wrap: anywhere;
+  flex: 1;
+}
+.reports dialog:has(.report-stage) {
+  width: 100vw;
+  height: 100dvh;
+  max-height: none;
+  max-width: none;
+  border-radius: 0;
+}
+.report-stage img {
+  height: calc(100dvh - 180px);
+  max-height: none;
+}
+.report-stage .report-nav {
+  max-width: 460px;
+  margin: 12px auto;
+  text-align: center;
+}
+.report-template,
+.reports dialog form {
+  margin-top: 18px;
+}
+.reports .workspace-dialog form input {
+  min-width: 0;
+  width: auto;
+  flex: 1 1 190px;
+}
+.reports [role="alert"] {
+  color: var(--text);
+}
+@media (max-width: 650px) {
+  .report-row {
+    gap: 10px;
+  }
+  .report-gallery {
+    padding: 10px;
+  }
+  .report-nav {
+    flex-basis: 100%;
+  }
+  .reports .tabs button {
+    padding: 7px;
+  }
+}

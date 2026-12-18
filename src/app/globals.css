@@ -991,7 +991,7 @@ dialog p {
     gap: 1px;
   }
 }
-@media (max-width: 660px) {
+@media (max-width: 740px) {
   aside nav button span {
     position: absolute;
     clip-path: inset(50%);
@@ -1002,6 +1002,7 @@ dialog p {
   aside nav button {
     min-width: 24px;
     justify-content: center;
+    padding-inline: 1px;
   }
 }
 
@@ -1046,9 +1047,18 @@ dialog p {
     width: 17px;
   }
 }
-@media (min-width: 721px) and (max-width: 830px) {
+@media (min-width: 721px) and (max-width: 932px) {
   aside button {
     font-size: 10px;
     padding-inline: 3px;
+  }
+}
+
+@media (max-width: 350px) {
+  aside nav button {
+    min-width: 22px;
+  }
+  aside .bottom button {
+    padding-inline: 1px;
   }
 }

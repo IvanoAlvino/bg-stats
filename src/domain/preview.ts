@@ -136,6 +136,7 @@ export type Play = {
   scoreType?: string;
 };
 export type Library = {
+  exportedAt?: string | null;
   ignored?: Play[];
   games?: Game[];
   players?: Player[];

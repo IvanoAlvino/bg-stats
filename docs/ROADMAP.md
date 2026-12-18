@@ -2,7 +2,7 @@
 
 [Product requirements and document index](PRODUCT_REQUIREMENTS.md) · [Architecture](ARCHITECTURE.md) · [Deployment](DEPLOYMENT.md)
 
-**Status** — milestones 1 through 7, local discovery in milestone 8, Activity in milestone 9 and [Goals in milestone 10](../README.md#goals) are implemented. Remote BGG enrichment awaits [verification](BGG_INTEGRATION.md). Milestone 11, Reports, is next.
+**Status** — milestones 1 through 7, local discovery in milestone 8, Activity in milestone 9, [Goals in milestone 10](../README.md#goals) and [Reports in milestone 11](../README.md#reports) are implemented. Remote BGG enrichment awaits [verification](BGG_INTEGRATION.md). Milestone 12, Release review, is next.
 
 ## Delivery sequence
 
@@ -48,7 +48,7 @@ Keep tests independent of the owner's backup. Construct small synthetic fixtures
 | Import | How are nonempty source challenges and other export versions represented? | Preserve bounded opaque data and report limitations. Keep custom goals independent. |
 | Analytics | Which TrueSkill implementation, parameters, minimum samples and session thresholds give reproducible results? | Version rules, label provisional results and expose exclusions. |
 | Enrichment | Which API credentials, fields, caching and artwork rights are available? | Keep network integration disabled until verified. |
-| Reports | Which output libraries meet privacy, accessibility and licensing requirements? | Use synthetic report fixtures and local rendering. |
+| Release review | How do report downloads perform on large libraries and with assistive technology? | Keep HTML tables and local spreadsheet downloads available alongside image-based PDFs. |
 | Future editing | How should phone replacement interact with web edits? | Keep imported records read-only until conflict and export rules are agreed. |
 
 Update the relevant specification and tests whenever a proposed rule changes. Preserve the distinction between observed export behavior and product choices. Do not add real backup data, credential values or production dumps to documentation.

@@ -233,3 +233,10 @@ model GoalState {
   revision Int @default(0)
   definitions Json @default("[]")
 }
+
+// Private report templates are independent of imported rows.
+model ReportState {
+  id Int @id
+  revision Int @default(0)
+  templates Json @default("[]")
+}

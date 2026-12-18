@@ -61,7 +61,10 @@ export async function savedLibrary(): Promise<{
           orderBy: { position: "asc" },
         }),
       });
-      return { info, library };
+      return {
+        info,
+        library: { ...library, exportedAt: info.summary.exportedAt },
+      };
     },
     { isolationLevel: "RepeatableRead", timeout: 30000 },
   );

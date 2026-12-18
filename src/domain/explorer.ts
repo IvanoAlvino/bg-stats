@@ -349,7 +349,7 @@ export function localExplorer(data: Normalized) {
   const sheets = new Map(data.sheets.map((s) => [s.playUuid, s]));
   const rows = group(data.rows, (r) => r.playUuid),
     cells = group(data.cells, (c) => c.playUuid);
-  return explore(
+  const library = explore(
     data,
     new Map(
       data.plays.map((p) => [
@@ -363,6 +363,7 @@ export function localExplorer(data: Normalized) {
       ]),
     ),
   );
+  return { ...library, exportedAt: data.summary.exportedAt };
 }
 
 export function gamesIn(play: Play) {

@@ -1,3 +1,5 @@
+import { initialOptions } from "../src/domain/templates.ts";
+import { emptyFilters } from "../src/domain/workspace.ts";
 import { template } from "../src/domain/goals.ts";
 import { checkQueue } from "./catalog-stack.mjs";
 import { initialDashboard } from "../src/domain/layout.ts";
@@ -97,6 +99,37 @@ test(
       assert.equal((await confirm(b, initial.token)).status, 409);
       assert.equal((await confirm(a, initial.token)).status, 200);
       assert.equal((await confirm(a, initial.token)).status, 409);
+      const report = {
+        version: 1,
+        name: "Favorites",
+        options: initialOptions,
+        filters: { ...emptyFilters("2025"), games: [a.games[0].uuid] },
+      };
+      const saveReports = (patch = {}, origin = base) =>
+        fetch(base + "/api/reports", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json", Origin: origin },
+          body: JSON.stringify({
+            libraryRevision: 1,
+            revision: 0,
+            templates: [report],
+            ...patch,
+          }),
+        });
+      assert.equal(
+        (await saveReports({}, "https://other.invalid")).status,
+        403,
+      );
+      assert.equal(
+        (
+          await saveReports({
+            templates: [{ ...report, privacy: { names: true } }],
+          })
+        ).status,
+        422,
+      );
+      const reportWrites = await Promise.all([saveReports(), saveReports()]);
+      assert.deepEqual(reportWrites.map((r) => r.status).sort(), [200, 409]);
       const goal = {
         ...template("00000000-0000-4000-8000-000000000101", "2025-01-01"),
         name: "Yearly games",
@@ -341,6 +374,19 @@ test(
       );
       assert.equal(
         (await saveGoals({ libraryRevision: 3, revision: 1, definitions: [] }))
+          .status,
+        200,
+      );
+      assert.equal(
+        (await saveReports({ revision: 1, templates: [] })).status,
+        409,
+      );
+      assert.deepEqual(
+        await one('SELECT revision,templates FROM "ReportState" WHERE id=1'),
+        { revision: 1, templates: [report] },
+      );
+      assert.equal(
+        (await saveReports({ revision: 1, libraryRevision: 3, templates: [] }))
           .status,
         200,
       );
