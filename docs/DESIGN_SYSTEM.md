@@ -27,7 +27,10 @@ Use locally served Geist Sans, with tabular figures and selective Geist Mono for
 
 ## Shell and navigation
 
-- Collapsible sidebar grouped into **Overview** (dashboard, calendar), **Library** (games, collection insights, discover), **History** (plays, sessions, locations), **People** (players, rankings, comparisons), **Analysis** (statistics, challenges, achievements, reports) and **System** (import, settings).
+- Collapsible sidebar with seven main pages: **Home**, **Plays** (history, calendar, sessions, locations), **Games** (library, utilization, copies and costs, acquisitions, BGG matches), **Players** (directory, rankings, groups), **Insights** (win rates, head-to-head, scores and records, co-op, conditions), **Goals** (challenges, achievements, streaks) and **Discover** (play, buy, designers). **Reports** and **Settings** sit in the bottom group. The tab list for each page is in `sections` in `src/app/use-navigation.ts`.
+- One place for each question. An entity page (game, player, location) answers questions about that entity. **Insights** answers questions across entities. Do not add a top-level page for a new feature: add a tab to the page that owns the data.
+- Entity pages belong to their list page in the sidebar. A game page highlights **Games**. A player page highlights **Players**. A location or play page highlights **Plays**.
+- Use the shared components in `src/app/ui`: `SectionTabs`, `StatRow`, `EmptyState` and `Crumbs`. Use `Table` from `src/app/analytics/shared.tsx` for data tables.
 - Header contains page title, global search, period, filter summary and relevant page actions. Search distinguishes games, players and locations. Keep last import and calculation status easy to find.
 - Use breadcrumbs and browser history. Preserve active filters, table sorting, view, pagination and scroll position when returning from detail pages. Keep sensitive names and notes out of shareable URLs.
 - At compact widths collapse navigation to a drawer and stack panels. Allow tables to scroll inside a labeled region. Keep touch and keyboard access even though desktop is primary.
@@ -54,7 +57,8 @@ Proposed desktop grid has 12 columns, reducing to six and then one. Save respons
 ## Page patterns
 
 - **Library** — cover grid, shelf, compact list and configurable table share one filter state. Fit whole covers without cropping. Provide a stable fallback with title and year. Keep meaningful actions accessible without hover.
-- **Game** — cover and identity header, ownership and play summary, then overview, history, statistics, scoring, players, roles, expansions, records and copies. Explain unavailable sections.
+- **Game** — cover and identity header, ownership and play summary, then the tabs Overview (with the BoardGameGeek match), Players (win rate of each player), Plays, Scores, Expansions and Copies. Explain unavailable sections.
+- **Player** — identity header with win rate, then the tabs Overview, Games (win rate for each game), Opponents (head-to-head summary) and Plays.
 - **Play** — time, venue, game, participants, standings, roles, notes and score breakdown. Render uncertain ranks and missing scores distinctly. Show links to session, game and people.
 - **Charts** — line charts for change, box plots and histograms for distributions, heatmaps for pairwise results and activity, scatter plots for relationships and stacked bars for contributions. Label axes, units, sample sizes and excluded records. Provide an accessible table or textual summary. Keep player colors stable by UUID with labels.
 - **Import** — select or drop a file, review replacing and retained data, acknowledge destructive changes, confirm, then show source readiness separately from calculations and enrichment. Keep the existing library available after errors.

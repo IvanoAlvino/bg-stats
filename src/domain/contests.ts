@@ -221,3 +221,37 @@ export function cooperative(plays: Play[]) {
   }
   return { wins, losses, streak, best, unknown: plays.length - wins - losses };
 }
+
+// Individual competitive appearances: resolved contests without teams. This
+// is the population behind every win-rate table, matrix and the dashboard.
+export function individual(contests: Contest[]) {
+  return appearances(contests.filter((c) => c.sides.length && !c.play.teams));
+}
+export type Tally = ReturnType<typeof summary> & {
+  resolved: number;
+  plays: Play[];
+};
+export function tally(rows: Appearance[]): Tally {
+  return {
+    ...summary(rows),
+    resolved: rows.length,
+    plays: [...new Set(rows.map((r) => r.play))],
+  };
+}
+// Groups appearances by a row key and optionally a column key. Each row has a
+// total over all its columns, so an "All games" column needs no second pass.
+export function winRates<R, C = never>(
+  rows: Appearance[],
+  row: (a: Appearance) => R,
+  column?: (a: Appearance) => C,
+) {
+  const result = new Map<R, { total: Tally; cells: Map<C, Tally> }>();
+  for (const [key, group] of groupBy(rows, row))
+    result.set(key, {
+      total: tally(group),
+      cells: column
+        ? new Map([...groupBy(group, column)].map(([c, g]) => [c, tally(g)]))
+        : new Map(),
+    });
+  return result;
+}

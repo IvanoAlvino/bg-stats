@@ -12,7 +12,7 @@ export function useCollectionNavigation() {
   const { update } = useExplorer();
   return {
     titles: (titleList: TitleList) =>
-      update({ ...clear, section: "Titles", titleList }),
+      update({ ...clear, section: "Utilization", titleList }),
     copies: (
       copyGroup?: string,
       moneyGroup?: string,
