@@ -8,6 +8,7 @@ import {
 } from "@/domain/contests";
 import type { Play, Player } from "@/domain/preview";
 import { useExplorer } from "../explorer/shared";
+import { StatRow } from "../ui";
 import { Evidence, Person, Table, useFormat } from "./shared";
 
 export function Rivalries({ contests }: { contests: Contest[] }) {
@@ -199,23 +200,19 @@ export function Missions({ plays }: { plays: Play[] }) {
   }
   return (
     <>
-      <div className="a-cards">
-        {(
+      <StatRow
+        stats={(
           [
             ["Attempts", plays],
             ["Successes", plays.filter((p) => mission(p))],
             ["Losses", plays.filter((p) => mission(p) === false)],
             ["Unknown", plays.filter((p) => mission(p) === undefined)],
           ] as const
-        ).map(([label, rows]) => (
-          <article key={label}>
-            <small>{label}</small>
-            <b>
-              <Evidence rows={rows} title={label} />
-            </b>
-          </article>
-        ))}
-      </div>
+        ).map(([label, rows]) => ({
+          label,
+          value: <Evidence rows={rows} title={label} />,
+        }))}
+      />
       <article>
         <h2>Mission streaks</h2>
         <b>

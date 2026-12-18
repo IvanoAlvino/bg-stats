@@ -10,7 +10,6 @@ import {
 import {
   useExplorer,
   Find,
-  Switch,
   Select,
   Favorite,
   usePage,
@@ -19,7 +18,7 @@ import { Evidence } from "../analytics/shared";
 import { Art } from "../art";
 import { catalog, normalizeSearch } from "@/domain/workspace";
 import { discover, draw, type Choices, type Pick } from "@/domain/discovery";
-import { useCatalog, CatalogPanel } from "./catalog";
+import { useCatalog } from "./catalog";
 import "./style.css";
 
 function Controls({
@@ -443,7 +442,7 @@ function Designers({ items }: { items: ReturnType<typeof discover>["items"] }) {
 }
 
 export default function Discover() {
-  const { view, update, plays, all, stars, library, goals } = useExplorer();
+  const { view, plays, all, stars, library, goals } = useExplorer();
   const catalogData = useCatalog();
   const { section } = view,
     buy = section === "Buy";
@@ -465,33 +464,12 @@ export default function Discover() {
   return (
     <div className="detail-stack discovery">
       <div className="discovery-heading">
-        <Switch
-          name="Discover"
-          options={["Play", "Buy", "Designers", "BoardGameGeek"]}
-          selected={section}
-          set={(next) => {
-            if (section !== next)
-              update({
-                section: next,
-                query: "",
-                picked: undefined,
-                discovery: {
-                  ...choices,
-                  scope: undefined,
-                  designer: undefined,
-                  priority: undefined,
-                },
-              });
-          }}
-        />
         <small>
           <SlidersHorizontal size={14} />{" "}
           {catalogData.data.enabled ? "BGG enabled" : "Local library"}
         </small>
       </div>
-      {section === "BoardGameGeek" ? (
-        <CatalogPanel games={games} catalog={catalogData} />
-      ) : section === "Designers" ? (
+      {section === "Designers" ? (
         <Designers items={results.items} />
       ) : (
         <>

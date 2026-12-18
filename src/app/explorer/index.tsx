@@ -1,5 +1,7 @@
 import dynamic from "next/dynamic";
 import { MapPin, ChevronRight } from "lucide-react";
+import { SectionTabs } from "../ui";
+import { enter, sections } from "../use-navigation";
 import {
   catalog,
   keyFor,
@@ -24,29 +26,45 @@ import {
   type ExplorerProps,
 } from "./shared";
 
+const loading = (text: string) => () => <article role="status">{text}</article>;
 const Reports = dynamic(() => import("../reports"), {
-  loading: () => <article role="status">Preparing report…</article>,
+  loading: loading("Preparing report…"),
 });
-
 const Goals = dynamic(() => import("../goals"), {
-  loading: () => <article role="status">Loading goals…</article>,
+  loading: loading("Loading goals…"),
 });
-
-const Activity = dynamic(() => import("../activity"), {
-  loading: () => <article role="status">Loading activity…</article>,
-});
-
+const Calendar = dynamic(
+  () => import("../activity/calendar").then((m) => m.Calendar),
+  { loading: loading("Loading calendar…") },
+);
+const Memories = dynamic(
+  () => import("../activity/trends").then((m) => m.Memories),
+  { loading: loading("Loading memories…") },
+);
+const Sessions = dynamic(
+  () => import("../activity/sessions").then((m) => m.Sessions),
+  { loading: loading("Loading sessions…") },
+);
+const Groups = dynamic(
+  () => import("../activity/trends").then((m) => m.Groups),
+  { loading: loading("Loading groups…") },
+);
 const Discover = dynamic(() => import("../discover"), {
-  loading: () => <article role="status">Finding games…</article>,
+  loading: loading("Finding games…"),
 });
-
 const CollectionInsights = dynamic(() => import("../collection"), {
-  loading: () => <article role="status">Loading collection…</article>,
+  loading: loading("Loading collection…"),
 });
-
-const Analytics = dynamic(() => import("../analytics"), {
-  loading: () => <article role="status">Loading analytics…</article>,
+const Matches = dynamic(() => import("../discover/matches"), {
+  loading: loading("Loading BoardGameGeek matches…"),
 });
+const Insights = dynamic(() => import("../analytics"), {
+  loading: loading("Loading insights…"),
+});
+const Rankings = dynamic(
+  () => import("../analytics").then((m) => m.RankingsPage),
+  { loading: loading("Calculating ratings…") },
+);
 
 function PlaysView() {
   const { all, plays, view, update, prefs, bounds } = useExplorer();
@@ -169,10 +187,9 @@ function PlaysView() {
   );
 }
 
-function PeoplePlaces() {
+function Directory({ kind }: { kind: "players" | "locations" }) {
   const { view, library, plays, open, prefs, update } = useExplorer();
-  const people = view.page === "Players";
-  const kind = people ? "players" : "locations";
+  const people = kind === "players";
   const get = (p: Play) => (people ? p.players : p.place ? [p.place] : []);
   const frequency = new Map(
     byFrequency(plays, get).map((r) => [r.item.id, r.count]),
@@ -228,8 +245,59 @@ function PeoplePlaces() {
   );
 }
 
+function Page() {
+  const { view } = useExplorer();
+  const { page, section } = view;
+  switch (page) {
+    case "Plays":
+      return section === "Calendar" ? (
+        <div className="detail-stack activity">
+          <Calendar />
+          <Memories />
+        </div>
+      ) : section === "Sessions" ? (
+        <div className="detail-stack activity">
+          <Sessions />
+        </div>
+      ) : section === "Locations" ? (
+        <Directory kind="locations" />
+      ) : (
+        <PlaysView />
+      );
+    case "Games":
+      return section === "Library" ? (
+        <LibraryView />
+      ) : section === "BGG matches" ? (
+        <Matches />
+      ) : (
+        <CollectionInsights />
+      );
+    case "Players":
+      return section === "Rankings" ? (
+        <Rankings />
+      ) : section === "Groups" ? (
+        <div className="detail-stack activity">
+          <Groups />
+        </div>
+      ) : (
+        <Directory kind="players" />
+      );
+    case "Insights":
+      return <Insights />;
+    case "Goals":
+      return <Goals />;
+    case "Discover":
+      return <Discover />;
+    case "Reports":
+      return <Reports />;
+    default:
+      return null;
+  }
+}
+
 export function Explorer(props: ExplorerProps) {
-  const { target, page } = props.view;
+  const { target, page, section, discovery } = props.view;
+  const tabs = sections[page];
   return (
     <Context.Provider value={props}>
       <div className="explorer">
@@ -239,24 +307,32 @@ export function Explorer(props: ExplorerProps) {
           ) : (
             <Profile kind={target.kind} item={target.item} />
           )
-        ) : page === "Reports" ? (
-          <Reports />
-        ) : page === "Goals" ? (
-          <Goals />
-        ) : page === "Activity" ? (
-          <Activity />
-        ) : page === "Discover" ? (
-          <Discover />
-        ) : page === "Collection" ? (
-          <CollectionInsights />
-        ) : page === "Analytics" ? (
-          <Analytics />
-        ) : page === "Games" ? (
-          <LibraryView />
-        ) : page === "Plays" ? (
-          <PlaysView />
         ) : (
-          <PeoplePlaces />
+          <>
+            {tabs && (
+              <SectionTabs
+                name={page + " sections"}
+                options={tabs}
+                selected={section}
+                set={(next) =>
+                  props.update({
+                    ...enter(page, next),
+                    ...(page === "Discover"
+                      ? {
+                          discovery: {
+                            ...discovery,
+                            scope: undefined,
+                            designer: undefined,
+                            priority: undefined,
+                          },
+                        }
+                      : {}),
+                  })
+                }
+              />
+            )}
+            <Page />
+          </>
         )}
       </div>
     </Context.Provider>
