@@ -247,9 +247,6 @@ export function Board(props: BoardProps) {
             <b>{current.names.then}</b>
             <small>{current.range}</small>
           </span>
-          <span className="compare-hint">
-            Select a row in a card to see the plays of that period.
-          </span>
         </div>
       )}
       {partial && (

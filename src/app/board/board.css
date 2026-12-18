@@ -655,11 +655,6 @@
 .period-chip small {
   color: var(--muted);
 }
-.compare-hint {
-  flex-basis: 100%;
-  color: var(--muted);
-  font-size: 12px;
-}
 .figure .current-value {
   text-decoration: underline;
   text-decoration-color: var(--period-now);
