@@ -60,6 +60,11 @@ export type Game = Player & {
   year?: string;
   designers?: string;
   rating?: string;
+  designerNames?: string[];
+  minPlayers?: number;
+  maxPlayers?: number;
+  minMinutes?: number;
+  maxMinutes?: number;
   playerRange?: string;
   timeRange?: string;
   age?: string;

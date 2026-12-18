@@ -2,12 +2,8 @@ import { InvalidBackup, maxBytes, normalize } from "@/domain/import";
 import { sameOrigin } from "./origin";
 import { hash, replace, review, StalePreview } from "./library";
 
-export function reply(value: unknown, status = 200) {
-  return Response.json(value, {
-    status,
-    headers: { "Cache-Control": "private, no-store" },
-  });
-}
+import { reply } from "./reply";
+export { reply };
 class Oversized extends Error {}
 async function readFile(request: Request) {
   if (Number(request.headers.get("content-length")) > maxBytes)
@@ -49,9 +45,17 @@ export async function importFile(request: Request, confirm: boolean) {
     }
     const data = normalize(text);
     const digest = hash(bytes);
-    return reply(
-      confirm ? await replace(data, digest, token) : await review(data, digest),
-    );
+    if (!confirm) return reply(await review(data, digest));
+    const saved = await replace(data, digest, token);
+    if (saved) {
+      try {
+        const { refreshCatalog } = await import("./bgg/service");
+        await refreshCatalog(saved.revision);
+      } catch {
+        /* A provider failure must not invalidate a committed import. */
+      }
+    }
+    return reply(saved);
   } catch (e) {
     if (e instanceof InvalidBackup) return reply({ error: e.message }, 422);
     if (e instanceof Oversized)

@@ -6,6 +6,7 @@ import {
   LayoutDashboard,
   LibraryBig,
   Boxes,
+  Compass,
   History,
   UsersRound,
   Settings2,
@@ -53,6 +54,7 @@ const pages = [
   ["Analytics", ChartNoAxesCombined],
   ["Games", LibraryBig],
   ["Collection", Boxes],
+  ["Discover", Compass],
   ["Plays", History],
   ["Players", UsersRound],
   ["Locations", MapPin],
@@ -165,6 +167,7 @@ export default function Dashboard({
       filters: next,
       query: "",
       drill: undefined,
+      picked: undefined,
       acquisitionPeriod: undefined,
       moneyGroup: undefined,
     });

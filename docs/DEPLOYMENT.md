@@ -38,8 +38,8 @@ Only `POSTGRES_PASSWORD` is required. The browser origin for writes is checked a
 | `POSTGRES_PASSWORD` | Strong unique secret supplied at deployment. Keep out of Git, build arguments and logs. |
 | `DATABASE_URL` | Constructed inside the app container from the PostgreSQL variables. Do not set it separately in Portainer. |
 | `TZ` | Proposed operational timezone Europe/Rome. The application stores its own display timezone. |
-| `BGG_ENABLED` | Planned. Integration is currently absent. |
-| `BGG_API_TOKEN` | Proposed server-only secret if required by the verified interface. |
+| `BGG_ENABLED` | Reserved. Live lookups are disabled in this build. Leave unset. |
+| `BGG_API_TOKEN` | Reserved. Leave unset until API access has been verified. |
 
 Use Portainer's protected configuration facilities where available. Treat anyone with container inspection or stack management rights as privileged. Limit the application database role to its own database. Changing PostgreSQL initialization variables on an existing volume does not rotate existing credentials.
 

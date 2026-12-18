@@ -190,3 +190,32 @@ model DashboardState {
   revision Int   @default(0)
   data     Json?
 }
+
+// Web corrections survive full replacements. Null explicitly suppresses a link.
+model BggMatch {
+  gameUuid String @id
+  bggId    Int?
+}
+
+model BggCache {
+  bggId       Int       @id
+  state       String
+  facts       Json?
+  observedAt  DateTime?
+  expiresAt   DateTime?
+  attempts    Int       @default(0)
+  nextAttempt DateTime?
+  ranks       BggRank[]
+
+  @@index([state, nextAttempt])
+}
+
+model BggRank {
+  bggId      Int
+  category   String
+  observedAt DateTime
+  rank       Int
+  game       BggCache @relation(fields: [bggId], references: [bggId], onDelete: Cascade)
+
+  @@id([bggId, category, observedAt])
+}

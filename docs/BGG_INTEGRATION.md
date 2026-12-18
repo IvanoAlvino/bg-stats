@@ -4,6 +4,17 @@
 
 **Decision** — enrich the local catalog with BoardGameGeek (BGG) information. BG Stats remains the authority for plays, personal ratings, ownership, editions and private notes. Core import, analysis and reporting must work without BGG.
 
+## Current release
+
+**Local discovery is available.** [Discover](../README.md#discover) uses imported metadata and recorded plays. The Buy pool is limited to the local library. Challenge progress depends on milestone 10. Community data, external candidate lists, title search against BGG, artwork and Top 100 comparisons remain unavailable.
+
+**Live access is disabled.** On 2026-12-18 this build environment returned HTTP 403 while connecting to the documentation and terms. No application credential was available and no authenticated lookup was attempted. Setting environment variables cannot enable this build. The provider and queue have been exercised with synthetic responses only.
+
+- The server stores corrections in `BggMatch` by source game UUID. A null ID explicitly unlinks a game. Removing the correction restores the imported ID. Missing games keep their correction until the UUID returns. Library reads and edits check the active revision.
+- `BggCache` stores one entry per public game ID. `BggRank` stores category observations with timestamps. The disabled deployment never queues lookups or returns cached facts. Refresh requests return HTTP 503. Local corrections remain available.
+- The adapter accepts only a positive integer ID. It requests one item at a time, rejects redirects and document type declarations, limits XML to 1 MiB and ignores artwork URLs. The queue checks the active revision and current matches before publishing. Failed refreshes preserve unexpired facts. Authorization failures pause the worker. Requests with long retry delays require a subsequent drain.
+- Before enabling a live transport, verify the contract below and implement the approved pacing, retention and deletion rules, restart recovery, and any required attribution. Suppressing expired data in responses alone does not establish compliance.
+
 ## Verification before live access
 
 API availability, authentication, rate limits, permitted storage and reuse rights have not been verified. This is a proposed integration contract. Begin with the [BGG XML API2 documentation](https://boardgamegeek.com/wiki/page/BGG_XML_API2) and the site's current terms.
@@ -25,7 +36,7 @@ API availability, authentication, rate limits, permitted storage and reuse right
 | Expansions and editions | Distinguish a catalog relationship from an expansion actually used in a play. |
 | Images | Use approved remote sources and permitted cache only. Provide a local title fallback. Omit restricted artwork from exports. |
 
-## Refresh lifecycle
+## Target refresh lifecycle
 
 1. After commit, deduplicate valid BGG game IDs. Queue missing or expired records. Imported game IDs and play IDs are different namespaces. A manual mapping by source UUID can correct a mismatch. Require review of ambiguous title/year matches.
 2. Use server-side requests to a fixed allowlist of verified HTTPS destinations. Send only required public identifiers and approved search terms. Never upload the JSON, play history, notes, locations, purchase details, player identities or personal recommendation profile.
@@ -34,7 +45,7 @@ API availability, authentication, rate limits, permitted storage and reuse right
 5. Update verified fields and source timestamps transactionally per item. Preserve a permitted last good result on partial failure. Record status, expiry, failure class and next attempt. Expire restricted content even when offline.
 6. Display progress by queued, successful, stale, unavailable and failed counts. Provide refresh per game and for eligible records. Store historical rank only from actual observations, with category and timestamp. Never backfill unobserved dates with today's ranking.
 
-## Discovery
+## Discovery goals
 
 **What should we play?** Start with owned games. Filter on selected participants, supported player counts, available time, complexity, cooperation and expansion prerequisites. Allow explicit inclusion of unknown ranges. Rank by underplay, group history, challenge progress and preferences. Explain contributing factors and show when actual duration differs from catalog estimates. Offer uniform or weighted random selection.
 

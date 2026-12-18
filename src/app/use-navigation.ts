@@ -1,3 +1,4 @@
+import type { Choices } from "@/domain/discovery";
 import type { Ownership, TitleList } from "@/domain/collection";
 import { useEffect, useRef, useState } from "react";
 import type { Play, Player } from "@/domain/preview";
@@ -5,6 +6,7 @@ import type { LibraryTab } from "@/domain/explorer";
 import { emptyFilters, type Dimension, type Filters } from "@/domain/workspace";
 
 type Page =
+  | "Discover"
   | "Analytics"
   | "Collection"
   | "Dashboard"
@@ -23,6 +25,10 @@ export type View = {
   mode: string;
   sort: string;
   section: string;
+  discovery?: Choices;
+  picked?: number;
+  weighted?: boolean;
+
   ownership?: Ownership;
   titleList?: TitleList;
   inactiveDays?: number;
@@ -119,11 +125,13 @@ export function useNavigation(sample: boolean) {
       page,
       target,
       section:
-        analysis?.focusPlayer !== undefined
-          ? "Head-to-head"
-          : target?.kind === "games" && target.copy
-            ? "Copies"
-            : "Overview",
+        page === "Discover"
+          ? "Play"
+          : analysis?.focusPlayer !== undefined
+            ? "Head-to-head"
+            : target?.kind === "games" && target.copy
+              ? "Copies"
+              : "Overview",
       expandedCopy: target?.kind === "games" ? target.copy : undefined,
       tab,
       drill,
