@@ -49,7 +49,7 @@ export function enter(page: Page, section?: string): Partial<View> {
     page === "Games" && first === "Library"
       ? { mode: "Grid", sort: "Title" }
       : page === "Plays" && first === "History"
-        ? { mode: "Table", sort: "Newest" }
+        ? { mode: "Timeline", sort: "Newest" }
         : { mode: "Table", sort: "Most plays" };
   return {
     ...list,

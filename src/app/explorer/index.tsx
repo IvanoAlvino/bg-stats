@@ -73,6 +73,8 @@ function PlaysView() {
   const { plays, view, update, prefs } = useExplorer();
   const { query, sort, mode, notes } = view;
   const firstOnly = view.status === "First plays";
+  // History has Timeline and Cards. An old "Table" choice shows as Timeline.
+  const layout = mode === "Cards" ? "Cards" : "Timeline";
   // Expansions and roles belong to one game. With more games they mix.
   const single = view.filters.games.length === 1;
   const expansion = single ? view.expansion : "";
@@ -125,8 +127,8 @@ function PlaysView() {
         />
         <Switch
           name="Play layout"
-          options={["Table", "Cards", "Timeline"]}
-          selected={mode}
+          options={["Timeline", "Cards"]}
+          selected={layout}
           set={(mode) => update({ mode, index: view.index })}
         />
       </div>
@@ -177,7 +179,7 @@ function PlaysView() {
           {summary.games === 1 ? "game" : "games"} · {duration(summary.minutes)}
         </p>
       </div>
-      <HistoryList items={found} mode={mode} />
+      <HistoryList items={found} mode={layout} />
     </article>
   );
 }
