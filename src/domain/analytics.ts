@@ -125,16 +125,26 @@ export function measures(
     note,
   });
   const unavailable = metric(null, [], "No personal profile");
-  const coverage = known.length + " / " + rows.length + " timed";
   const days = new Set(rows.map((p) => p.date)).size;
   const plural = (n: number, s: string) => n + " " + s + (n === 1 ? "" : "s");
+  const coverage =
+    "Duration recorded for " +
+    known.length +
+    " of " +
+    plural(rows.length, "play");
   return {
-    plays: metric(rows.length, rows, plural(days, "active day")),
-    days: metric(days, rows, plural(rows.length, "play")),
+    plays: metric(
+      rows.length,
+      rows,
+      "On " + days + (days === 1 ? " day" : " different days"),
+    ),
+    days: metric(days, rows, plural(rows.length, "play") + " in total"),
     games: metric(
       count(rows, (p) => [p.game]),
       rows,
-      plural(uses, "expansion use"),
+      (count(rows, (p) => [p.game]) === 1 ? "One game" : "Different games") +
+        " in " +
+        plural(rows.length, "play"),
     ),
     expansions: metric(
       uses,
@@ -146,12 +156,20 @@ export function measures(
     players: metric(
       count(rows, named),
       rows.filter((p) => named(p).length),
-      "Identifiable players",
+      "Named players, without anonymous players",
     ),
     first: person
       ? metric(newGames.length, newGames, "Played for the first time")
       : unavailable,
-    hIndex: metric(hIndex(rows), rows, "h games with h+ plays"),
+    hIndex: metric(
+      hIndex(rows),
+      rows,
+      hIndex(rows) +
+        (hIndex(rows) === 1 ? " game" : " games") +
+        " with " +
+        hIndex(rows) +
+        " or more plays each",
+    ),
     winRate: person
       ? metric(
           resolved.length ? (wins.length / resolved.length) * 100 : null,

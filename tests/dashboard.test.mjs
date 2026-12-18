@@ -52,7 +52,7 @@ test("metric populations count plays once and exclude untimed durations", () => 
   assert.deepEqual(m.expansions.rows, [c]);
   assert.equal(m.minutes.value, 90);
   assert.equal(m.mean.value, 45);
-  assert.equal(m.mean.note, "2 / 3 timed");
+  assert.equal(m.mean.note, "Duration recorded for 2 of 3 plays");
   assert.deepEqual(m.minutes.rows, [a, b]);
   assert.equal(stats([c]).minutes.value, null);
   assert.equal(stats([]).winRate.value, null);
