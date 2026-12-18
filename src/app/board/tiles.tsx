@@ -441,35 +441,20 @@ function Collection({ widget: w, population: s, board }: TileProps) {
       <h2>{w.title || titles.usage}</h2>
       <p>Owned now · use within filters</p>
       {owned.length ? (
-        <>
-          <button
-            className="usage"
-            disabled={!rows.length}
-            onClick={() => board.inspect(titles.usage, rows, s.filters)}
-          >
-            <b>{Math.round((100 * used.size) / owned.length)}%</b>
-            <span>
-              {used.size} of {owned.length}{" "}
-              {owned.length === 1 ? "title" : "titles"} used
-            </span>
-            <span className="track">
-              <span style={{ width: (100 * used.size) / owned.length + "%" }} />
-            </span>
-          </button>
-          <details className="chart-data">
-            <summary>Explore owned titles</summary>
-            {owned.map((g) => (
-              <button
-                key={g.id}
-                onClick={() =>
-                  board.open({ kind: "games", item: g }, s.filters)
-                }
-              >
-                {g.name} · {used.has(g.id) ? "Used" : "Unused"}
-              </button>
-            ))}
-          </details>
-        </>
+        <button
+          className="usage"
+          disabled={!rows.length}
+          onClick={() => board.inspect(titles.usage, rows, s.filters)}
+        >
+          <b>{Math.round((100 * used.size) / owned.length)}%</b>
+          <span>
+            {used.size} of {owned.length}{" "}
+            {owned.length === 1 ? "title" : "titles"} used
+          </span>
+          <span className="track">
+            <span style={{ width: (100 * used.size) / owned.length + "%" }} />
+          </span>
+        </button>
       ) : (
         <p>No owned titles in this selection.</p>
       )}
