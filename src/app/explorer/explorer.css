@@ -661,7 +661,7 @@ aside button.profile {
 
 /* Score sheet: compact columns, category column stays visible on scroll. */
 .explorer .score-sheet table {
-  width: auto;
+  width: 75%;
   min-width: 0;
   border-collapse: separate;
   border-spacing: 0;
