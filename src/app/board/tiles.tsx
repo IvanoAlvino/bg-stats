@@ -290,7 +290,9 @@ function Activity({ widget: w, population: s, board }: TileProps) {
           <div className="legend">
             <i />
             {hours
-              ? "Recorded hours · " + s.metrics.minutes.note
+              ? "Hours played · " +
+                s.metrics.minutes.note[0].toLowerCase() +
+                s.metrics.minutes.note.slice(1)
               : "Number of plays"}
           </div>
           <Trend
@@ -300,15 +302,6 @@ function Activity({ widget: w, population: s, board }: TileProps) {
             light={board.prefs.theme === "light"}
             pick={pick}
           />
-          <details className="chart-data">
-            <summary>Explore by period</summary>
-            {labels.map((v, i) => (
-              <button key={v} disabled={!points[i]} onClick={() => pick(i)}>
-                {v} ·{" "}
-                {points[i] === null ? "—" : numberText(points[i], board.prefs)}
-              </button>
-            ))}
-          </details>
         </>
       )}
     </>
@@ -515,7 +508,6 @@ export function Tile(props: TileProps) {
                 </button>
               ))}
             </div>
-            <small>Based on each challenge’s dates and conditions</small>
           </>
         )}
       </>
