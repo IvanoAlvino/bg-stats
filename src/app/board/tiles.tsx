@@ -90,26 +90,19 @@ function Figure({
       : [];
   const diff =
     value !== null && prev && prev.value !== null ? value - prev.value : null;
-  const [help, setHelp] = useState(false);
   return (
     <>
       {k === "hIndex" && (
-        <button
-          className="metric-info"
-          aria-label="About H-index"
-          aria-expanded={help}
-          onClick={() => setHelp(!help)}
-          onKeyDown={(e) => e.key === "Escape" && setHelp(false)}
-        >
-          <Info size={15} />
-        </button>
-      )}
-      {help && (
-        <p className="metric-help" role="note">
-          Your H-index is the largest number h for which you played h different
-          games at least h times each. Example: an H-index of 5 means 5 games
-          with 5 or more plays each.
-        </p>
+        <span className="metric-info">
+          <button aria-label="About H-index" aria-describedby="h-index-tip">
+            <Info size={15} />
+          </button>
+          <span role="tooltip" id="h-index-tip">
+            Your H-index is the largest number h for which you played h
+            different games at least h times each. Example: an H-index of 5
+            means 5 games with 5 or more plays each.
+          </span>
+        </span>
       )}
       <button
         className="figure"
