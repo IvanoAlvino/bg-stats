@@ -6,6 +6,7 @@ import {
   emptyFilters,
   keyFor,
   numberText,
+  type Filters,
   type Preferences,
   type Dimension,
 } from "@/domain/workspace";
@@ -15,6 +16,8 @@ import { Art } from "../art";
 
 export type ExplorerProps = {
   view: View;
+  inspect: (title: string, rows: Play[], filters: Filters) => void;
+  analyze: (item: Pick<View, "analysisGame" | "focusPlayer">) => void;
   update: (patch: Partial<View>) => void;
   open: (target: Target) => void;
   library: Library;

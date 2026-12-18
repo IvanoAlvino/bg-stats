@@ -1,3 +1,4 @@
+import { contest } from "./contests.ts";
 import type { Game, Player, Play } from "./preview";
 import type { Metric, Compare } from "./layout";
 import type { Filters } from "./workspace";
@@ -94,20 +95,22 @@ export function measures(
       !p.teams &&
       !p.results?.some((r) => r.team),
   );
-  const resolved = competitive.filter(
-    (p) =>
-      p.winners.length > 0 &&
-      !p.results?.some(
-        (r) =>
-          r.npc ||
-          r.winner === undefined ||
-          (r.rank !== undefined && (r.rank === 1) !== r.winner),
-      ),
-  );
-  const wins = resolved.filter((p) =>
-    p.winners.some((v) => v.id === person?.id),
-  );
-  const tied = wins.filter((p) => p.winners.length > 1);
+  const resolved: Play[] = [],
+    wins: Play[] = [],
+    tied: Play[] = [];
+  for (const p of competitive) {
+    const winners = p.results
+      ? contest(p)
+          .sides.filter((s) => s.won)
+          .flatMap((s) => s.members.map((m) => m.player))
+      : p.winners;
+    if (!winners.length) continue;
+    resolved.push(p);
+    if (winners.some((w) => w.id === person?.id)) {
+      wins.push(p);
+      if (winners.length > 1) tied.push(p);
+    }
+  }
   const metric = (value: number | null, rows: Play[], note: string) => ({
     value,
     rows,

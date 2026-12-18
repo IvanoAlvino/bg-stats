@@ -204,7 +204,7 @@ function Records({ history, game }: { history: Play[]; game: Game }) {
 }
 
 export function Profile({ item, kind }: { item: Player; kind: Dimension }) {
-  const { plays, prefs, view, update, library } = useExplorer();
+  const { plays, prefs, view, update, library, analyze } = useExplorer();
   const game: Game | null = kind === "games" ? item : null;
   const player = kind === "players";
   const history = plays.filter((p) =>
@@ -272,6 +272,18 @@ export function Profile({ item, kind }: { item: Player; kind: Dimension }) {
                   : "Player"
                 : "Location"}
             </h2>
+          )}
+          {(game || player) && (
+            <button
+              className="link"
+              onClick={() =>
+                analyze(
+                  game ? { analysisGame: game.id } : { focusPlayer: item.id },
+                )
+              }
+            >
+              {game ? "Game analytics" : "Compare players"} →
+            </button>
           )}
           {first && last && (
             <p>

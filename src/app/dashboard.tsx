@@ -2,6 +2,7 @@
 import { useState, useEffect, useMemo } from "react";
 
 import {
+  ChartNoAxesCombined,
   LayoutDashboard,
   LibraryBig,
   History,
@@ -48,6 +49,7 @@ import { Board } from "./board";
 import { initialDashboard, type Snapshot } from "@/domain/layout";
 const pages = [
   ["Dashboard", LayoutDashboard],
+  ["Analytics", ChartNoAxesCombined],
   ["Games", LibraryBig],
   ["Plays", History],
   ["Players", UsersRound],
@@ -375,6 +377,17 @@ export default function Dashboard({
           )}
           {page !== "Dashboard" ? (
             <Explorer
+              inspect={inspect}
+              analyze={(item) =>
+                navigate(
+                  "Analytics",
+                  undefined,
+                  "All",
+                  undefined,
+                  filters,
+                  item,
+                )
+              }
               view={view}
               update={update}
               open={open}

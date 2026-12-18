@@ -1,4 +1,4 @@
-import { explore, playExtras } from "@/domain/explorer";
+import { explore, playExtras, sheetDetails } from "@/domain/explorer";
 import { createHash, randomBytes } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { database } from "./db";
@@ -48,8 +48,10 @@ export async function savedLibrary(): Promise<{
         }),
         locations: await tx.location.findMany({ select: identity }),
         plays: await tx.play.findMany({
-          omit: { data: true },
           orderBy: [{ playedAt: "desc" }, { uuid: "asc" }],
+        }),
+        sheets: await tx.scoreSheet.findMany({
+          select: { playUuid: true, template: true },
         }),
         results: await tx.playResult.findMany({
           omit: { score: true, scoreUuid: true },
@@ -60,6 +62,35 @@ export async function savedLibrary(): Promise<{
         }),
       });
       return { info, library };
+    },
+    { isolationLevel: "RepeatableRead", timeout: 30000 },
+  );
+}
+
+export async function savedSheets(gameId: number, revision: number) {
+  return database().$transaction(
+    async (tx) => {
+      if ((await state(tx)).revision !== revision) throw new StalePreview();
+      const sheets = await tx.scoreSheet.findMany({
+        where: { play: { gameId, ignored: false } },
+      });
+      const where = { playUuid: { in: sheets.map((s) => s.playUuid) } };
+      return sheetDetails({
+        sheets,
+        rows: await tx.scoreRow.findMany({
+          where,
+          orderBy: { position: "asc" },
+        }),
+        cells: await tx.scoreCell.findMany({
+          where,
+          select: {
+            playUuid: true,
+            rowIndex: true,
+            resultPosition: true,
+            rawScore: true,
+          },
+        }),
+      });
     },
     { isolationLevel: "RepeatableRead", timeout: 30000 },
   );

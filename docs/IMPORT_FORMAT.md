@@ -16,7 +16,7 @@ The server accepts a raw UTF-8 JSON request body up to 32 MiB. Requests must com
 
 Preview records contain a token hash, file digest, revision and expiry. Tokens expire after 15 minutes. Expired metadata is removed on a subsequent preview. The application retains the latest library summary only. Unknown optional fields outside supported metadata may be omitted. This is an analytics import, not a backup archive.
 
-The importer requires source UUIDs and the core arrays below. It preserves tags, groups and custom challenge payloads in JSON, and links recognized participant and play tags by source ID. It represents score sections by type and index on ordered rows, with per-cell values and participant positions. Imported local dates are preserved. Dashboard metrics currently read the committed data on demand. Background enrichment, ratings and achievements are future work.
+The importer requires source UUIDs and the core arrays below. It preserves tags, groups and custom challenge payloads in JSON, and links recognized participant and play tags by source ID. It represents score sections by type and index on ordered rows, with per-cell values and participant positions. Imported local dates are preserved. Dashboard metrics currently read the committed data on demand. Ratings replay on demand in the browser. Background enrichment and achievements are future work.
 
 ## Evidence and limits
 

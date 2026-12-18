@@ -51,9 +51,17 @@ Use reliably decoded play mode first and game defaults second. Treat cooperation
 
 Maintain separate per-game ratings with an explicit versioned parameter set. Pin and test a compatible implementation before using it. Replay eligible ranked results by play time and UUID as a deterministic fallback. Flag identical or imprecise timestamps. Rebuild fully on replacement. Record before/after mean and uncertainty for every rated participant.
 
-Proposed leaderboard score is mean minus three standard deviations. Display uncertainty, sample count and last rated play. Allow a configurable minimum, initially five rated appearances for a published ranking. Keep lower samples visible as provisional. Team updates use the teams together. Validate draws, identical priors, underdog wins and repeated replay. Experimental overall ratings require their own replay and label because games measure different skills.
+The current leaderboard score is mean minus three standard deviations. Display uncertainty, sample count and last rated play. Allow a configurable minimum, initially five rated appearances for a published ranking. Keep lower samples visible as provisional. Team updates use the teams together. Validate draws, identical priors, underdog wins and repeated replay. Experimental overall ratings require their own replay and label because games measure different skills.
 
 For a player pair count shared eligible contests on opposing sides only. Compare finishing ranks, awarding 1 for ahead, 0.5 for equal and 0 for behind. Divide by comparable meetings. A second-place finisher beats a third-place finisher in this matrix even if neither won. Reverse cells sum to 100% before rounding. Include wins, ties, losses and a link to those meetings. Hide self-comparisons.
+
+### Implemented rules for milestone 6
+
+- Model v1 uses `ts-trueskill` 5.1.0, μ = 25, σ = 25/3, β = 25/6, τ = 25/300, 10% draw probability and equal participation. The browser rebuilds the history from the active snapshot on demand. No derived ratings survive replacement. Replaying all games uses the same priors independently of each game's leaderboard. These are local estimates and may differ from the phone app.
+- Ratings use the selected primary game and the inclusive end day, or all primary games in the experimental model. Other filters affect ordinary metrics. Date-only plays sort at local midnight. Resolve equal times by play UUID. An unstable update excludes the entire contest.
+- Use the game cooperative flag and prefer the play team flag over the game default. Preserve unknown scoring codes as separate formats. No mode is inferred from an undocumented code. All human winners with no winning NPC establish mission success. A winning NPC with all human results explicitly false establishes a loss. Other outcomes remain unknown. Unknowns interrupt a streak. There is no verified scenario key for attempts to first success.
+- For competitive metrics require distinct, named human participants and consistent memberships, ranks and flags. Accept a complete order from scores only with a known direction, points enabled, no manual override and agreement with all recorded decisions. Team score inference requires equal scores within each team. A winner-only contest with multiple losing sides earns win credit but supplies no order for ratings or pairwise comparisons.
+- Score distributions include human numeric values. Quartiles interpolate at (n − 1) × p. Report each sheet row separately by section, repetition and template identity within the selected format. Skip unmatched cells and explicitly labelled total or subtotal rows. Do not sum categories to reconstruct a final score. The source total remains authoritative.
 
 ## Game and group analysis
 

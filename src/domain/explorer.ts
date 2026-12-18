@@ -97,11 +97,14 @@ function group<T, K>(rows: T[], key: (r: T) => K) {
 type RecordGame = Player & {
   data: unknown;
   cooperative?: boolean | null;
+  highestWins?: boolean | null;
+  noPoints?: boolean | null;
   expansion?: boolean | null;
   baseGame?: boolean | null;
   bggId?: number | null;
 };
 type RecordPlay = {
+  data?: unknown;
   uuid: string;
   gameId: number;
   playedAt: string;
@@ -120,6 +123,7 @@ type Source = {
   meId: number | null;
   copies: SourceCopy[];
   plays: RecordPlay[];
+  sheets?: { playUuid: string; template: unknown }[];
   results: Pick<
     Normalized["results"][number],
     | "playUuid"
@@ -145,6 +149,12 @@ const identity = ({ id, name, uuid, anonymous }: Player) => ({
   anonymous,
 });
 
+function enabled(v: unknown) {
+  return v === 1 || v === true;
+}
+function fingerprint(...fields: unknown[]) {
+  return JSON.stringify(fields.map(label));
+}
 // Build the same public projection for a local backup and a database snapshot.
 // Never spread private metadata, imported URLs or device paths into this view.
 export function explore(
@@ -168,6 +178,9 @@ export function explore(
       timeRange: range(d.minPlayTime, d.maxPlayTime),
       age: positive(d.minAge),
       cooperative: g.cooperative ?? undefined,
+      highestWins: g.highestWins ?? undefined,
+      noPoints: g.noPoints ?? undefined,
+      teams: enabled(d.usesTeams),
       expansion: !!g.expansion,
       base: !!g.baseGame,
       copies: copies.get(g.id)?.map(edition) ?? [],
@@ -179,12 +192,17 @@ export function explore(
   );
   const humans = new Set(peopleByDefault);
   const places = new Map(source.locations.map((l) => [l.id, identity(l)]));
+  const templates = new Map(
+    source.sheets?.map((s) => [s.playUuid, object(s.template)]),
+  );
   const results = group(source.results, (r) => r.playUuid);
   const expansions = group(source.expansions, (e) => e.playUuid);
   const plays: Play[] = [],
     ignored: Play[] = [];
   for (const p of source.plays) {
     const game = games.get(p.gameId)!;
+    const t = templates.get(p.uuid),
+      d = object(p.data);
     const standings: Standing[] = (results.get(p.uuid) ?? []).map((r) => ({
       player: people.get(r.playerId)!,
       position: r.position,
@@ -210,7 +228,22 @@ export function explore(
       place: p.locationId == null ? undefined : places.get(p.locationId),
       minutes: p.minutes ?? 0,
       board: label(p.board),
-      teams: !!p.teams,
+      teams: p.teams ?? game.teams,
+      manualWinner: enabled(d.manualWinner) || enabled(t?.manualWinners),
+      scoring: label(d.scoringSetting),
+      sheetVersion: label(t?.version),
+      scoreType: label(t?.scoreType),
+      variant: label(t?.variantLabel) ?? label(t?.variantId),
+      template:
+        t &&
+        fingerprint(
+          t.bggId,
+          t.version,
+          t.scoreType,
+          t.variantId,
+          t.variantLabel,
+          t.langCode,
+        ),
       coop: !!game.cooperative,
       ignored: p.ignored,
       copyUuid: p.copyUuid ?? undefined,
@@ -262,6 +295,15 @@ export function playExtras(
     variant: label(object(sheet?.template).variantLabel),
     rows: sheet
       ? rows.map((r) => ({
+          round: r.section === "rounds",
+          category: fingerprint(
+            r.section,
+            r.sectionIndex,
+            object(object(r.data).group).templateId,
+            object(r.data).templateId,
+            object(r.data).repetition,
+            r.label,
+          ),
           section:
             label(object(object(r.data).group).label) ??
             (r.section === "rounds" ? "Round " : "Group ") +
@@ -274,6 +316,24 @@ export function playExtras(
         }))
       : undefined,
   };
+}
+
+export function sheetDetails(data: {
+  sheets: { playUuid: string; template: unknown }[];
+  rows: (Row & { playUuid: string })[];
+  cells: (Cell & { playUuid: string })[];
+}) {
+  const rows = group(data.rows, (r) => r.playUuid),
+    cells = group(data.cells, (c) => c.playUuid);
+  return data.sheets.map((s) => ({
+    uuid: s.playUuid,
+    rows: playExtras(
+      { data: {} },
+      s,
+      rows.get(s.playUuid) ?? [],
+      cells.get(s.playUuid) ?? [],
+    ).rows,
+  }));
 }
 
 export function localExplorer(data: Normalized) {

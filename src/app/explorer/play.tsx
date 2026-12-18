@@ -1,3 +1,4 @@
+import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { ImageOff, MapPin, CalendarDays, Clock3 } from "lucide-react";
 import { timestamp } from "@/domain/workspace";
@@ -5,6 +6,10 @@ import type { Play, PlayExtras, Standing } from "@/domain/preview";
 import { Art } from "../art";
 import { duration, LinkTo, useExplorer } from "./shared";
 
+const Changes = dynamic(
+  () => import("../analytics/rankings").then((m) => m.Changes),
+  { loading: () => <p>Calculating ratings…</p> },
+);
 function Breakdown({
   data,
   results,
@@ -159,6 +164,7 @@ function ExtraDetails({ play, results }: { play: Play; results: Standing[] }) {
 }
 
 export function PlayDetails({ play }: { play: Play }) {
+  const [showRatings, setShowRatings] = useState(false);
   const { prefs, open } = useExplorer();
   const copy = play.game.copies?.find((c) => c.uuid === play.copyUuid);
   const results: Standing[] =
@@ -299,6 +305,18 @@ export function PlayDetails({ play }: { play: Play }) {
           recorded.
         </p>
       </article>
+      {!play.ignored && !play.coop && (
+        <article>
+          <button
+            className="link"
+            aria-expanded={showRatings}
+            onClick={() => setShowRatings(!showRatings)}
+          >
+            {showRatings ? "Hide rating changes" : "Show rating changes"}
+          </button>
+          {showRatings && <Changes play={play} />}
+        </article>
+      )}
       <ExtraDetails key={play.uuid} play={play} results={results} />
     </div>
   );
