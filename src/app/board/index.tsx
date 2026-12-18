@@ -157,6 +157,9 @@ export function Board(props: BoardProps) {
   const current = getPopulation(filters);
   const partial = partialPeriod(filters.period, current.bounds, today);
   const locked = saving || !state;
+  // All time has no dates to compare with, so the Compare control is hidden.
+  const comparable = !!(current.bounds.start && current.bounds.end);
+  const comparing = comparable && data.comparison !== "Off";
   return (
     <div className="board">
       <div className="board-bar">
@@ -177,28 +180,30 @@ export function Board(props: BoardProps) {
             </select>
           </label>
         )}
-        <label>
-          <ArrowLeftRight />
-          <span>Compare</span>
-          <select
-            aria-label="Compare"
-            disabled={locked}
-            value={
-              compareOptions(filters.period).includes(data.comparison)
-                ? data.comparison
-                : "Previous period"
-            }
-            onChange={(e) =>
-              void save({ ...data, comparison: e.target.value as Compare })
-            }
-          >
-            {compareOptions(filters.period).map((c) => (
-              <option key={c} value={c}>
-                {compareLabel(filters.period, c)}
-              </option>
-            ))}
-          </select>
-        </label>
+        {comparable && (
+          <label>
+            <ArrowLeftRight />
+            <span>Compare</span>
+            <select
+              aria-label="Compare"
+              disabled={locked}
+              value={
+                compareOptions(filters.period).includes(data.comparison)
+                  ? data.comparison
+                  : "Previous period"
+              }
+              onChange={(e) =>
+                void save({ ...data, comparison: e.target.value as Compare })
+              }
+            >
+              {compareOptions(filters.period).map((c) => (
+                <option key={c} value={c}>
+                  {compareLabel(filters.period, c)}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <button
           className="filter-button ml-auto"
           disabled={locked}
@@ -223,18 +228,17 @@ export function Board(props: BoardProps) {
       {scope === "local" && (
         <p className="board-note">Layout changes stay in this preview.</p>
       )}
-      {(partial || data.comparison !== "Off") && (
+      {(partial || comparing) && (
         <p className="board-note">
-          {partial
-            ? "Partial period through " + dateText(today, prefs) + " · "
-            : ""}
-          {data.comparison === "Off"
-            ? "Current results"
-            : current.range
-              ? "Comparing key figures with " +
+          {[
+            partial && "Partial period through " + dateText(today, prefs),
+            comparing &&
+              "Comparing key figures with " +
                 current.range +
-                ". Select a prior value to see its plays."
-              : "Choose a year or date range to compare key figures."}
+                ". Select a prior value to see its plays.",
+          ]
+            .filter(Boolean)
+            .join(" · ")}
         </p>
       )}
       {!current.rows.length && (
