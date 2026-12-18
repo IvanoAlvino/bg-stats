@@ -73,6 +73,20 @@ export function compareLabel(period: string, compare: Compare) {
 export function compareOptions(period: string): Compare[] {
   return yearly(period) ? ["Off", "Previous period"] : [...comparisons];
 }
+// Short names for the two periods of a comparison. Years use the year number.
+export function periodNames(
+  period: string,
+  compare: Compare,
+  bounds: { start?: string; end?: string },
+  prev?: { start?: string; end?: string },
+) {
+  if (yearly(period) && bounds.start && prev?.start)
+    return { now: bounds.start.slice(0, 4), then: prev.start.slice(0, 4) };
+  return {
+    now: period === "Custom" ? "Selected period" : period,
+    then: compareLabel(period, compare),
+  };
+}
 // Widget kinds that were removed. Saved layouts drop them on load.
 const retired = new Set(["companions"]);
 const id = z.string().regex(/^[a-zA-Z0-9_-]{1,48}$/);
