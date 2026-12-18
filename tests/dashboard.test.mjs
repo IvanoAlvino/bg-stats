@@ -20,6 +20,7 @@ import {
   effectiveFilters,
   compareLabel,
   compareOptions,
+  periodNames,
 } from "../src/domain/layout.ts";
 import { series } from "../src/domain/preview.ts";
 
@@ -262,4 +263,30 @@ test("saved layouts drop retired companions widgets", () => {
     ],
   };
   assert.equal(dashboardSchema.parse(only).layouts[0].name, "Mine");
+});
+
+test("period names use year numbers, name custom ranges and follow the compare mode", () => {
+  assert.deepEqual(
+    periodNames(
+      "2025",
+      "Previous period",
+      { start: "2025-01-01", end: "2025-12-31" },
+      { start: "2024-01-01", end: "2024-12-31" },
+    ),
+    { now: "2025", then: "2024" },
+  );
+  assert.deepEqual(
+    periodNames("Custom", "Previous period", {
+      start: "2025-03-01",
+      end: "2025-03-10",
+    }),
+    {
+      now: "Selected period",
+      then: "Period before",
+    },
+  );
+  assert.deepEqual(periodNames("This week", "Last year", {}), {
+    now: "This week",
+    then: "Same week last year",
+  });
 });

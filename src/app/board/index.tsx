@@ -18,6 +18,7 @@ import {
 import {
   compareLabel,
   compareOptions,
+  periodNames,
   titles,
   currentLayout,
   effectiveFilters,
@@ -83,9 +84,11 @@ function population(
   const rows = all.filter((p) => matchesPlay(p, filters, bounds));
   const prev = comparisonBounds(bounds, filters.period, comparison);
   const previous = prev ? all.filter((p) => matchesPlay(p, filters, prev)) : [];
-  const range = prev
-    ? dateText(prev.start, prefs) + " – " + dateText(prev.end, prefs)
-    : "";
+  const span = (b?: { start?: string; end?: string }) =>
+    b?.start && b.end
+      ? dateText(b.start, prefs) + " – " + dateText(b.end, prefs)
+      : "";
+  const range = span(prev);
   return {
     filters,
     bounds,
@@ -94,6 +97,8 @@ function population(
     series: series(rows, bounds),
     comparison,
     range,
+    currentRange: span(bounds),
+    names: periodNames(filters.period, comparison, bounds, prev),
     previous: prev
       ? { bounds: prev, metrics: measures(previous, library.me, first) }
       : undefined,
@@ -228,17 +233,28 @@ export function Board(props: BoardProps) {
       {scope === "local" && (
         <p className="board-note">Layout changes stay in this preview.</p>
       )}
-      {(partial || comparing) && (
+      {comparing && current.range && (
+        <div className="compare-bar" role="note">
+          <span className="compare-word">Comparing</span>
+          <span className="period-chip now">
+            <i aria-hidden />
+            <b>{current.names.now}</b>
+            <small>{current.currentRange}</small>
+          </span>
+          <span className="compare-word">with</span>
+          <span className="period-chip then">
+            <i aria-hidden />
+            <b>{current.names.then}</b>
+            <small>{current.range}</small>
+          </span>
+          <span className="compare-hint">
+            Select a row in a card to see the plays of that period.
+          </span>
+        </div>
+      )}
+      {partial && (
         <p className="board-note">
-          {[
-            partial && "Partial period through " + dateText(today, prefs),
-            comparing &&
-              "Comparing key figures with " +
-                current.range +
-                ". Select a prior value to see its plays.",
-          ]
-            .filter(Boolean)
-            .join(" · ")}
+          {current.names.now} is in progress, through {dateText(today, prefs)}.
         </p>
       )}
       {!current.rows.length && (

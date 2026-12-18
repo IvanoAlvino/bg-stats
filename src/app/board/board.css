@@ -143,13 +143,13 @@
   color: #52cdbd;
 }
 .baseline .decline {
-  color: #ffac93;
+  color: #ff8a8a;
 }
 .light .baseline .gain {
   color: #087767;
 }
 .light .baseline .decline {
-  color: #ad4923;
+  color: #c23b3b;
 }
 .tile .legend {
   margin-top: 10px;
@@ -593,4 +593,142 @@
 .metric-info:focus-within [role="tooltip"] {
   opacity: 1;
   visibility: visible;
+}
+
+/* Period comparison: one color per period, the same in every card. */
+.board {
+  --period-now: var(--accent);
+  --period-then: #f0b350;
+  --change-gain: #52cdbd;
+  --change-decline: #ff8a8a;
+}
+.light .board {
+  --period-then: #a86a00;
+  --change-gain: #087767;
+  --change-decline: #c23b3b;
+}
+.compare-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  font-size: 13px;
+}
+.compare-word {
+  color: var(--muted);
+}
+.period-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--tone) 45%, transparent);
+  background: color-mix(in srgb, var(--tone) 12%, transparent);
+}
+.period-chip.now,
+.compare-row.now {
+  --tone: var(--period-now);
+}
+.period-chip.then,
+.compare-row.then {
+  --tone: var(--period-then);
+}
+.period-chip i,
+.compare-row i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--tone);
+  flex-shrink: 0;
+  align-self: center;
+}
+.period-chip b {
+  color: var(--tone);
+  font-weight: 650;
+}
+.period-chip small {
+  color: var(--muted);
+}
+.compare-hint {
+  flex-basis: 100%;
+  color: var(--muted);
+  font-size: 12px;
+}
+.figure .current-value {
+  text-decoration: underline;
+  text-decoration-color: var(--period-now);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 6px;
+}
+.compare-rows {
+  display: grid;
+  gap: 2px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+.tile .compare-row {
+  display: grid;
+  grid-template-columns: 9px minmax(0, 1fr) auto;
+  grid-template-areas:
+    "dot name value"
+    ". bar bar";
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 4px;
+  width: 100%;
+  padding: 5px 6px;
+  border-radius: 6px;
+  text-align: left;
+  font-size: 12px;
+}
+.compare-row:enabled:hover {
+  background: color-mix(in srgb, var(--tone) 10%, transparent);
+}
+.compare-row i {
+  grid-area: dot;
+}
+.compare-row .period-name {
+  grid-area: name;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.compare-row b {
+  grid-area: value;
+  color: var(--text);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.compare-row .bar {
+  grid-area: bar;
+  height: 5px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--tone) 12%, transparent);
+  overflow: hidden;
+}
+.compare-row .bar span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--tone);
+}
+.tile .compare-change {
+  margin: 6px 0 0;
+  padding: 0 6px;
+  font-size: 12px;
+  font-weight: 550;
+}
+.tile .compare-change.gain {
+  color: var(--change-gain);
+}
+.tile .compare-change.decline {
+  color: var(--change-decline);
 }

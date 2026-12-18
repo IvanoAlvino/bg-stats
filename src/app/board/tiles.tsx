@@ -116,7 +116,9 @@ function Figure({
           {name}
         </span>
         <span className="number">
-          <b>{valueText(k, value, prefs)}</b>
+          <b className={s.previous ? "current-value" : undefined}>
+            {valueText(k, value, prefs)}
+          </b>
           {points.length > 1 && <Spark color={color} points={points} />}
         </span>
         <small>{note}</small>
@@ -130,31 +132,114 @@ function Figure({
         </button>
       )}
       {prev && s.previous && (
-        <button
-          className="baseline"
-          title={s.range + " · " + prev.note}
-          disabled={!prev.rows.length}
-          onClick={() =>
-            inspect(name + " · " + s.range, prev.rows, {
-              ...s.filters,
-              period: "Custom",
-              ...s.previous!.bounds,
-            })
-          }
-        >
-          <span>vs {valueText(k, prev.value, prefs)}</span>
-          {diff !== null && (
-            <b className={diff > 0 ? "gain" : diff < 0 ? "decline" : ""}>
-              {diff > 0 ? "+" : diff < 0 ? "−" : ""}
-              {k === "winRate"
-                ? numberText(Math.round(Math.abs(diff) * 10) / 10, prefs) +
-                  " pp"
-                : valueText(k, Math.abs(diff), prefs)}
-            </b>
-          )}
-        </button>
+        <Compared keyName={k} name={name} population={s} board={board} />
       )}
     </>
+  );
+}
+const units: Partial<Record<Metric, [string, string]>> = {
+  plays: ["play", "plays"],
+  games: ["game", "games"],
+  days: ["active day", "active days"],
+  players: ["player", "players"],
+  expansions: ["expansion use", "expansion uses"],
+  first: ["new game", "new games"],
+};
+// A value with its unit in words, e.g. "3 plays".
+function unitText(key: Metric, n: number, p: Preferences) {
+  const unit = units[key];
+  const text = valueText(key, n, p);
+  return unit ? text + " " + unit[n === 1 ? 0 : 1] : text;
+}
+// "Previous week" reads as "previous week" inside a sentence; years stay.
+const inSentence = (name: string) =>
+  /^[A-Z][a-z]/.test(name) ? name[0].toLowerCase() + name.slice(1) : name;
+function Compared({
+  keyName: k,
+  name,
+  population: s,
+  board,
+}: {
+  keyName: Metric;
+  name: string;
+  population: Population;
+  board: BoardProps;
+}) {
+  const { prefs, inspect } = board;
+  const now = s.metrics[k],
+    then = s.previous!.metrics[k];
+  const { names } = s;
+  const max = Math.max(now.value ?? 0, then.value ?? 0);
+  const row = (
+    tone: "now" | "then",
+    label: string,
+    range: string,
+    m: typeof now,
+    filters: typeof s.filters,
+  ) => (
+    <button
+      className={"compare-row " + tone}
+      title={label + " · " + range + " · " + m.note}
+      disabled={!m.rows.length}
+      onClick={() => inspect(name + " · " + label, m.rows, filters)}
+    >
+      <i aria-hidden />
+      <span className="period-name">{label}</span>
+      <b>{m.value === null ? "—" : unitText(k, m.value, prefs)}</b>
+      <span className="bar" aria-hidden>
+        <span
+          style={{
+            width:
+              max && m.value ? Math.max(3, (100 * m.value) / max) + "%" : 0,
+          }}
+        />
+      </span>
+    </button>
+  );
+  const other = inSentence(names.then);
+  let change: React.ReactNode,
+    tone = "flat";
+  if (now.value === null || then.value === null)
+    change = "No data for " + other + " to compare";
+  else {
+    const diff = now.value - then.value;
+    if (Math.abs(diff) < 0.05) change = "No change compared with " + other;
+    else {
+      tone = diff > 0 ? "gain" : "decline";
+      const size =
+        k === "winRate"
+          ? numberText(Math.round(Math.abs(diff) * 10) / 10, prefs) +
+            " percentage points"
+          : unitText(k, Math.abs(diff), prefs);
+      const sign = diff > 0 ? "+" : "−";
+      const percent =
+        k !== "winRate" && then.value
+          ? " (" +
+            sign +
+            numberText(Math.round((100 * Math.abs(diff)) / then.value), prefs) +
+            "%)"
+          : "";
+      change = (
+        <>
+          <span aria-hidden>{diff > 0 ? "▲" : "▼"}</span> {sign}
+          {size}
+          {then.value
+            ? " compared with " + other + percent
+            : "; none in " + other}
+        </>
+      );
+    }
+  }
+  return (
+    <div className="compare-rows">
+      {row("now", names.now, s.currentRange, now, s.filters)}
+      {row("then", names.then, s.range, then, {
+        ...s.filters,
+        period: "Custom",
+        ...s.previous!.bounds,
+      })}
+      <p className={"compare-change " + tone}>{change}</p>
+    </div>
   );
 }
 function Activity({ widget: w, population: s, board }: TileProps) {
