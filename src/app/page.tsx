@@ -1,3 +1,4 @@
+import { defaults } from "@/domain/workspace";
 import Dashboard from "./dashboard";
 import { settings } from "@/server/db";
 import { savedLibrary } from "@/server/library";
@@ -22,7 +23,8 @@ export default async function Page() {
     );
   return (
     <Dashboard
-      initialTheme={prefs?.theme ?? "dark"}
+      initialPrefs={prefs ?? defaults}
+      initialNow={Date.now()}
       connected={!!prefs}
       saved={saved}
     />

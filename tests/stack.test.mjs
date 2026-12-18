@@ -1,3 +1,4 @@
+import { emptyFilters } from "../src/domain/workspace.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -49,6 +50,50 @@ test(
       assert.equal(await read(), after);
     } finally {
       assert.equal((await set(before)).status, 200);
+    }
+  },
+);
+test(
+  "settings validate regional formats and retain named filters across partial updates",
+  { skip: !origin },
+  async () => {
+    const url = origin + "/api/settings";
+    const read = async () => await (await fetch(url)).json();
+    const put = async (patch) =>
+      fetch(url, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", Origin: origin },
+        body: JSON.stringify(patch),
+      });
+    const before = await read();
+    const savedFilters = [
+      {
+        name: "Sunday",
+        sample: false,
+        filters: { ...emptyFilters("This week"), minPlayers: 2 },
+      },
+    ];
+    try {
+      for (const patch of [
+        {},
+        { currency: "abc" },
+        { timeZone: "invalid" },
+        { savedFilters: [{ name: "empty" }] },
+        { theme: "dark", extra: true },
+      ])
+        assert.equal((await put(patch)).status, 422);
+      assert.deepEqual(await read(), before);
+      const update = {
+        weekStart: "Sunday",
+        timeZone: "UTC",
+        currency: "USD",
+        savedFilters,
+      };
+      assert.equal((await put(update)).status, 200);
+      assert.equal((await put({ collapsed: true })).status, 200);
+      assert.deepEqual(await read(), { ...before, ...update, collapsed: true });
+    } finally {
+      assert.equal((await put(before)).status, 200);
     }
   },
 );

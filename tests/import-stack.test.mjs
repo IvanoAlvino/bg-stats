@@ -51,7 +51,7 @@ test(
         (await one('SELECT revision FROM "LibraryState"')).revision,
         0,
       );
-      const theme = await one('SELECT theme FROM "Settings"');
+      const settings = await one('SELECT * FROM "Settings"');
       const a = fixture();
       assert.equal(
         (await post("preview", a, { Origin: "https://other.invalid" })).status,
@@ -142,7 +142,7 @@ test(
           0,
         );
       }
-      assert.deepEqual(await one('SELECT theme FROM "Settings"'), theme);
+      assert.deepEqual(await one('SELECT * FROM "Settings"'), settings);
       assert.equal((await current()).revision, 3);
     } finally {
       await sql.end();

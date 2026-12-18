@@ -1,6 +1,6 @@
 import { sameOrigin } from "@/server/origin";
 import { database, settings } from "@/server/db";
-import { z } from "zod";
+import { preferencesSchema } from "@/domain/workspace";
 
 function reply(body: object, status = 200) {
   return Response.json(body, {
@@ -18,17 +18,18 @@ export async function PUT(request: Request) {
   if (!sameOrigin(request)) return reply({ error: "Origin rejected" }, 403);
   if (request.headers.get("content-type")?.split(";")[0] !== "application/json")
     return reply({ error: "Expected JSON" }, 415);
-  if (Number(request.headers.get("content-length") ?? Infinity) > 256)
+  if (Number(request.headers.get("content-length") ?? Infinity) > 65536)
     return reply({ error: "Expected small request" }, 413);
-  const parsed = z
-    .strictObject({ theme: z.enum(["light", "dark"]) })
+  const parsed = preferencesSchema
+    .partial()
+    .refine((v) => Object.keys(v).length > 0)
     .safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return reply({ error: "Invalid theme" }, 422);
+  if (!parsed.success) return reply({ error: "Invalid settings" }, 422);
   try {
     const result = await database().settings.update({
       where: { id: 1 },
       data: parsed.data,
-      select: { theme: true },
+      omit: { id: true, updatedAt: true },
     });
     return reply(result);
   } catch {

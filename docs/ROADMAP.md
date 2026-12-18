@@ -2,7 +2,7 @@
 
 [Product requirements and document index](PRODUCT_REQUIREMENTS.md) · [Architecture](ARCHITECTURE.md) · [Deployment](DEPLOYMENT.md)
 
-**Status** — milestones 1 and 2 are implemented. The foundation release was deployed on the home server. The [current release](../README.md) adds persistent imports, data quality and replacement safeguards. The next milestone covers the application shell, search, filters and preferences.
+**Status** — milestones 1 through 3 are implemented. The [current release](../README.md) adds navigation, global search, filters, saved presets and regional preferences. Core explorer is next.
 
 ## Delivery sequence
 

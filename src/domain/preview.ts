@@ -1,31 +1,50 @@
 import { z } from "zod";
 
 const entity = z.object({ id: z.int(), name: z.string().max(512) });
-const result = z.object({ playerRefId: z.int(), winner: z.boolean() });
+const flag = z
+  .union([z.boolean(), z.literal(1), z.literal(0)])
+  .nullish()
+  .transform(Boolean);
+function npc(meta?: string | null) {
+  try {
+    const value = JSON.parse(meta ?? "{}")?.isNpc;
+    return value === true || value === 1;
+  } catch {
+    return false;
+  }
+}
+const result = z.object({
+  playerRefId: z.int(),
+  winner: flag,
+  metaData: z.string().nullish(),
+});
 const source = z.object({
   userInfo: z.object({ meRefId: z.int().optional() }),
   players: z.array(
     entity.extend({
-      isAnonymous: z.boolean().optional(),
+      isAnonymous: flag,
       metaData: z.string().optional(),
     }),
   ),
-  games: z.array(entity.extend({ cooperative: z.boolean().optional() })),
+  locations: z.array(entity).default([]),
+  games: z.array(entity.extend({ cooperative: flag })),
   plays: z.array(
     z.object({
+      locationRefId: z.int().nullish(),
+      usesTeams: flag,
       gameRefId: z.int(),
       playDate: z
         .string()
         .refine((v) => z.iso.date().safeParse(v.slice(0, 10)).success),
       playerScores: z.array(result),
       durationMin: z.int().nonnegative().optional(),
-      ignored: z.boolean().optional(),
+      ignored: flag,
     }),
   ),
 });
 
-export type Game = { id: number; name: string; art?: number };
-export type Player = { id: number; name: string };
+export type Game = { id: number; uuid?: string; name: string; art?: number };
+export type Player = { id: number; uuid?: string; name: string };
 export type Play = {
   game: Game;
   date: string;
@@ -33,9 +52,18 @@ export type Play = {
   winners: Player[];
   minutes: number;
   coop: boolean;
-  location?: string;
+  place?: Player;
+  teams?: boolean;
+  originalDate?: string;
 };
-export type Library = { plays: Play[]; me?: Player; sample: boolean };
+export type Library = {
+  games?: Game[];
+  players?: Player[];
+  locations?: Player[];
+  plays: Play[];
+  me?: Player;
+  sample: boolean;
+};
 
 function index<T extends Player>(items: T[]) {
   const map = new Map(items.map((item) => [item.id, item]));
@@ -52,6 +80,7 @@ export function preview(text: string): Library {
   const raw = source.safeParse(JSON.parse(text));
   if (!raw.success) throw Error("Expected a complete BG Stats JSON export.");
   const data = raw.data;
+  const locations = new Map(data.locations.map((l) => [l.id, l]));
   const game = index(data.games),
     player = index(data.players);
   const plays = data.plays
@@ -60,10 +89,17 @@ export function preview(text: string): Library {
       const title = game(p.gameRefId);
       return {
         game: title,
+        place:
+          p.locationRefId == null ? undefined : locations.get(p.locationRefId),
+        teams: p.usesTeams,
         date: p.playDate,
         minutes: p.durationMin ?? 0,
         coop: !!title.cooperative,
-        players: p.playerScores.map((r) => player(r.playerRefId)),
+        players: p.playerScores
+          .filter(
+            (r) => !npc(r.metaData) && !npc(player(r.playerRefId).metaData),
+          )
+          .map((r) => player(r.playerRefId)),
         winners: p.playerScores
           .filter((r) => r.winner)
           .map((r) => player(r.playerRefId)),
@@ -73,6 +109,9 @@ export function preview(text: string): Library {
   return {
     plays: plays.sort((a, b) => b.date.localeCompare(a.date)),
     me: data.players.find((p) => p.id === data.userInfo.meRefId),
+    games: data.games,
+    players: data.players.filter((p) => !npc(p.metaData)),
+    locations: data.locations,
     sample: false,
   };
 }
@@ -102,32 +141,59 @@ export function byFrequency<T extends Player>(
   return [...map.values()].sort((a, b) => b.count - a.count);
 }
 
-export function series(plays: Play[], year: string) {
-  const years = [...new Set(plays.map((p) => p.date.slice(0, 4)))].sort();
-  const annual = year === "All time" && years.length > 1;
-  const labels = annual
-    ? years
-    : [
-        "Jan",
-        "Feb",
-        "Mar",
-        "Apr",
-        "May",
-        "Jun",
-        "Jul",
-        "Aug",
-        "Sep",
-        "Oct",
-        "Nov",
-        "Dec",
-      ];
-  const groups = labels.map(() => [] as Play[]);
-  const positions = new Map(years.map((y, i) => [y, i]));
-  for (const p of plays)
-    groups[
-      annual
-        ? positions.get(p.date.slice(0, 4))!
-        : Number(p.date.slice(5, 7)) - 1
-    ].push(p);
-  return { labels, values: groups.map(totals) };
+// Keep short periods readable and include empty days/months within a selection.
+export function series(plays: Play[], bounds?: { start: string; end: string }) {
+  const months = [
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "May",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dec",
+  ];
+  if (!plays.length) return { labels: [], values: [] };
+  const days = plays.map((p) => p.date.slice(0, 10)).sort();
+  const start = bounds?.start || days[0]?.slice(0, 4) + "-01-01";
+  const end = bounds?.end || days.at(-1)?.slice(0, 4) + "-12-31";
+
+  const daily = Date.parse(end) - Date.parse(start) < 31 * 86400000;
+  const span =
+    (Number(end.slice(0, 4)) - Number(start.slice(0, 4))) * 12 +
+    Number(end.slice(5, 7)) -
+    Number(start.slice(5, 7));
+  const annual = span >= 18;
+  const length = daily ? 10 : annual ? 4 : 7;
+  const groups = new Map<string, Play[]>();
+  if (!annual) {
+    const cursor = new Date(start + "T00:00Z");
+    if (!daily) cursor.setUTCDate(1);
+    while (cursor.toISOString().slice(0, 10) <= end) {
+      groups.set(cursor.toISOString().slice(0, length), []);
+      if (daily) cursor.setUTCDate(cursor.getUTCDate() + 1);
+      else cursor.setUTCMonth(cursor.getUTCMonth() + 1);
+      if (cursor.getUTCFullYear() > 9999) break;
+    }
+  }
+  for (const p of plays) {
+    const key = p.date.slice(0, length);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key)!.push(p);
+  }
+  const keys = [...groups.keys()].sort();
+  const labels = keys.map((key) => {
+    if (annual) return key;
+    const [year, month, day] = key.split("-");
+    const label = months[Number(month) - 1];
+    if (daily) return Number(day) + " " + label;
+    return start.slice(0, 4) === end.slice(0, 4)
+      ? label
+      : label + " " + year.slice(-2);
+  });
+  return { labels, values: keys.map((key) => totals(groups.get(key)!)) };
 }
