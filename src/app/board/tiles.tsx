@@ -555,14 +555,16 @@ export function Tile(props: TileProps) {
     <>
       <div className="heading">
         <h2>{name}</h2>
-        {!!supporting.length && w.kind !== "highlights" && (
-          <button
-            className="link"
-            onClick={() => inspect(name, supporting, s.filters)}
-          >
-            View plays <ArrowRight />
-          </button>
-        )}
+        {!!supporting.length &&
+          w.kind !== "highlights" &&
+          w.kind !== "places" && (
+            <button
+              className="link"
+              onClick={() => inspect(name, supporting, s.filters)}
+            >
+              View plays <ArrowRight />
+            </button>
+          )}
       </div>
       {!supporting.length ? (
         <p>
