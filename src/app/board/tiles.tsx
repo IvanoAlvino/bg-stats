@@ -7,12 +7,12 @@ import {
   Clock3,
   Dices,
   Hourglass,
+  Info,
   MapPin,
   Medal,
   Puzzle,
   Star,
   TrendingUp,
-  Users,
   UsersRound,
 } from "lucide-react";
 import { byFrequency, type Play } from "@/domain/preview";
@@ -41,7 +41,6 @@ const icons = {
   games: Boxes,
   minutes: Clock3,
   winRate: Medal,
-  companions: Users,
   hIndex: TrendingUp,
   first: Star,
   mean: Hourglass,
@@ -54,7 +53,6 @@ const colors = {
   games: "#43cebf",
   minutes: "#f5ad60",
   winRate: "#64a4ff",
-  companions: "#60b2ff",
   hIndex: "#bc88ef",
   first: "#f1967f",
   mean: "#4cc8af",
@@ -92,8 +90,27 @@ function Figure({
       : [];
   const diff =
     value !== null && prev && prev.value !== null ? value - prev.value : null;
+  const [help, setHelp] = useState(false);
   return (
     <>
+      {k === "hIndex" && (
+        <button
+          className="metric-info"
+          aria-label="About H-index"
+          aria-expanded={help}
+          onClick={() => setHelp(!help)}
+          onKeyDown={(e) => e.key === "Escape" && setHelp(false)}
+        >
+          <Info size={15} />
+        </button>
+      )}
+      {help && (
+        <p className="metric-help" role="note">
+          Your H-index is the largest number h for which you played h different
+          games at least h times each. Example: an H-index of 5 means 5 games
+          with 5 or more plays each.
+        </p>
+      )}
       <button
         className="figure"
         disabled={!rows.length}
@@ -109,10 +126,7 @@ function Figure({
           <b>{valueText(k, value, prefs)}</b>
           {points.length > 1 && <Spark color={color} points={points} />}
         </span>
-        <small>
-          {k === "winRate" && value !== null ? "Individual · " : ""}
-          {note}
-        </small>
+        <small>{note}</small>
       </button>
       {k === "winRate" && value !== null && (
         <button

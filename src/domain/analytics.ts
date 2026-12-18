@@ -85,8 +85,6 @@ export function measures(
   const personal = person
     ? rows.filter((p) => p.players.some((v) => v.id === person.id))
     : [];
-  const others = (p: Play) => named(p).filter((v) => v.id !== person?.id);
-  const shared = personal.filter((p) => others(p).length);
   const newGames = rows.filter((p) => first.has(p));
   const competitive = personal.filter(
     (p) =>
@@ -140,17 +138,10 @@ export function measures(
       rows.filter((p) => named(p).length),
       "Identifiable players",
     ),
-    companions: person
-      ? metric(
-          count(shared, others),
-          shared,
-          plural(shared.length, "shared play"),
-        )
-      : unavailable,
     first: person
-      ? metric(newGames.length, newGames, "First recorded plays")
+      ? metric(newGames.length, newGames, "Played for the first time")
       : unavailable,
-    hIndex: metric(hIndex(rows), rows, "Games with ≥ h plays"),
+    hIndex: metric(hIndex(rows), rows, "h games with h+ plays"),
     winRate: person
       ? metric(
           resolved.length ? (wins.length / resolved.length) * 100 : null,
@@ -159,12 +150,7 @@ export function measures(
             "/" +
             resolved.length +
             " wins · " +
-            tied.length +
-            " shared · " +
-            resolved.length +
-            "/" +
-            competitive.length +
-            " resolved",
+            plural(tied.length, "shared win"),
         )
       : unavailable,
   };

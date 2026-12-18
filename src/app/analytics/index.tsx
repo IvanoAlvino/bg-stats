@@ -86,11 +86,9 @@ export function RankingsPage() {
 export function Results({
   rows,
   teams,
-  contests,
 }: {
   rows: Appearance[];
   teams: boolean;
-  contests: Contest[];
 }) {
   const { num } = useFormat(),
     { open } = useExplorer();
@@ -98,15 +96,6 @@ export function Results({
     (a, b) => b.length - a.length || summary(b).wins - summary(a).wins,
   );
   if (!people.length) return null;
-  const attempts = groupBy(
-    contests
-      .filter(
-        (c) =>
-          !!c.play.teams === teams && !c.play.coop && c.play.players.length > 1,
-      )
-      .flatMap((c) => c.play.players),
-    (p) => p.id,
-  );
   const title = teams ? "Team results by player" : "Individual results";
   return (
     <article>
@@ -122,8 +111,7 @@ export function Results({
           "Player",
           "Win rate",
           "Wins",
-          "Shared",
-          "Resolved / played",
+          "Shared wins",
           "Adjusted wins",
         ]}
       >
@@ -140,15 +128,15 @@ export function Results({
               <td>
                 <Meter rate={s.rate} />
               </td>
-              <td>{s.wins}</td>
-              <td>{s.shared}</td>
               <td>
                 <Evidence
                   title={player.name + " · " + title}
                   rows={group.map((r) => r.play)}
-                />{" "}
-                / {attempts.get(player.id)?.length ?? group.length}
+                >
+                  {s.wins}
+                </Evidence>
               </td>
+              <td>{s.shared}</td>
               <td>
                 {s.adjusted > 0 ? "+" : ""}
                 {num(s.adjusted)}
@@ -188,7 +176,7 @@ function Cell({ t, label }: { t?: Tally; label: string }) {
           t.resolved +
           " appearances"
         }
-        title={t.resolved < 3 ? "Fewer than 3 resolved appearances" : undefined}
+        title={t.resolved < 3 ? "Fewer than 3 plays with a winner" : undefined}
         onClick={() => inspect(label, t.plays, view.filters)}
       >
         <b>{percent(t.rate)}</b>
@@ -420,7 +408,6 @@ function WinRates({ contests }: { contests: Contest[] }) {
         </article>
       )}
       <Results
-        contests={contests}
         rows={appearances(resolved).filter((r) => r.play.teams)}
         teams
       />
