@@ -1,3 +1,4 @@
+import { checkQueue } from "./catalog-stack.mjs";
 import { initialDashboard } from "../src/domain/layout.ts";
 import { createHash } from "node:crypto";
 import test from "node:test";
@@ -146,10 +147,39 @@ test(
       assert.equal((await confirm(a, stale.token)).status, 409);
       const left = await review(a),
         right = await review(a);
-      const outcomes = await Promise.all([
-        confirm(a, left.token),
-        confirm(a, right.token),
-      ]);
+      const catalog = (revision) =>
+        fetch(base + "/api/bgg?revision=" + revision);
+      const uuid = a.games[0].uuid;
+      const edit = (id, change = {}, origin = base) =>
+        fetch(base + "/api/bgg", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json", Origin: origin },
+          body: JSON.stringify({ revision: 1, uuid, id, ...change }),
+        });
+      const record = async (response) =>
+        (await response.json()).records.find((r) => r.uuid === uuid);
+      assert.equal((await edit(42, {}, "https://outside.invalid")).status, 403);
+      assert.equal((await edit(0)).status, 422);
+      assert.equal((await edit("http://localhost/")).status, 422);
+      assert.equal((await edit(42, { uuid: a.players[0].uuid })).status, 409);
+      assert.equal((await edit(42, { note: "private" })).status, 422);
+      assert.equal((await record(await edit(null))).manual, true);
+      assert.equal((await record(await edit("reset"))).manual, false);
+      assert.equal((await record(await edit(42))).id, 42);
+      assert.equal((await edit(43, { uuid: a.games[1].uuid })).status, 200);
+      assert.equal(
+        (
+          await fetch(base + "/api/bgg/refresh", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Origin: base },
+            body: JSON.stringify({ revision: 1 }),
+          })
+        ).status,
+        503,
+      );
+      const outcomes = await checkQueue(connectionString, () =>
+        Promise.all([confirm(a, left.token), confirm(a, right.token)]),
+      );
       assert.deepEqual(outcomes.map((r) => r.status).sort(), [200, 409]);
       assert.equal((await current()).revision, 2);
       assert.equal(
@@ -200,6 +230,16 @@ test(
       assert.equal((await details(1)).status, 409);
       assert.equal((await sheets(1)).status, 409);
       assert.equal((await details(3)).status, 404);
+      assert.equal((await catalog(1)).status, 409);
+      assert.equal((await edit(77)).status, 409);
+      const retained = await catalog(3);
+      assert.match(retained.headers.get("cache-control"), /no-store/);
+      assert.deepEqual(await record(retained), {
+        uuid,
+        manual: true,
+        id: 42,
+        state: "disabled",
+      });
       const saved = await one(
         'SELECT revision,data FROM "DashboardState" WHERE id=2',
       );

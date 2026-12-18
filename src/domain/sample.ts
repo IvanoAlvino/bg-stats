@@ -53,6 +53,75 @@ const games: Game[] = [
     },
   ],
 }));
+// Illustrative ranges and selected designer credits for the offline picker.
+const specs = [
+  [1, 4, 30, 45],
+  [1, 4, 60, 120],
+  [1, 5, 120, 120],
+  [1, 5, 40, 70],
+  [2, 4, 30, 45],
+  [1, 4, 40, 80],
+  [2, 4, 60, 90],
+  [2, 4, 60, 120],
+  [1, 5, 30, 60],
+  [3, 7, 30, 30],
+  [1, 4, 30, 45],
+  [2, 5, 20, 20],
+  [2, 4, 30, 30],
+  [2, 5, 30, 45],
+  [3, 5, 15, 20],
+  [1, 6, 45, 90],
+  [3, 4, 60, 120],
+  [2, 5, 100, 100],
+  [1, 6, 30, 60],
+  [2, 5, 30, 60],
+  [1, 4, 90, 150],
+  [1, 4, 30, 45],
+  [2, 4, 45, 45],
+  [2, 4, 30, 45],
+];
+for (const game of games) {
+  const [minPlayers, maxPlayers, minMinutes, maxMinutes] = specs[game.id];
+  const designers = [
+    "Randy Flynn",
+    "Paul Dennen",
+    "Jacob Fryxelius",
+    "Elizabeth Hargrave",
+    "Michael Kiesling",
+    "James A. Wilson",
+    "Cole Wehrle",
+    "Martin Wallace",
+    "Henry Audubon",
+    "Antoine Bauza",
+    "Kevin Russ",
+    "Thomas Sing",
+    "Marc André",
+    "Klaus-Jürgen Wrede",
+    "Kei Kajino",
+    "Jamey Stegmaier",
+    "Klaus Teuber",
+    "Mac Gerdts",
+    undefined,
+    "Alan R. Moon",
+    "Mathias Wigge",
+    "Johan Benvenuto",
+    "Matt Leacock",
+    undefined,
+  ][game.id];
+  Object.assign(game, {
+    minPlayers,
+    maxPlayers,
+    minMinutes,
+    maxMinutes,
+    designers,
+    designerNames: designers ? [designers] : [],
+    playerRange: minPlayers + "–" + maxPlayers,
+    timeRange:
+      minMinutes === maxMinutes
+        ? String(minMinutes)
+        : minMinutes + "–" + maxMinutes,
+  });
+}
 const players = [
   "Alex",
   "Mia",
@@ -187,6 +256,12 @@ function sample(): Library {
       {
         id: 26,
         name: "Ember coast",
+        minPlayers: 2,
+        maxPlayers: 4,
+        minMinutes: 30,
+        maxMinutes: 45,
+        timeRange: "30–45",
+        playerRange: "2–4",
         rating: "9",
         base: true,
         copies: [

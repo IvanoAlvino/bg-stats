@@ -173,6 +173,15 @@ export function explore(
       year: positive(d.bggYear),
       bggId: g.bggId ?? undefined,
       designers: label(d.designers),
+      designerNames: Array.isArray(d.designers)
+        ? d.designers.flatMap((v) => label(object(v).name ?? v) ?? [])
+        : label(d.designers)
+            ?.split(/\s*[;,]\s*/)
+            .filter(Boolean),
+      minPlayers: Number(positive(d.minPlayerCount)) || undefined,
+      maxPlayers: Number(positive(d.maxPlayerCount)) || undefined,
+      minMinutes: Number(positive(d.minPlayTime)) || undefined,
+      maxMinutes: Number(positive(d.maxPlayTime)) || undefined,
       rating: positive(d.rating),
       playerRange: range(d.minPlayerCount, d.maxPlayerCount),
       timeRange: range(d.minPlayTime, d.maxPlayTime),
