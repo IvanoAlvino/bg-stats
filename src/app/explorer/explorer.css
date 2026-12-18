@@ -711,7 +711,7 @@ aside button.profile {
 
 /* Play details pop-up over the page. */
 dialog.play-popup {
-  width: min(1540px, calc(100vw - 32px));
+  width: 50vw;
   max-width: none;
   max-height: calc(100vh - 48px);
   padding: 0;
@@ -746,4 +746,9 @@ dialog.play-popup .identity {
 }
 .explorer .score-sheet table {
   margin-inline: auto;
+}
+@media (max-width: 1000px) {
+  dialog.play-popup {
+    width: calc(100vw - 32px);
+  }
 }
