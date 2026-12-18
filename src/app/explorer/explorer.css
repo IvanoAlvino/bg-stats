@@ -712,6 +712,7 @@ aside button.profile {
 /* Play details pop-up over the page. */
 dialog.play-popup {
   width: min(1540px, calc(100vw - 32px));
+  max-width: none;
   max-height: calc(100vh - 48px);
   padding: 0;
   border: 0;
@@ -724,6 +725,7 @@ dialog.play-popup::backdrop {
   backdrop-filter: blur(2px);
 }
 dialog.play-popup .play-card {
+  width: 100%;
   max-width: none;
   box-shadow: 0 20px 60px rgb(0 0 0 / 0.4);
 }
