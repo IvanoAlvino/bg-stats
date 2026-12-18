@@ -304,10 +304,14 @@ export function HistoryList({
                     .join(" · ")}
                 </small>
               </span>
-              <span>
-                {dateText(play.date, prefs)}
-                <small>{duration(play.minutes)}</small>
-              </span>
+              {mode === "Timeline" ? (
+                <span>{duration(play.minutes)}</span>
+              ) : (
+                <span>
+                  {dateText(play.date, prefs)}
+                  <small>{duration(play.minutes)}</small>
+                </span>
+              )}
               <span>
                 {play.players.length}{" "}
                 {play.players.length === 1 ? "player" : "players"}
