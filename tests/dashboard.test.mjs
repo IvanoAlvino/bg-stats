@@ -285,6 +285,24 @@ test("period names use year numbers, name custom ranges and follow the compare m
       then: "Period before",
     },
   );
+  assert.deepEqual(
+    periodNames(
+      "Previous month",
+      "Previous period",
+      { start: "2026-11-01", end: "2026-11-30" },
+      { start: "2026-10-01", end: "2026-10-31" },
+    ),
+    { now: "November 2026", then: "October 2026" },
+  );
+  assert.deepEqual(
+    periodNames(
+      "This month",
+      "Last year",
+      { start: "2026-12-01", end: "2026-12-18" },
+      { start: "2025-12-01", end: "2025-12-18" },
+    ),
+    { now: "December 2026", then: "December 2025" },
+  );
   assert.deepEqual(periodNames("This week", "Last year", {}), {
     now: "This week",
     then: "Same week last year",

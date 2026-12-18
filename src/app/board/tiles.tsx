@@ -151,9 +151,12 @@ function unitText(key: Metric, n: number, p: Preferences) {
   const text = valueText(key, n, p);
   return unit ? text + " " + unit[n === 1 ? 0 : 1] : text;
 }
-// "Previous week" reads as "previous week" inside a sentence; years stay.
+// "Previous week" reads as "previous week" inside a sentence. Month names
+// and years keep their capital letter.
 const inSentence = (name: string) =>
-  /^[A-Z][a-z]/.test(name) ? name[0].toLowerCase() + name.slice(1) : name;
+  /^(Previous|Same|Period|Selected|Yesterday|Today|This|Last) /.test(name + " ")
+    ? name[0].toLowerCase() + name.slice(1)
+    : name;
 function Compared({
   keyName: k,
   name,

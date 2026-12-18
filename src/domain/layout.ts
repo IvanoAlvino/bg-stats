@@ -73,6 +73,13 @@ export function compareLabel(period: string, compare: Compare) {
 export function compareOptions(period: string): Compare[] {
   return yearly(period) ? ["Off", "Previous period"] : [...comparisons];
 }
+// "2026-11-01" → "November 2026".
+const monthName = (day: string) =>
+  new Date(day.slice(0, 7) + "-15T12:00Z").toLocaleDateString("en-GB", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
 // Short names for the two periods of a comparison. Years use the year number.
 export function periodNames(
   period: string,
@@ -82,6 +89,12 @@ export function periodNames(
 ) {
   if (yearly(period) && bounds.start && prev?.start)
     return { now: bounds.start.slice(0, 4), then: prev.start.slice(0, 4) };
+  if (
+    (period === "This month" || period === "Previous month") &&
+    bounds.start &&
+    prev?.start
+  )
+    return { now: monthName(bounds.start), then: monthName(prev.start) };
   return {
     now: period === "Custom" ? "Selected period" : period,
     then: compareLabel(period, compare),
