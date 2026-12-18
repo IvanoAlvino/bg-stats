@@ -34,7 +34,7 @@ function Breakdown({
           </p>
         ) : (
           <div
-            className="table-box"
+            className="table-box score-sheet"
             role="region"
             aria-label="Score sheet"
             tabIndex={0}
@@ -44,37 +44,56 @@ function Breakdown({
                 <tr>
                   <th>Category</th>
                   {results.map((r) => (
-                    <th key={r.position}>{r.player.name}</th>
+                    <th key={r.position} title={r.player.name}>
+                      {r.player.name}
+                    </th>
                   ))}
                   {unresolved && <th>Unassigned</th>}
                 </tr>
               </thead>
               <tbody>
-                {rows.map((row, i) => (
-                  <tr key={i}>
-                    <th>
-                      <small>{row.section}</small>
-                      {row.label}
-                    </th>
-                    {[
-                      ...results.map((r) => r.position),
-                      ...(unresolved ? [null] : []),
-                    ].map((position) => (
-                      <td key={position ?? "unknown"}>
-                        {row.cells
-                          .filter((c) => c.position === position)
-                          .map((c) => c.value ?? "—")
-                          .join(" / ") || "—"}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
+                {rows.map((row, i) => {
+                  const cells = [
+                    ...results.map((r) => r.position),
+                    ...(unresolved ? [null] : []),
+                  ].map(
+                    (position) =>
+                      row.cells
+                        .filter((c) => c.position === position)
+                        .map((c) => c.value ?? "—")
+                        .join(" / ") || "—",
+                  );
+                  // The highest number in a row stands out.
+                  const numbers = cells.map(Number).filter(Number.isFinite);
+                  const best = numbers.length > 1 ? Math.max(...numbers) : NaN;
+                  return (
+                    <tr key={i}>
+                      <th>
+                        {row.label}
+                        {row.section && <small>{row.section}</small>}
+                      </th>
+                      {cells.map((text, j) => (
+                        <td
+                          key={j}
+                          className={Number(text) === best ? "best" : undefined}
+                        >
+                          {text}
+                        </td>
+                      ))}
+                    </tr>
+                  );
+                })}
               </tbody>
               <tfoot>
                 <tr>
-                  <th>Recorded total</th>
+                  <th>Total</th>
                   {results.map((r) => (
-                    <td key={r.position}>{r.score ?? "—"}</td>
+                    <td
+                      key={r.position}
+                      className={r.winner ? "best" : undefined}
+                    >
+                      {r.score ?? "—"}
+                    </td>
                   ))}
                   {unresolved && <td>—</td>}
                 </tr>
@@ -175,8 +194,11 @@ export function PlayDetails({ play }: { play: Play }) {
       npc: false,
       winner: play.winners.includes(player),
     }));
+  // Columns that nobody in this play has stay hidden.
+  const roles = results.some((r) => r.role);
+  const teams = results.some((r) => r.team || r.teamRole);
   return (
-    <div className="detail-stack">
+    <div className="detail-stack play-card">
       <article className="identity">
         <Art game={play.game} />
         <div>
@@ -257,9 +279,8 @@ export function PlayDetails({ play }: { play: Play }) {
                     "Rank",
                     "Score",
                     "Winner",
-                    "Role",
-                    "Team",
-                    "Seat",
+                    ...(roles ? ["Role"] : []),
+                    ...(teams ? ["Team"] : []),
                   ].map((t) => (
                     <th key={t}>{t}</th>
                   ))}
@@ -294,21 +315,19 @@ export function PlayDetails({ play }: { play: Play }) {
                         "No"
                       )}
                     </td>
-                    <td>{r.role ?? "—"}</td>
-                    <td>
-                      {[r.team, r.teamRole].filter(Boolean).join(" · ") || "—"}
-                    </td>
-                    <td>{r.seat ?? "—"}</td>
+                    {roles && <td>{r.role ?? "—"}</td>}
+                    {teams && (
+                      <td>
+                        {[r.team, r.teamRole].filter(Boolean).join(" · ") ||
+                          "—"}
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
         )}
-        <p>
-          — means unavailable. Ranks, winners and final scores are shown as
-          recorded.
-        </p>
       </article>
       {!play.ignored && !play.coop && (
         <article>
