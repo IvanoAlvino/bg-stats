@@ -1,5 +1,5 @@
 "use client";
-import { useId, useRef, useState } from "react";
+import { useId, useRef, useState, useEffect, useMemo } from "react";
 import dynamic from "next/dynamic";
 import {
   LayoutDashboard,
@@ -17,8 +17,8 @@ import {
   Moon,
   PanelLeft,
   X,
-  Check,
-  Database,
+  MapPin,
+  SlidersHorizontal,
   Search,
   ChevronLeft,
   ChevronRight,
@@ -34,7 +34,27 @@ import {
   type Player,
   type Play,
 } from "@/domain/preview";
-import { ImportDialog, importTime } from "./import-dialog";
+import {
+  catalog,
+  chips,
+  dayInZone,
+  dateBounds,
+  dateText,
+  emptyFilters,
+  keyFor,
+  matchesPlay,
+  normalizeSearch,
+  numberText,
+  playDay,
+  timestamp,
+  type Preferences,
+  type Dimension,
+  type Filters,
+} from "@/domain/workspace";
+import { useNavigation } from "./use-navigation";
+import { SearchDialog, SettingsDialog } from "./workspace-dialogs";
+import { FilterDialog, periodOptions } from "./filter-dialog";
+import { ImportDialog } from "./import-dialog";
 import type { LastImport } from "@/domain/import";
 import { Art } from "./art";
 const Trend = dynamic(() => import("./trend"), {
@@ -46,9 +66,8 @@ const pages = [
   ["Games", LibraryBig],
   ["Plays", History],
   ["Players", UsersRound],
+  ["Locations", MapPin],
 ] as const;
-type Page = (typeof pages)[number][0];
-type Selection = { game?: Game; player?: Player };
 const measures = [
   ["plays", "Total plays", Dices, "#9885ff"],
   ["games", "Games played", Boxes, "#43cebf"],
@@ -57,14 +76,6 @@ const measures = [
 ] as const;
 const format = (minutes: number) =>
   minutes ? `${Math.floor(minutes / 60)}h ${minutes % 60}m` : "—";
-const date = (v: string) =>
-  new Date(v.slice(0, 10) + "T12:00Z").toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  });
-
 function Spark({ points, color }: { points: number[]; color: string }) {
   const id = useId();
   const max = Math.max(...points, 1),
@@ -95,11 +106,13 @@ function Spark({ points, color }: { points: number[]; color: string }) {
   );
 }
 function GameList({
+  prefs,
   plays,
   choose,
   limit,
 }: {
   plays: Play[];
+  prefs: Preferences;
   choose: (g: Game) => void;
   limit?: number;
 }) {
@@ -116,7 +129,7 @@ function GameList({
             </span>
           </span>
           <span>
-            {count} {count === 1 ? "play" : "plays"}
+            {numberText(count, prefs)} {count === 1 ? "play" : "plays"}
           </span>
         </button>
       ))}
@@ -124,10 +137,12 @@ function GameList({
   );
 }
 function Plays({
+  prefs,
   plays,
   select,
 }: {
   plays: Play[];
+  prefs: Preferences;
   select: (p: Play) => void;
 }) {
   return (
@@ -138,7 +153,7 @@ function Plays({
             <Art game={p.game} />
             <strong className="truncate">{p.game.name}</strong>
           </span>
-          <span>{date(p.date)}</span>
+          <span>{dateText(p.date, prefs)}</span>
           <span>
             <UsersRound />
             {p.players.length}
@@ -160,78 +175,122 @@ function Plays({
 }
 
 export default function Dashboard({
-  initialTheme,
+  initialPrefs,
+  initialNow,
   connected,
   saved,
 }: {
   saved: { library: Library; info: LastImport } | null;
-  initialTheme: "dark" | "light";
+  initialPrefs: Preferences;
+  initialNow: number;
   connected: boolean;
 }) {
   const [temp, setTemp] = useState<Library>();
   const library = temp ?? saved?.library ?? demo;
   const [modal, setModal] = useState<"open" | "details">();
-  const [page, setPage] = useState<Page>("Dashboard");
-  const [year, setYear] = useState(saved ? "All time" : "2025");
-  const [light, setLight] = useState(initialTheme === "light");
+  const { view, update, navigate, reset } = useNavigation(library.sample);
+  const { page, filters, query } = view;
+  const [prefs, setPrefs] = useState(initialPrefs);
+  const { collapsed } = prefs;
+  const light = prefs.theme === "light";
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [collapsed, setCollapsed] = useState(false);
   const [hours, setHours] = useState(false);
-  const [query, setQuery] = useState("");
-  const [index, setIndex] = useState(0);
-  const [selection, setSelection] = useState<Selection>({});
   const [detail, setDetail] = useState<Play>();
-  const prefs = useRef<HTMLDialogElement>(null);
+  const [panel, setPanel] = useState<
+    "search" | "settings" | "filters" | "custom"
+  >();
+  const close = () => setPanel(undefined);
   const playDialog = useRef<HTMLDialogElement>(null);
-  const years = [...new Set(library.plays.map((p) => p.date.slice(0, 4)))];
-  const plays = library.plays.filter(
-    (p) => year === "All time" || p.date.startsWith(year),
+  const [now, setNow] = useState(initialNow);
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 60000);
+    const shortcut = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        if (!document.querySelector("dialog[open]")) setPanel("search");
+      }
+    };
+    window.addEventListener("keydown", shortcut);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("keydown", shortcut);
+    };
+  }, []);
+  const today = dayInZone(new Date(now), prefs);
+  const items = useMemo(() => catalog(library), [library]);
+  const all = useMemo(
+    () =>
+      library.plays
+        .map((p) => ({
+          ...p,
+          originalDate: p.date,
+          date: playDay(p.date, prefs),
+        }))
+        .sort((a, b) => b.date.localeCompare(a.date)),
+    [library, prefs.timeZone],
   );
+  const years = [...new Set(all.map((p) => p.date.slice(0, 4)))];
+  const bounds = dateBounds(filters, today, prefs.weekStart);
+  const plays = all.filter((p) => matchesPlay(p, filters, bounds));
+  const active = chips(filters, items, prefs);
   const stats = totals(plays);
-  const { labels, values } = series(plays, year);
-  const term = query.trim().toLowerCase();
-  const found = plays.filter(
-    (p) =>
-      (!selection.game || selection.game.id === p.game.id) &&
-      (!selection.player ||
-        p.players.some((r) => r.id === selection.player?.id)) &&
-      (page === "Players"
-        ? p.players.some((r) => r.name.toLowerCase().includes(term))
-        : p.game.name.toLowerCase().includes(term)),
+  const { labels, values } = series(plays, bounds);
+  const term = normalizeSearch(query);
+  const matches = (item: Player) => normalizeSearch(item.name).includes(term);
+  const peopleOrPlaces = (p: Play) =>
+    page === "Players" ? p.players : p.place ? [p.place] : [];
+  const found = plays.filter((p) =>
+    page === "Players" || page === "Locations"
+      ? peopleOrPlaces(p).some(matches)
+      : matches(p.game),
   );
   const size = 20;
-  function navigate(to: Page, filter: Selection = {}) {
-    setPage(to);
-    setSelection(filter);
-    setQuery("");
-    setIndex(0);
-    window.scrollTo(0, 0);
+  const index = view.index < found.length ? view.index : 0;
+  function choose(kind: Dimension, item: Player) {
+    close();
+    navigate("Plays", {
+      ...filters,
+      [kind]: [keyFor(item)],
+      match: kind === "players" ? "Any" : filters.match,
+    });
+  }
+  function apply(next: Filters) {
+    update({ filters: next, query: "" });
   }
   function showPlay(p: Play) {
     setDetail(p);
     playDialog.current?.showModal();
   }
-  async function theme() {
+  async function save(patch: Partial<Preferences>) {
     setSaving(true);
     setError("");
-    setLight(!light);
     try {
       const res = await fetch("/api/settings", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ theme: light ? "dark" : "light" }),
+        body: JSON.stringify(patch),
       });
-      if (!res.ok) throw Error();
+      if (!res.ok) return false;
+      setPrefs(await res.json());
+      if (patch.timeZone !== undefined || patch.weekStart !== undefined)
+        update({});
+      return true;
     } catch {
-      setError(
-        "Theme changed for this session only. Check the database connection and request headers.",
-      );
+      return false;
     } finally {
       setSaving(false);
     }
   }
-  const title = selection.game?.name || selection.player?.name;
+  async function toggle(patch: Partial<Preferences>) {
+    if (!(await save(patch))) {
+      setPrefs({ ...prefs, ...patch });
+      setError(
+        "Changed for this session only. Check the database connection and try again.",
+      );
+    }
+  }
+  const editor = { prefs, save, saving, close };
   return (
     <div
       className={`shell ${light ? "light" : ""} ${collapsed ? "compact" : ""}`}
@@ -257,7 +316,11 @@ export default function Dashboard({
           ))}
         </nav>
         <div className="bottom">
-          <button title="Settings" onClick={() => prefs.current?.showModal()}>
+          <button
+            title="Settings"
+            disabled={saving}
+            onClick={() => setPanel("settings")}
+          >
             <Settings2 />
             <span>Settings</span>
           </button>
@@ -283,7 +346,8 @@ export default function Dashboard({
           <button
             aria-label="Toggle sidebar"
             className="toggle"
-            onClick={() => setCollapsed(!collapsed)}
+            disabled={saving}
+            onClick={() => toggle({ collapsed: !collapsed })}
           >
             <PanelLeft size={19} />
           </button>
@@ -291,10 +355,20 @@ export default function Dashboard({
             Workspace <ChevronRight size={14} /> <strong>{page}</strong>
           </span>
           <button
-            className="icon ml-auto"
+            className="global-search ml-auto"
+            aria-label="Search library"
+            aria-keyshortcuts="Control+k Meta+k"
+            onClick={() => setPanel("search")}
+          >
+            <Search size={16} />
+            <span>Search library</span>
+            <kbd>Ctrl K</kbd>
+          </button>
+          <button
+            className="icon"
             aria-label="Toggle theme"
             disabled={saving}
-            onClick={theme}
+            onClick={() => toggle({ theme: light ? "dark" : "light" })}
           >
             {light ? <Moon /> : <Sun />}
           </button>
@@ -319,33 +393,72 @@ export default function Dashboard({
                             className="link"
                             onClick={() => setModal("details")}
                           >
-                            Last import · {importTime(saved.info.importedAt)}
+                            Last import ·{" "}
+                            {timestamp(saved.info.importedAt, prefs)}
                           </button>
                         )
-                  : `${plays.length} plays in this period`}
+                  : `${numberText(plays.length, prefs)} matching ${plays.length === 1 ? "play" : "plays"}`}
               </p>
             </div>
-            <label className="period">
-              <CalendarDays size={17} />
-              <select
-                aria-label="Period"
-                value={year}
-                onChange={(e) => {
-                  setYear(e.target.value);
-                  setIndex(0);
-                }}
+            <div className="flex items-center gap-2">
+              <label className="period">
+                <CalendarDays size={17} />
+                <select
+                  aria-label="Period"
+                  value={filters.period}
+                  onChange={(e) => {
+                    const period = e.target.value;
+                    if (period === "Custom") setPanel("custom");
+                    else apply({ ...filters, period });
+                  }}
+                >
+                  {periodOptions(years, filters.period).map((y) => (
+                    <option key={y}>{y}</option>
+                  ))}
+                </select>
+                <ChevronDown size={16} />
+              </label>
+              <button
+                className="filter-button"
+                onClick={() => setPanel("filters")}
               >
-                {[...years, "All time"].map((y) => (
-                  <option key={y}>{y}</option>
-                ))}
-              </select>
-              <ChevronDown size={16} />
-            </label>
+                <SlidersHorizontal size={16} />
+                Filters
+              </button>
+            </div>
           </header>
+          {!!active.length && (
+            <div className="chips active-filters">
+              {active.map(({ label, clear }, i) => (
+                <button
+                  key={i}
+                  aria-label={"Remove " + label}
+                  onClick={() => apply({ ...filters, ...clear })}
+                >
+                  {label}
+                  <X size={14} />
+                </button>
+              ))}
+              <button className="link" onClick={() => apply(emptyFilters())}>
+                Clear all
+              </button>
+            </div>
+          )}
           {!library.plays.length ? (
             <article>
               <h2>No active plays</h2>
               <p>Your library is saved. Open another backup to replace it.</p>
+              <button className="link mt-4" onClick={() => setModal("open")}>
+                Open backup <ArrowRight />
+              </button>
+            </article>
+          ) : !plays.length ? (
+            <article className="empty">
+              <h2>No matching plays</h2>
+              <p>Try a wider period or remove a filter.</p>
+              <button className="link" onClick={() => apply(emptyFilters())}>
+                Clear filters
+              </button>
             </article>
           ) : page === "Dashboard" ? (
             <>
@@ -363,7 +476,10 @@ export default function Dashboard({
                         {key === "minutes" ? (
                           stats.minutes ? (
                             <>
-                              {Math.floor(stats.minutes / 60)}
+                              {numberText(
+                                Math.floor(stats.minutes / 60),
+                                prefs,
+                              )}
                               <small>h</small> {stats.minutes % 60}
                               <small>m</small>
                             </>
@@ -371,7 +487,7 @@ export default function Dashboard({
                             "—"
                           )
                         ) : (
-                          stats[key]
+                          numberText(stats[key], prefs)
                         )}
                       </b>
                       <Spark color={color} points={values.map((v) => v[key])} />
@@ -416,8 +532,9 @@ export default function Dashboard({
                     </button>
                   </div>
                   <GameList
+                    prefs={prefs}
                     plays={plays}
-                    choose={(game) => navigate("Plays", { game })}
+                    choose={(game) => choose("games", game)}
                     limit={5}
                   />
                 </article>
@@ -429,56 +546,78 @@ export default function Dashboard({
                     View all <ArrowRight />
                   </button>
                 </div>
-                <Plays plays={plays.slice(0, 5)} select={showPlay} />
+                <Plays
+                  prefs={prefs}
+                  plays={plays.slice(0, 5)}
+                  select={showPlay}
+                />
               </article>
             </>
           ) : (
             <article>
               <div className="heading wrap">
-                {title && (
-                  <button className="link" onClick={() => navigate("Plays")}>
-                    {title}
-                    <X />
-                  </button>
-                )}
                 <label className="search">
                   <Search size={16} />
                   <input
                     aria-label="Search"
                     value={query}
                     placeholder={
-                      page === "Players" ? "Search players" : "Search games"
+                      page === "Players"
+                        ? "Search players"
+                        : page === "Locations"
+                          ? "Search locations"
+                          : "Search games"
                     }
                     onChange={(e) => {
-                      setQuery(e.target.value);
-                      setIndex(0);
+                      update({ query: e.target.value });
                     }}
                   />
                 </label>
               </div>
               {!found.length ? (
                 <p className="py-8 text-center">
-                  No matching plays in this period.
+                  No matching {page.toLowerCase()}.{" "}
+                  {query && (
+                    <button
+                      className="link"
+                      onClick={() => update({ query: "" })}
+                    >
+                      Clear search
+                    </button>
+                  )}
                 </p>
               ) : page === "Games" ? (
                 <GameList
+                  prefs={prefs}
                   plays={found}
-                  choose={(game) => navigate("Plays", { game })}
+                  choose={(game) => choose("games", game)}
                 />
-              ) : page === "Players" ? (
+              ) : page === "Players" || page === "Locations" ? (
                 <div className="games">
-                  {byFrequency(found, (p) => p.players)
-                    .filter((r) => r.item.name.toLowerCase().includes(term))
+                  {byFrequency(found, peopleOrPlaces)
+                    .filter((r) => matches(r.item))
                     .map(({ item, count }) => (
                       <button
                         key={item.id}
-                        onClick={() => navigate("Plays", { player: item })}
+                        onClick={() =>
+                          choose(
+                            page === "Players" ? "players" : "locations",
+                            item,
+                          )
+                        }
                       >
-                        <i className="avatar">{item.name.slice(0, 1)}</i>
-                        <strong className="flex-1 text-left">
+                        <i className="avatar">
+                          {page === "Players" ? (
+                            item.name.slice(0, 1)
+                          ) : (
+                            <MapPin size={16} />
+                          )}
+                        </i>
+                        <strong className="flex-1 text-left truncate">
                           {item.name}
                         </strong>
-                        {count} plays
+                        {numberText(count, prefs)}{" "}
+                        {count === 1 ? "play" : "plays"}
                         <ChevronRight size={16} />
                       </button>
                     ))}
@@ -486,6 +625,7 @@ export default function Dashboard({
               ) : (
                 <>
                   <Plays
+                    prefs={prefs}
                     plays={found.slice(index, index + size)}
                     select={showPlay}
                   />
@@ -493,7 +633,7 @@ export default function Dashboard({
                     <button
                       aria-label="Previous page"
                       disabled={!index}
-                      onClick={() => setIndex(index - size)}
+                      onClick={() => update({ index: index - size })}
                     >
                       <ChevronLeft />
                     </button>
@@ -502,7 +642,7 @@ export default function Dashboard({
                     <button
                       aria-label="Next page"
                       disabled={index + size >= found.length}
-                      onClick={() => setIndex(index + size)}
+                      onClick={() => update({ index: index + size })}
                     >
                       <ChevronRight />
                     </button>
@@ -520,8 +660,7 @@ export default function Dashboard({
                   onClick={() => {
                     setTemp(undefined);
                     setDetail(undefined);
-                    setYear(saved ? "All time" : "2025");
-                    navigate("Dashboard");
+                    reset(!saved);
                   }}
                 >
                   Close preview
@@ -539,46 +678,45 @@ export default function Dashboard({
       </main>
       {modal && (
         <ImportDialog
+          prefs={prefs}
           details={modal === "details"}
           info={saved?.info ?? null}
           onClose={() => setModal(undefined)}
           onLocal={(lib) => {
             setTemp(lib);
-            setYear("All time");
-            navigate("Dashboard");
+            reset(false);
             setModal(undefined);
           }}
         />
       )}
-      <dialog ref={prefs} aria-label="Settings">
-        <div className="heading">
-          <h2>Settings</h2>
-          <button aria-label="Close" onClick={() => prefs.current?.close()}>
-            <X />
-          </button>
-        </div>
-        <p>Appearance</p>
-        <div className="tabs">
-          {["Dark", "Light"].map((x, i) => (
-            <button
-              key={x}
-              disabled={saving}
-              aria-pressed={light === !!i}
-              onClick={() => {
-                if (light !== !!i) void theme();
-              }}
-            >
-              {light === !!i && <Check size={16} />}
-              {x}
-            </button>
-          ))}
-        </div>
-        <p className="flex items-center gap-2">
-          <Database size={16} />
-          {connected ? "Database connected" : "Settings storage unavailable"}
-        </p>
-        {error && <p role="alert">{error}</p>}
-      </dialog>
+      {panel === "settings" && (
+        <SettingsDialog {...editor} connected={connected} />
+      )}
+      {panel === "search" && (
+        <SearchDialog items={items} choose={choose} close={close} />
+      )}
+      {(panel === "filters" || panel === "custom") && (
+        <FilterDialog
+          {...editor}
+          items={items}
+          years={years}
+          plays={all}
+          today={today}
+          scope={temp ? "local" : library.sample ? "sample" : "saved"}
+          initial={
+            panel === "custom"
+              ? {
+                  ...filters,
+                  period: "Custom",
+                  start:
+                    filters.start || bounds.start || all.at(-1)?.date || today,
+                  end: filters.end || bounds.end || all[0]?.date || today,
+                }
+              : filters
+          }
+          apply={apply}
+        />
+      )}
       <dialog ref={playDialog} aria-label="Play details">
         <div className="heading">
           <h2>Play details</h2>
@@ -596,10 +734,10 @@ export default function Dashboard({
               {detail.game.name}
             </h3>
             <p>
-              {date(detail.date)} ·{" "}
+              {timestamp(detail.originalDate ?? detail.date, prefs)} ·{" "}
               {detail.minutes ? format(detail.minutes) : "Duration unknown"}
             </p>
-            {detail.location && <p>Location · {detail.location}</p>}
+            {detail.place && <p>Location · {detail.place.name}</p>}
             <p>Players · {detail.players.map((p) => p.name).join(", ")}</p>
             <p>
               Recorded winners ·{" "}

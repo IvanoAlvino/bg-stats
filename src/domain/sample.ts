@@ -47,6 +47,10 @@ const players = [
   "Vic",
   "Will",
 ].map((name, id) => ({ name, id }));
+const locations = ["Home", "Board game café", "Club"].map((name, id) => ({
+  name,
+  id,
+}));
 function sample(): Library {
   const plays: Play[] = [];
   let seed = 127;
@@ -76,7 +80,8 @@ function sample(): Library {
         ).toISOString();
         const coop = game.name === "The Crew" || game.name === "Pandemic";
         plays.unshift({
-          date,
+          date: date.slice(0, 10),
+          place: locations[n % locations.length],
           game,
           players: group,
           winners: coop ? group : [group[Math.floor(random() * group.length)]],

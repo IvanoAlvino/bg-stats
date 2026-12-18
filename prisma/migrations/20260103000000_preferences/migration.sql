@@ -1,0 +1,9 @@
+-- AlterTable
+ALTER TABLE "Settings" ADD COLUMN     "clock" TEXT NOT NULL DEFAULT '24h',
+ADD COLUMN     "collapsed" BOOLEAN NOT NULL DEFAULT false,
+ADD COLUMN     "currency" TEXT NOT NULL DEFAULT 'EUR',
+ADD COLUMN     "dateFormat" TEXT NOT NULL DEFAULT 'DD/MM/YYYY',
+ADD COLUMN     "numberFormat" TEXT NOT NULL DEFAULT '1.234,56',
+ADD COLUMN     "savedFilters" JSONB NOT NULL DEFAULT '[]',
+ADD COLUMN     "timeZone" TEXT NOT NULL DEFAULT 'Europe/Rome',
+ADD COLUMN     "weekStart" TEXT NOT NULL DEFAULT 'Monday';

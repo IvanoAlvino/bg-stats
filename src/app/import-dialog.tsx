@@ -4,13 +4,12 @@ import { FileJson, Database, ArrowLeft, Check, X } from "lucide-react";
 import type { Summary, Review, LastImport } from "@/domain/import";
 import { preview, type Library } from "@/domain/preview";
 
-export function importTime(value: string) {
-  return new Date(value).toLocaleString("en-GB", {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone: "Europe/Rome",
-  });
-}
+import {
+  timestamp,
+  dateText,
+  numberText,
+  type Preferences,
+} from "@/domain/workspace";
 const labels = {
   games: "Games",
   copies: "Copies",
@@ -22,9 +21,11 @@ const labels = {
   sheets: "Score sheets",
 };
 function SummaryPanel({
+  prefs,
   summary: s,
   previous,
 }: {
+  prefs: Preferences;
   summary: Summary;
   previous?: Summary;
 }) {
@@ -38,7 +39,7 @@ function SummaryPanel({
     <>
       <p>
         BG Stats {s.version || "· unknown version"} ·{" "}
-        {s.exportedAt?.replace("T", " ") || "Unknown export date"}
+        {s.exportedAt ? timestamp(s.exportedAt, prefs) : "Unknown export date"}
       </p>
       <table className="counts">
         <thead>
@@ -52,23 +53,29 @@ function SummaryPanel({
           {(Object.keys(labels) as Array<keyof typeof labels>).map((k) => (
             <tr key={k}>
               <th scope="row">{labels[k]}</th>
-              {previous && <td>{previous.counts[k]}</td>}
-              <td>{s.counts[k]}</td>
+              {previous && <td>{numberText(previous.counts[k], prefs)}</td>}
+              <td>{numberText(s.counts[k], prefs)}</td>
             </tr>
           ))}
         </tbody>
       </table>
       <p>
-        {s.active} active {s.active === 1 ? "play" : "plays"}
+        {numberText(s.active, prefs)} active {s.active === 1 ? "play" : "plays"}
         {s.first &&
-          (s.first === s.last ? ` · ${s.first}` : ` · ${s.first} – ${s.last}`)}
+          (s.first === s.last
+            ? ` · ${dateText(s.first, prefs)}`
+            : ` · ${dateText(s.first, prefs)} – ${dateText(s.last!, prefs)}`)}
       </p>
       <h3>Data quality</h3>
       <div className="coverage">
         {coverage.map(([label, known, total]) => (
           <div key={label}>
             <span>{label}</span>
-            <strong>{total ? `${known} / ${total}` : "—"}</strong>
+            <strong>
+              {total
+                ? `${numberText(known, prefs)} / ${numberText(total, prefs)}`
+                : "—"}
+            </strong>
             <progress value={known} max={total || 1} aria-label={label} />
           </div>
         ))}
@@ -86,11 +93,13 @@ function SummaryPanel({
   );
 }
 export function ImportDialog({
+  prefs,
   info,
   details,
   onClose,
   onLocal,
 }: {
+  prefs: Preferences;
   info: LastImport | null;
   details: boolean;
   onClose: () => void;
@@ -189,12 +198,18 @@ export function ImportDialog({
       </div>
       {details && info ? (
         <>
-          <p>Saved {importTime(info.importedAt)} · Europe/Rome</p>
-          <SummaryPanel summary={info.summary} />
+          <p>
+            Saved {timestamp(info.importedAt, prefs)} · {prefs.timeZone}
+          </p>
+          <SummaryPanel prefs={prefs} summary={info.summary} />
         </>
       ) : review && pending ? (
         <>
-          <SummaryPanel summary={review.summary} previous={previous?.summary} />
+          <SummaryPanel
+            prefs={prefs}
+            summary={review.summary}
+            previous={previous?.summary}
+          />
           {review.older && (
             <p role="alert">This export is older than your saved backup.</p>
           )}
@@ -309,7 +324,7 @@ export function ImportDialog({
           <p className="flex items-center gap-2 text-sm">
             <Database size={16} />
             {info
-              ? `${info.summary.counts.plays} plays saved · ${importTime(info.importedAt)}`
+              ? `${numberText(info.summary.counts.plays, prefs)} plays saved · ${timestamp(info.importedAt, prefs)}`
               : "No saved library yet"}
           </p>
         </>

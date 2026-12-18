@@ -33,13 +33,13 @@ test("preview resolves local ids, excludes ignored plays and deduplicates titles
   });
   assert.equal(lib.plays[0].winners[0].name, "B");
   assert.equal(byFrequency(lib.plays, (p) => [p.game, p.game])[0].count, 2);
-  const trend = series(lib.plays, "All time");
+  const trend = series(lib.plays);
   assert.deepEqual(trend.labels, ["2024", "2025"]);
   assert.deepEqual(
     trend.values.map((v) => v.minutes),
     [0, 10],
   );
-  assert.equal(series([lib.plays[0]], "2025").values[0].plays, 1);
+  assert.equal(series([lib.plays[0]]).values[0].plays, 1);
 });
 
 test("incompatible previews fail before replacing the current view", () => {

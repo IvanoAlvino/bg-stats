@@ -9,11 +9,19 @@ Personal dashboard for exploring a BG Stats Android JSON export. Built with Next
 3. Choose **Confirm import** within 15 minutes. For subsequent imports, check the replacement box and choose **Replace library**. The browser sends the same file again. The server verifies its digest and rejects expired or superseded previews.
 4. The dashboard reloads with the saved library and selects your player from the export. Open **Last import** to review coverage later. Games played and players on the dashboard count participation, so they can be lower than the full library counts.
 
-**Full replacement.** Each successful import replaces the previous imported records in one transaction. Theme settings survive. A failed transaction leaves the previous library intact. Keep your original JSON files separately. To undo a successful replacement, import your previous file again.
+**Full replacement.** Each successful import replaces the previous imported records in one transaction. Preferences and saved filters survive. A failed transaction leaves the previous library intact. Keep your original JSON files separately. To undo a successful replacement, import your previous file again.
 
 **Browser only** is still available under **Open backup**. It previews plays locally without sending the selected file. Closing the preview or refreshing returns to the saved library, or to sample data before the first import.
 
 The server stores normalized game, copy, player, location, play, expansion, result and score sheet records, plus selected metadata and the latest summary. This includes private notes and purchase details when present. There is no stored copy of the source file. Advanced exploration of copies, scores and metadata is on the [roadmap](docs/ROADMAP.md).
+
+## Explore plays
+
+- Press **Ctrl K** or **⌘ K** to search games, players and locations across the library. Use ↑ and ↓, then Enter to open matching plays. Esc closes the dialog. A result replaces the selection in its category and keeps other filters. A game with no recorded plays can still appear in search.
+- Choose a year, a relative period or **Custom** for an inclusive date range. **Filters** combines games, players, locations, play mode, player count and duration. Any selected game or location can match. For human players, choose **Any**, **All** or **Exact**. Duration ranges exclude plays with no recorded duration. Solo means one human participant.
+- Enter an optional preset name and choose **Apply filters**. To reuse a preset, select it in **Filters** and apply. Remove one with × and apply to save the change. Presets use the source UUIDs. A missing selection appears as **Missing record** until it returns or you remove it. Sample presets stay separate. Browser-only previews cannot save presets.
+- Use Back and Forward within the tab to return to a previous list, search, page and scroll position. Active filters carry across sections. Reloading resets navigation. Search terms and selected records stay out of the URL.
+- **Settings** saves the theme, sidebar, time zone, week start, date, time, number and currency preferences. Wall-clock times from the backup stay local. Timestamps with an explicit offset use the selected time zone. The currency preference leaves original purchase amounts and currencies unchanged.
 
 ## Portainer on Docker Standalone
 
@@ -31,9 +39,11 @@ The server stores normalized game, copy, player, location, play, expansion, resu
 
 Docker publishes the app on **all host interfaces**. There is **no login**. Restrict the published port to trusted devices with Docker-aware firewall rules. PostgreSQL has no published host port. Keep the stack name and `pgdata` volume when updating. Do not remove the volume to troubleshoot a failed startup. See [deployment and restore](docs/DEPLOYMENT.md).
 
-## Upgrade from the foundation release
+## Upgrade an existing stack
 
-Pull and redeploy the Git stack with a fresh local build. Keep the existing stack name, password and database volume. The startup migration adds the library tables automatically. No new environment variables are required. Open the backup again to persist it. The previous browser-only preview cannot be recovered from the server.
+Use **Pull and redeploy** with a fresh build of `main`. Keep the same stack, database volume and password. The preferences migration runs at startup. Existing server imports and your theme remain in place. No new environment variables are required.
+
+If upgrading directly from the foundation release, open the backup again to persist it. The previous browser-only preview cannot be recovered from the server.
 
 Only trusted clients should be able to reach the app. Anyone with access can read or replace the saved library. For networks where traffic could be observed, use HTTPS with a trusted reverse proxy.
 

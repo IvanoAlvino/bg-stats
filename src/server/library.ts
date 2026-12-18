@@ -37,7 +37,7 @@ export async function savedLibrary(): Promise<{
       const s = await state(tx);
       const info = describe(s);
       if (!info) return null;
-      const person = { id: true, name: true };
+      const person = { id: true, name: true, uuid: true };
       const me =
         s.meId === null
           ? null
@@ -52,10 +52,15 @@ export async function savedLibrary(): Promise<{
           playedAt: true,
           minutes: true,
           game: { select: { ...person, cooperative: true } },
-          location: { select: { name: true } },
+          teams: true,
+          location: { select: person },
           results: {
             orderBy: { position: "asc" },
-            select: { winner: true, player: { select: person } },
+            select: {
+              winner: true,
+              npc: true,
+              player: { select: { ...person, npc: true } },
+            },
           },
         },
       });
@@ -63,14 +68,23 @@ export async function savedLibrary(): Promise<{
         info,
         library: {
           sample: false,
+          games: await tx.game.findMany({ select: person }),
+          locations: await tx.location.findMany({ select: person }),
+          players: await tx.player.findMany({
+            where: { npc: false },
+            select: person,
+          }),
           me: me ?? undefined,
           plays: plays.map((p) => ({
             date: p.playedAt,
             minutes: p.minutes ?? 0,
-            game: { id: p.game.id, name: p.game.name },
+            game: { id: p.game.id, name: p.game.name, uuid: p.game.uuid },
             coop: !!p.game.cooperative,
-            location: p.location?.name,
-            players: p.results.map((r) => r.player),
+            place: p.location ?? undefined,
+            teams: p.teams ?? false,
+            players: p.results
+              .filter((r) => !r.npc && !r.player.npc)
+              .map((r) => r.player),
             winners: p.results.filter((r) => r.winner).map((r) => r.player),
           })),
         },

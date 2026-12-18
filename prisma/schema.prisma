@@ -12,9 +12,17 @@ enum Theme {
 }
 
 model Settings {
-  id        Int      @id @default(1)
-  theme     Theme    @default(dark)
-  updatedAt DateTime @default(now()) @updatedAt
+  id           Int      @id @default(1)
+  theme        Theme    @default(dark)
+  collapsed    Boolean  @default(false)
+  dateFormat   String   @default("DD/MM/YYYY")
+  clock        String   @default("24h")
+  weekStart    String   @default("Monday")
+  timeZone     String   @default("Europe/Rome")
+  currency     String   @default("EUR")
+  numberFormat String   @default("1.234,56")
+  savedFilters Json     @default("[]")
+  updatedAt    DateTime @default(now()) @updatedAt
 }
 
 // Singleton metadata. A revision of zero means no backup has been imported.

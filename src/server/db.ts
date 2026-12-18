@@ -1,3 +1,4 @@
+import { preferencesSchema } from "@/domain/workspace";
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 const state = globalThis as typeof globalThis & { bgDb?: PrismaClient };
@@ -15,8 +16,9 @@ export function database() {
   }));
 }
 export async function settings() {
-  return database().settings.findUniqueOrThrow({
+  const prefs = await database().settings.findUniqueOrThrow({
     where: { id: 1 },
-    select: { theme: true },
+    omit: { id: true, updatedAt: true },
   });
+  return preferencesSchema.parse(prefs);
 }
