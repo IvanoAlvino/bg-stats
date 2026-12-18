@@ -711,7 +711,7 @@ aside button.profile {
 
 /* Play details pop-up over the page. */
 dialog.play-popup {
-  width: min(880px, calc(100vw - 32px));
+  width: min(1540px, calc(100vw - 32px));
   max-height: calc(100vh - 48px);
   padding: 0;
   border: 0;
