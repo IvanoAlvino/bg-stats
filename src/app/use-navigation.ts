@@ -6,18 +6,67 @@ import type { Play, Player } from "@/domain/preview";
 import type { LibraryTab } from "@/domain/explorer";
 import { emptyFilters, type Dimension, type Filters } from "@/domain/workspace";
 
-type Page =
-  | "Reports"
-  | "Goals"
-  | "Activity"
-  | "Discover"
-  | "Analytics"
-  | "Collection"
-  | "Dashboard"
+export type Page =
+  | "Home"
+  | "Plays"
   | "Games"
   | "Players"
-  | "Locations"
-  | "Plays";
+  | "Insights"
+  | "Goals"
+  | "Discover"
+  | "Reports";
+// One list of tabs for each page. Pages without an entry have no tabs.
+export const sections: Partial<Record<Page, readonly string[]>> = {
+  Plays: ["History", "Calendar", "Sessions", "Locations"],
+  Games: [
+    "Library",
+    "Utilization",
+    "Copies & costs",
+    "Acquisitions",
+    "BGG matches",
+  ],
+  Players: ["Directory", "Rankings", "Groups"],
+  Insights: [
+    "Win rates",
+    "Head-to-head",
+    "Scores & records",
+    "Co-op",
+    "Conditions",
+  ],
+  Goals: ["Challenges", "Achievements", "Streaks"],
+  Discover: ["Play", "Buy", "Designers"],
+};
+export const profileSections: Record<Dimension, readonly string[]> = {
+  games: ["Overview", "Players", "Plays", "Scores", "Expansions", "Copies"],
+  players: ["Overview", "Games", "Opponents", "Plays"],
+  locations: ["Overview", "Plays"],
+};
+// List settings that differ between tabs. Switching a tab resets them, so a
+// sort or layout from one list never leaks into another.
+export function enter(page: Page, section?: string): Partial<View> {
+  const first = section ?? sections[page]?.[0] ?? "Overview";
+  const list =
+    page === "Games" && first === "Library"
+      ? { mode: "Grid", sort: "Title" }
+      : page === "Plays" && first === "History"
+        ? { mode: "Table", sort: "Newest" }
+        : { mode: "Table", sort: "Most plays" };
+  return {
+    ...list,
+    section: first,
+    status: "Active",
+    query: "",
+    index: 0,
+    drill: undefined,
+    sessionPlay: undefined,
+    picked: undefined,
+    collectionSort: undefined,
+    copyGroup: undefined,
+    moneyGroup: undefined,
+    acquisitionPeriod: undefined,
+    titleList: undefined,
+  };
+}
 export type Target =
   | { kind: Dimension; item: Player; copy?: string }
   | { kind: "play"; play: Play };
@@ -63,6 +112,8 @@ export type View = {
   overall?: boolean;
   ratingPlayer?: number;
   trendPlayer?: number;
+  transpose?: boolean;
+  limit?: number;
   expandedCopy?: string;
   columns: string[];
   status: string;
@@ -77,7 +128,7 @@ export type View = {
   index: number;
 };
 const start = (sample: boolean): View => ({
-  page: "Dashboard",
+  page: "Home",
   filters: emptyFilters(sample ? "2025" : "All time"),
   tab: "All",
   mode: "Grid",
@@ -133,37 +184,30 @@ export function useNavigation(sample: boolean) {
     tab: LibraryTab = "All",
     drill?: Drill,
     filters = view.filters,
-    analysis?: Pick<
-      View,
-      "analysisGame" | "focusPlayer" | "sessionPlay" | "goalId"
-    >,
+    analysis?: Partial<View>,
   ) {
+    const section =
+      analysis?.section ??
+      (target
+        ? target.kind === "games" && target.copy
+          ? "Copies"
+          : "Overview"
+        : analysis?.sessionPlay
+          ? "Sessions"
+          : analysis?.focusPlayer !== undefined
+            ? "Head-to-head"
+            : undefined);
     const next: View = {
       ...start(sample),
+      ...enter(page, section),
       ...analysis,
+      ...(section ? { section } : {}),
       page,
       target,
-      section:
-        page === "Goals"
-          ? "Challenges"
-          : page === "Activity"
-            ? analysis?.sessionPlay
-              ? "Sessions"
-              : "Calendar"
-            : page === "Discover"
-              ? "Play"
-              : analysis?.focusPlayer !== undefined
-                ? "Head-to-head"
-                : target?.kind === "games" && target.copy
-                  ? "Copies"
-                  : "Overview",
       expandedCopy: target?.kind === "games" ? target.copy : undefined,
       tab,
       drill,
       filters: drill?.filters ?? filters,
-      mode: page === "Games" ? "Grid" : "Table",
-      sort:
-        page === "Plays" ? "Newest" : page === "Games" ? "Title" : "Most plays",
     };
 
     current.current = ++sequence.current;
@@ -182,7 +226,9 @@ export function useNavigation(sample: boolean) {
   function update(patch: Partial<View>) {
     setView((v) => ({ ...v, index: 0, ...patch }));
   }
-  function open(target: Target, filters?: Filters) {
+  // Entity pages belong to the list they come from, so the sidebar keeps
+  // showing where the user is.
+  function open(target: Target, filters?: Filters, section?: string) {
     navigate(
       target.kind === "play"
         ? "Plays"
@@ -190,11 +236,12 @@ export function useNavigation(sample: boolean) {
           ? "Games"
           : target.kind === "players"
             ? "Players"
-            : "Locations",
+            : "Plays",
       target,
       "All",
       undefined,
       filters,
+      section ? { section } : undefined,
     );
   }
   function inspect(title: string, rows: Play[], filters: Filters) {

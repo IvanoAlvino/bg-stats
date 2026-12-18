@@ -15,6 +15,28 @@ Personal dashboard for exploring a BG Stats Android JSON export. Built with Next
 
 The server stores normalized game, copy, player, location, play, expansion, result and score sheet records, plus selected metadata and the latest summary. This includes private notes and purchase details when present. There is no stored copy of the source file.
 
+## Find your way
+
+The sidebar has seven main pages. Each page has tabs below its title.
+
+| Page         | Tabs                                                                | Use it to                                               |
+| ------------ | ------------------------------------------------------------------- | ------------------------------------------------------- |
+| **Home**     | —                                                                   | See your customizable dashboard.                        |
+| **Plays**    | History · Calendar · Sessions · Locations                           | Find plays by list, by date, by game night or by place. |
+| **Games**    | Library · Utilization · Copies & costs · Acquisitions · BGG matches | Browse the collection and see how much you use it.      |
+| **Players**  | Directory · Rankings · Groups                                       | Find people, ratings and regular groups.                |
+| **Insights** | Win rates · Head-to-head · Scores & records · Co-op · Conditions    | Compare results across players and games.               |
+| **Goals**    | Challenges · Achievements · Streaks                                 | Follow your targets.                                    |
+| **Discover** | Play · Buy · Designers                                              | Choose what to play or buy.                             |
+
+**Reports** and **Settings** are at the bottom of the sidebar.
+
+Common questions:
+
+- **Win rate of every player for one game:** open the game, then the **Players** tab. Or use the game's column in **Insights › Win rates**.
+- **Win rate of one player for every game:** open the player, then the **Games** tab. Or use the player's row in **Insights › Win rates**.
+- **One player against another:** open the player, then **Opponents**. Select an opponent to open **Insights › Head-to-head**.
+
 ## Customize the dashboard
 
 - Choose **Edit dashboard**. Create a named layout or duplicate an existing one. Add widgets from the library, use a widget’s settings to rename it or pin filters, and hide or remove widgets you no longer want. **Save layout** commits the draft. Cancel discards it. Reset restores the default widgets in the selected draft.
@@ -25,23 +47,24 @@ The server stores normalized game, copy, player, location, play, expansion, resu
 - Playtime and mean duration include only positive recorded minutes. Personal figures use the identified profile from the export. New games use the first recorded personal play across the entire backup. Win rate uses resolved individual competitive appearances, counts a shared win once and excludes solo, team, cooperative, NPC and ambiguous outcomes. See the [analytics rules](docs/ANALYTICS.md).
 - Layouts, the selected dashboard and the comparison choice persist on your server. Sample data uses a separate workspace. Browser-only previews keep changes in the tab until the preview closes. If another tab saves first, reload before editing again.
 
-## Analytics
+## Insights
 
-Open **Analytics** or choose **Game analytics** on a game page. Your existing library works after redeploying. No new environment settings or backup upload are required.
+Open **Insights**. Your existing library works after redeploying. No new environment settings or backup upload are required.
 
-- **Overview** separates individual and team results. Adjusted wins show how much win credit a player earned above or below an equal share. Choose a count or exclusion reason to inspect those plays.
-- **Rankings** replays eligible plays of the selected game through the end date, including earlier history and opponents outside other filters. Five rated appearances qualify by default. Change the minimum in this view to adjust which players are provisional. Choose a player for rating history or **Show rating changes** inside a play. Overall ratings use a separate experimental model across games.
+- **Win rates** shows a matrix of players and games. Each cell shows the win rate and wins / appearances for individual competitive plays. Pale cells have fewer than 3 appearances. Select a cell to see its plays. Select a name to open the player's **Games** tab or the game's **Players** tab. Use **Games as rows** to turn the matrix. Team results and exclusion reasons are below the matrix. Adjusted wins show how much win credit a player earned above or below an equal share.
+- **Players › Rankings** replays eligible plays of the selected game through the end date, including earlier history and opponents outside other filters. Five rated appearances qualify by default. Change the minimum in this view to adjust which players are provisional. Choose the game with the **Game** selector. Choose a player for rating history or **Show rating changes** inside a play. Overall ratings use a separate experimental model across games.
 - **Head-to-head** compares finishing places in ranked meetings on opposing sides. The matrix shows the ten most active participants plus the selected pair. Use either selector for other players. Open the meetings to check the results.
 - **Scores & records** separates scoring formats within one primary game. Select a format and player to see distributions, a score timeline, category averages, winning margins and records. Saved category rows load on demand for the game. Browser-only previews calculate them locally.
 - **Co-op** counts missions once and breaks down success by game, party, board and roles. An unknown outcome interrupts a streak. All-false winner flags alone leave the outcome unknown.
-- **Trends** compares results by player count, starting position, seat, role, board, expansions, experience or month. The [calculation rules](docs/ANALYTICS.md) explain sample sizes and eligibility.
+- Views that need one game (**Scores & records**, **Players › Rankings**) have a **Game** selector. It starts with the game of the global filter when that filter has exactly one game. Otherwise it starts with the most played game. The same score view is in the game page's **Scores** tab.
+- **Conditions** compares results by player count, starting position, seat, role, board, expansions, experience or month. The [calculation rules](docs/ANALYTICS.md) explain sample sizes and eligibility.
 
-## Collection Insights
+## Collection usage
 
-Choose **Collection** or follow **Collection Insights** from the dashboard utilization widget to carry its filters into the collection. The existing backup works as soon as the stack is rebuilt.
+Open **Games** and choose **Utilization**, **Copies & costs** or **Acquisitions**. **Utilization in Games** on the dashboard utilization widget carries its filters into the page. The existing backup works as soon as the stack is rebuilt.
 
-- **Overview** starts with currently owned copies. Switch to previously owned copies or both groups. A title can be both a base game and an expansion. Multiple editions count once toward utilization. A play using an expansion gives both titles a use.
-- **Titles** compares play activity within your filters with lifetime usage. **Never played** means there is no recorded use in the active history. **Inactive** includes previously played titles with a gap of at least 365 days by default. Change the number of days in that view.
+- **Utilization** starts with currently owned copies. Switch to previously owned copies or both groups. A title can be both a base game and an expansion. Multiple editions count once toward utilization. A play using an expansion gives both titles a use.
+- Select a group in **Utilization** to see its titles. The list compares play activity within your filters with lifetime usage. **Never played** means there is no recorded use in the active history. **Inactive** includes previously played titles with a gap of at least 365 days by default. Change the number of days in that view.
 - **Highly rated, underplayed** starts with the top quarter of positive game ratings in the selected inventory, including ties. Adjust the maximum lifetime uses from its default of five. This avoids assuming a particular rating scale.
 - **Copies & costs** shows spending and price coverage by edition. Filter by currency, missing information or linked plays. Monetary sorts group by currency. Select a copy to see its edition details or its linked play count to see the supporting plays. Cost per play uses every linked play. Hourly cost uses only positive recorded durations. Both use full history, even when viewing a short period.
 - **Acquisitions** groups recorded acquisition dates by year or month within the selected period. Select a period to inspect those copies. Copies without dates stay outside the timeline. This chart cannot establish historical ownership.
@@ -53,18 +76,18 @@ Choose **Collection** or follow **Collection Insights** from the dashboard utili
 - **Include expansions** checks for an owned base game previously played with the expansion. If there is no recorded pairing, also select **Include unknown details** and check compatibility yourself.
 - **Pick at random** gives every match an equal chance in **Uniform** mode. **Weighted** favors higher scoring suggestions and reduces the chance of a match with missing details.
 - **Buy** suggests unowned games already present in the backup. Narrow it to the wishlist or look for shared designers with favorites. Games with the same BGG ID as an owned game are excluded. **Designers** groups credited titles and opens filtered Play or Buy suggestions.
-- **BoardGameGeek → Edit match** corrects a public game ID, unlinks a game or restores the imported ID. Corrections stay on the server and follow the source game UUID across replacements. Sample data and browser-only previews use imported details only.
+- **Edit match** in the **BoardGameGeek** panel on a game's **Overview** tab, or in **Games › BGG matches** for all titles, corrects a public game ID, unlinks a game or restores the imported ID. Corrections stay on the server and follow the source game UUID across replacements. Sample data and browser-only previews use imported details only.
 
 Live BGG access is disabled. Discover works offline with your imported library. Community ratings, complexity, artwork and rankings require [separate verification](docs/BGG_INTEGRATION.md).
 
-## Activity
+## Plays, groups and streaks
 
-- **Calendar** opens on your latest matching play. Choose Week, Month or Year, or select Lifetime to see every active year across all periods. Other filters still apply. The heatmap shows plays, distinct games or recorded minutes. Choose an active date or a lifetime month to see the plays behind it.
-- **Sessions** suggests game nights, including those that cross midnight. It groups consecutive plays at a known common location with a shared identified player and at most 90 minutes between plays. Search and filters select whole sessions. **View session** in play details opens the corresponding game night.
+- **Plays › Calendar** opens on your latest matching play. Choose Week, Month or Year, or select Lifetime to see every active year across all periods. Other filters still apply. The heatmap shows plays, distinct games or recorded minutes. Choose an active date or a lifetime month to see the plays behind it.
+- **Plays › Sessions** suggests game nights, including those that cross midnight. It groups consecutive plays at a known common location with a shared identified player and at most 90 minutes between plays. Search and filters select whole sessions. **View session** in play details opens the corresponding game night.
 - **Split here**, **Join previous** and **Exclude** correct a suggestion. Excluding a play affects only sessions. Use **Reset correction** to return to automatic grouping. Server corrections follow the source play IDs across replacements. **Corrections needing review** lists inactive corrections when a play disappears or a joined pair stops being consecutive. Sample and browser-only changes are temporary.
-- **Groups** shows exact lineups, attendance, individual results, cooperative outcomes and monthly trends. To follow a regular group with guests, select the core players in Filters and check **Include other players**. This switches player matching to All.
-- **Streaks** shows current and longest runs of active days, weeks, months and personal wins. Select a count for the supporting plays. The weekday and month charts summarize the filtered history.
-- **Memories** shows earlier plays and first recorded game anniversaries for the same month and day across years. Use the date picker to look back on a birthday or game night. The non-date filters still apply.
+- **Players › Groups** shows exact lineups, attendance, individual results, cooperative outcomes and monthly trends. To follow a regular group with guests, select the core players in Filters and check **Include other players**. This switches player matching to All.
+- **Goals › Streaks** shows current and longest runs of active days, weeks, months and personal wins. Select a count for the supporting plays. The weekday and month charts summarize the filtered history.
+- **On this day**, below the calendar, shows earlier plays and first recorded game anniversaries for the same month and day across years. Use the date picker to look back on a birthday or game night. The non-date filters still apply.
 
 See the [activity rules](docs/ANALYTICS.md#activity) for how missing times, daylight saving and uncertain outcomes are handled.
 
@@ -113,10 +136,10 @@ Visual layouts shorten long labels. Each yearbook appendix section shows up to 1
 2. In **Stacks → Add stack → Repository**, use stack name `bg-stats`, repository `https://github.com/IvanoAlvino/bg-stats`, reference `refs/heads/main` and compose path `docker-compose.yml`. Configure Git credentials in Portainer if private.
 3. Set the database password and optionally change the port. No server IP or hostname is required.
 
-| Variable | Value |
-| --- | --- |
+| Variable            | Value                                                                                     |
+| ------------------- | ----------------------------------------------------------------------------------------- |
 | `POSTGRES_PASSWORD` | Required. Generate a unique long random password and keep it stable across redeployments. |
-| `APP_PORT` | Optional. Defaults to `3000`. |
+| `APP_PORT`          | Optional. Defaults to `3000`.                                                             |
 
 4. Deploy. Portainer needs local Compose build support. The Docker host must reach Docker Hub, the npm registry and `binaries.prisma.sh` during the build. No custom registry or CI pipeline is needed.
 5. Check both containers are healthy. Open `http://<server-lan-ip>:<port>`, switch the theme and refresh. For a redeploy, confirm the build log shows the new Git revision was rebuilt and the theme was retained.

@@ -1,33 +1,89 @@
 import dynamic from "next/dynamic";
-import { useExplorer, Switch } from "../explorer/shared";
+import type { ReactNode } from "react";
+import { useExplorer } from "../explorer/shared";
 import {
-  appearances,
   chronological,
   contest,
   groupBy,
+  individual,
   summary,
+  tally,
+  winRates,
+  appearances,
   type Appearance,
   type Contest,
+  type Tally,
 } from "@/domain/contests";
-import type { Play } from "@/domain/preview";
+import type { Game, Play, Player } from "@/domain/preview";
+import { keyFor } from "@/domain/workspace";
+import { EmptyState, StatRow } from "../ui";
 import { Evidence, Exclusions, Meter, Table, useFormat } from "./shared";
 import { Rivalries, Missions } from "./comparisons";
 import Scores from "./scores";
-import "./style.css";
 
 const Rankings = dynamic(() => import("./rankings"), {
   loading: () => <article role="status">Calculating ratings…</article>,
 });
-const sections = [
-  "Overview",
-  "Rankings",
-  "Head-to-head",
-  "Scores & records",
-  "Co-op",
-  "Trends",
-];
 
-function Results({
+// One rule for every view that needs a single game: an explicit choice wins,
+// then a global filter with exactly one game, then the most played game.
+export function useGame(choices: Play[]) {
+  const { view, update, library, plays } = useExplorer();
+  const games = [...groupBy(choices, (p) => p.game.id).values()]
+    .sort((a, b) => b.length - a.length)
+    .map((g) => g[0].game);
+  const pinned =
+    view.filters.games.length === 1
+      ? games.find((g) => keyFor(g) === view.filters.games[0])
+      : undefined;
+  const matching = new Set(plays.map((p) => p.game.id));
+  const fallback = pinned ?? games.find((g) => matching.has(g.id)) ?? games[0];
+  const gameId = view.analysisGame ?? fallback?.id;
+  const picker = (
+    <label className="field-inline">
+      Game
+      <select
+        aria-label="Game"
+        value={gameId ?? ""}
+        onChange={(e) =>
+          update({
+            analysisGame: Number(e.target.value),
+            scoreGroup: undefined,
+            ratingPlayer: undefined,
+          })
+        }
+      >
+        {games.map((g) => (
+          <option key={g.id} value={g.id}>
+            {g.name}
+          </option>
+        ))}
+        {gameId !== undefined && !games.some((g) => g.id === gameId) && (
+          <option value={gameId}>
+            {library.games?.find((g) => g.id === gameId)?.name ??
+              "Outside filters"}
+          </option>
+        )}
+      </select>
+    </label>
+  );
+  return { gameId, picker };
+}
+
+export function RankingsPage() {
+  const { all, bounds, view } = useExplorer();
+  const { gameId, picker } = useGame(
+    all.filter((p) => !p.ignored && (!bounds.end || p.date <= bounds.end)),
+  );
+  return (
+    <div className="detail-stack analytics">
+      {!view.overall && <div className="a-controls">{picker}</div>}
+      <Rankings gameId={gameId} />
+    </div>
+  );
+}
+
+export function Results({
   rows,
   teams,
   contests,
@@ -105,45 +161,253 @@ function Results({
   );
 }
 
-function Overview({ contests }: { contests: Contest[] }) {
+function Cell({ t, label }: { t?: Tally; label: string }) {
+  const { inspect, view } = useExplorer(),
+    { num } = useFormat();
+  // Whole percentages: the matrix is for comparison at a glance.
+  const percent = (n?: number) =>
+    n === undefined ? "—" : num(Math.round(n * 100)) + "%";
+  if (!t) return <td>—</td>;
+  return (
+    <td>
+      <button
+        className={t.resolved < 3 ? "thin" : ""}
+        style={{
+          background:
+            "color-mix(in srgb, var(--accent) " +
+            (6 + (t.rate ?? 0) * 40) +
+            "%, var(--surface))",
+        }}
+        aria-label={
+          label +
+          ": " +
+          percent(t.rate) +
+          ", " +
+          t.wins +
+          " wins in " +
+          t.resolved +
+          " appearances"
+        }
+        title={t.resolved < 3 ? "Fewer than 3 resolved appearances" : undefined}
+        onClick={() => inspect(label, t.plays, view.filters)}
+      >
+        <b>{percent(t.rate)}</b>
+        <small>
+          {t.wins}/{t.resolved}
+        </small>
+      </button>
+    </td>
+  );
+}
+
+// Players × games. The same numbers appear on the game page (Players tab) and
+// on the player page (Games tab); the headers link to those pages.
+function WinRates({ contests }: { contests: Contest[] }) {
+  const { view, update, open, library } = useExplorer();
+  const rows = individual(contests);
   const resolved = contests.filter((c) => c.sides.length);
-  const ranked = resolved.filter((c) => !c.reason);
-  const rows = appearances(resolved);
-  const unresolved = contests.filter((c) => !c.sides.length).map((c) => c.play);
   const excluded = groupBy(
     contests.filter((c) => !c.sides.length),
     (c) => c.reason!,
   );
-  const cards: [string, Play[], string][] = [
-    ["Active plays", contests.map((c) => c.play), "In this selection"],
-    [
-      "Resolved contests",
-      resolved.map((c) => c.play),
-      resolved.filter((c) => c.play.teams).length + " with teams",
-    ],
-    ["Ranked outcomes", ranked.map((c) => c.play), "Eligible for comparisons"],
-    [
-      "Shared wins",
-      resolved
-        .filter((c) => c.sides.filter((s) => s.won).length > 1)
-        .map((c) => c.play),
-      "Contests with a tie for first",
-    ],
-  ];
+  const people = [...groupBy(rows, (r) => r.member.player.id).values()]
+    .sort(
+      (a, b) =>
+        Number(b[0].member.player.id === library.me?.id) -
+          Number(a[0].member.player.id === library.me?.id) ||
+        b.length - a.length,
+    )
+    .map((g) => g[0].member.player);
+  const titles = [...groupBy(rows, (r) => r.play.game.id).values()]
+    .sort(
+      (a, b) =>
+        new Set(b.map((r) => r.play)).size - new Set(a.map((r) => r.play)).size,
+    )
+    .map((g) => g[0].play.game);
+  const limit = view.limit ?? 12;
+  const flip = !!view.transpose;
+  const cut = <T,>(list: T[]) => (limit ? list.slice(0, limit) : list);
+  const rowItems: (Player | Game)[] = cut(flip ? titles : people);
+  const colItems: (Player | Game)[] = cut(flip ? people : titles);
+  const byPlayer = (r: Appearance) => r.member.player.id;
+  const byGame = (r: Appearance) => r.play.game.id;
+  const table = winRates(
+    rows,
+    flip ? byGame : byPlayer,
+    flip ? byPlayer : byGame,
+  );
+  const columnTotals = winRates(rows, flip ? byPlayer : byGame);
+  const header = (item: Player | Game, asRow: boolean) => {
+    const game = flip === asRow;
+    return (
+      <button
+        className="link"
+        title={
+          game ? "Open the game’s Players tab" : "Open the player’s Games tab"
+        }
+        onClick={() =>
+          open(
+            { kind: game ? "games" : "players", item },
+            undefined,
+            game ? "Players" : "Games",
+          )
+        }
+      >
+        {item.name}
+        {!game && library.me?.id === item.id ? " · You" : ""}
+      </button>
+    );
+  };
+  const name = (r: Player | Game, c: Player | Game) =>
+    flip ? c.name + " · " + r.name : r.name + " · " + c.name;
   return (
     <>
-      <div className="a-cards">
-        {cards.map(([label, plays, note]) => (
-          <article key={label}>
-            <small>{label}</small>
-            <b>
-              <Evidence title={label} rows={plays} />
-            </b>
-            <small>{note}</small>
-          </article>
-        ))}
-      </div>
-      {unresolved.length > 0 && (
+      <StatRow
+        stats={[
+          {
+            label: "Active plays",
+            value: (
+              <Evidence
+                title="Active plays"
+                rows={contests.map((c) => c.play)}
+              />
+            ),
+            note: "In this selection",
+          },
+          {
+            label: "Resolved contests",
+            value: (
+              <Evidence
+                title="Resolved contests"
+                rows={resolved.map((c) => c.play)}
+              />
+            ),
+            note: resolved.filter((c) => c.play.teams).length + " with teams",
+          },
+          {
+            label: "Ranked outcomes",
+            value: (
+              <Evidence
+                title="Ranked outcomes"
+                rows={resolved.filter((c) => !c.reason).map((c) => c.play)}
+              />
+            ),
+            note: "Used by Head-to-head",
+          },
+          {
+            label: "Shared wins",
+            value: (
+              <Evidence
+                title="Shared wins"
+                rows={resolved
+                  .filter((c) => c.sides.filter((s) => s.won).length > 1)
+                  .map((c) => c.play)}
+              />
+            ),
+            note: "Contests with a tie for first",
+          },
+        ]}
+      />
+      <article>
+        <h2>Win rates by player and game</h2>
+        <p>
+          Individual competitive appearances. A shared win counts as a win.
+          Team, co-op, solo and unclear results are not included. Pale cells
+          have fewer than 3 appearances. Select a cell to see its plays, or a
+          name to open its page.
+        </p>
+        <div className="matrix-toolbar">
+          <div className="tabs" role="group" aria-label="Rows">
+            {["Players as rows", "Games as rows"].map((label, i) => (
+              <button
+                key={label}
+                aria-pressed={flip === !!i}
+                onClick={() => update({ transpose: !!i })}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <label className="field-inline">
+            Show
+            <select
+              aria-label="Show rows and columns"
+              value={limit}
+              onChange={(e) => update({ limit: Number(e.target.value) })}
+            >
+              <option value={12}>Top 12</option>
+              <option value={24}>Top 24</option>
+              <option value={0}>All</option>
+            </select>
+          </label>
+          <small>
+            {people.length} players · {titles.length} games
+          </small>
+        </div>
+        {rowItems.length ? (
+          <div
+            role="region"
+            aria-label="Win-rate matrix"
+            tabIndex={0}
+            className="table-box win-matrix"
+          >
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">{flip ? "Game" : "Player"}</th>
+                  <th scope="col" className="total">
+                    {flip ? "All players" : "All games"}
+                  </th>
+                  {colItems.map((c) => (
+                    <th key={c.id} scope="col">
+                      {header(c, false)}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {rowItems.map((r) => {
+                  const line = table.get(r.id);
+                  return (
+                    <tr key={r.id}>
+                      <th scope="row">{header(r, true)}</th>
+                      <Cell
+                        t={line?.total}
+                        label={
+                          r.name + (flip ? " · All players" : " · All games")
+                        }
+                      />
+                      {colItems.map((c) => (
+                        <Cell
+                          key={c.id}
+                          t={line?.cells.get(c.id)}
+                          label={name(r, c)}
+                        />
+                      ))}
+                    </tr>
+                  );
+                })}
+                <tr className="total-row">
+                  <th scope="row">{flip ? "All games" : "All players"}</th>
+                  <Cell t={tally(rows)} label="All appearances" />
+                  {colItems.map((c) => (
+                    <Cell
+                      key={c.id}
+                      t={columnTotals.get(c.id)?.total}
+                      label={
+                        c.name + (flip ? " · All games" : " · All players")
+                      }
+                    />
+                  ))}
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p>No individual competitive results in this selection.</p>
+        )}
+      </article>
+      {excluded.size > 0 && (
         <article>
           <h2>Outside competitive results</h2>
           <Exclusions
@@ -157,12 +421,7 @@ function Overview({ contests }: { contests: Contest[] }) {
       )}
       <Results
         contests={contests}
-        rows={rows.filter((r) => !r.play.teams)}
-        teams={false}
-      />
-      <Results
-        contests={contests}
-        rows={rows.filter((r) => r.play.teams)}
+        rows={appearances(resolved).filter((r) => r.play.teams)}
         teams
       />
       {resolved.some((c) => c.reason) && (
@@ -179,7 +438,7 @@ function Overview({ contests }: { contests: Contest[] }) {
   );
 }
 
-function Trends({
+function Conditions({
   contests,
   history,
 }: {
@@ -307,81 +566,35 @@ function Trends({
   );
 }
 
-export default function Analytics() {
-  const { view, update, plays, all, prefs, library, bounds } = useExplorer();
+export default function Insights() {
+  const { view, plays, prefs, all } = useExplorer();
   const { section } = view;
-  const choices =
-    section === "Rankings"
-      ? all.filter((p) => !p.ignored && (!bounds.end || p.date <= bounds.end))
-      : plays;
-  const games = [...groupBy(choices, (p) => p.game.id).values()]
-    .sort((a, b) => b.length - a.length)
-    .map((g) => g[0].game);
-  const single = section === "Scores & records" || section === "Rankings";
-  const matchingIds = new Set(plays.map((p) => p.game.id));
-  const preferred = games.find((g) => matchingIds.has(g.id)) ?? games[0];
-  const gameId = view.analysisGame ?? (single ? preferred?.id : undefined);
+  const single = section === "Scores & records";
+  const { gameId, picker } = useGame(plays);
   const scope = chronological(
-    plays.filter((p) => gameId === undefined || gameId === p.game.id),
+    plays.filter((p) => !single || p.game.id === gameId),
     prefs.timeZone,
   ).map((r) => r.play);
   const contests = scope.map(contest);
-  const overall = section === "Rankings" && view.overall;
+  let body: ReactNode;
+  if (!scope.length)
+    body = (
+      <EmptyState title="No matching plays">
+        Change the game, the period or the filters.
+      </EmptyState>
+    );
+  else if (section === "Head-to-head") body = <Rivalries contests={contests} />;
+  else if (section === "Co-op")
+    body = <Missions plays={scope.filter((p) => p.coop)} />;
+  else if (section === "Scores & records")
+    body = <Scores key={gameId} plays={scope} />;
+  else if (section === "Conditions")
+    body = <Conditions contests={contests} history={all} />;
+  else body = <WinRates contests={contests} />;
   return (
     <div className="detail-stack analytics">
-      <div className="a-controls">
-        <Switch
-          name="Analysis"
-          selected={section}
-          options={sections}
-          set={(section) => update({ section })}
-        />
-        {!overall && (
-          <select
-            aria-label="Primary game"
-            value={gameId ?? ""}
-            onChange={(e) =>
-              update({
-                analysisGame: e.target.value
-                  ? Number(e.target.value)
-                  : undefined,
-                scoreGroup: undefined,
-                ratingPlayer: undefined,
-              })
-            }
-          >
-            {!single && <option value="">All primary games</option>}
-            {games.map((g) => (
-              <option key={g.id} value={g.id}>
-                {g.name}
-              </option>
-            ))}
-            {gameId !== undefined && !games.some((g) => g.id === gameId) && (
-              <option value={gameId}>
-                {library.games?.find((g) => g.id === gameId)?.name ??
-                  "Outside filters"}
-              </option>
-            )}
-          </select>
-        )}
-      </div>
-      {section === "Rankings" ? (
-        <Rankings gameId={gameId} />
-      ) : !scope.length ? (
-        <article>
-          No matching plays. Change the game, date range or filters.
-        </article>
-      ) : section === "Overview" ? (
-        <Overview contests={contests} />
-      ) : section === "Head-to-head" ? (
-        <Rivalries contests={contests} />
-      ) : section === "Co-op" ? (
-        <Missions plays={scope.filter((p) => p.coop)} />
-      ) : section === "Scores & records" ? (
-        <Scores key={gameId} plays={scope} />
-      ) : (
-        <Trends contests={contests} history={all} />
-      )}
+      {single && <div className="a-controls">{picker}</div>}
+      {body}
     </div>
   );
 }

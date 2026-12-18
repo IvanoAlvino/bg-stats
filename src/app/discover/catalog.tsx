@@ -82,7 +82,7 @@ export function useCatalog() {
 }
 type Catalog = ReturnType<typeof useCatalog>;
 
-function Match({
+export function Match({
   game,
   record,
   catalog,
