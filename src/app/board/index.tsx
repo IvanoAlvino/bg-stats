@@ -100,7 +100,12 @@ function population(
     currentRange: span(bounds),
     names: periodNames(filters.period, comparison, bounds, prev),
     previous: prev
-      ? { bounds: prev, metrics: measures(previous, library.me, first) }
+      ? {
+          bounds: prev,
+          rows: previous,
+          metrics: measures(previous, library.me, first),
+          series: series(previous, prev),
+        }
       : undefined,
   };
 }
