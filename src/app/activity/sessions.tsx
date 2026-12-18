@@ -4,12 +4,38 @@ import { normalizeSearch, timestamp } from "@/domain/workspace";
 import { duration, Find, useExplorer, usePage } from "../explorer/shared";
 import { Evidence } from "../analytics/shared";
 import { Art } from "../art";
-import { Outcomes } from "./trends";
+import { Trophy } from "lucide-react";
+import { contest, mission } from "@/domain/contests";
+import type { Play } from "@/domain/preview";
+
+// The result of one play in plain words, or nothing when it is unknown.
+function result(play: Play, me?: number) {
+  const name = (p: { id: number; name: string }) =>
+    p.id === me ? "You" : p.name;
+  if (play.coop) {
+    const won = mission(play);
+    return won === true
+      ? "Won together"
+      : won === false
+        ? "Lost together"
+        : undefined;
+  }
+  const c = contest(play);
+  const winners = c.sides.length
+    ? c.sides
+        .filter((s) => s.won)
+        .flatMap((s) => s.members.map((m) => m.player))
+    : play.winners;
+  if (!winners.length) return;
+  const names = winners.map(name).join(", ");
+  if (play.teams) return "Winning team: " + names;
+  return (winners.length > 1 ? "Shared win: " : "Winner: ") + names;
+}
 
 // Sessions are built automatically and only those with 2 or more plays show.
 // Saved corrections from earlier versions are ignored.
 export function Sessions() {
-  const { prefs, view, update, all, plays, open } = useExplorer();
+  const { prefs, view, update, all, plays, open, library } = useExplorer();
   const entries = useMemo(
     () => timeline(all, prefs.timeZone),
     [all, prefs.timeZone],
@@ -87,7 +113,6 @@ export function Sessions() {
               </span>
             </div>
             <p>{s.people.map((p) => p.name).join(", ")}</p>
-            <Outcomes rows={s.plays} />
             {s.rows.map(({ play, id, flags }) => (
               <div className="session-entry" key={id}>
                 <button onClick={() => open({ kind: "play", play })}>
@@ -102,6 +127,12 @@ export function Sessions() {
                     {flags.length > 0 && <small>{flags.join(" · ")}</small>}
                   </span>
                 </button>
+                {result(play, library.me?.id) && (
+                  <span className="session-result">
+                    <Trophy size={14} aria-hidden />
+                    {result(play, library.me?.id)}
+                  </span>
+                )}
               </div>
             ))}
           </article>
