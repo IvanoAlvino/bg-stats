@@ -74,7 +74,7 @@ export function compareOptions(period: string): Compare[] {
   return yearly(period) ? ["Off", "Previous period"] : [...comparisons];
 }
 // "2026-11-01" → "November 2026".
-const monthName = (day: string) =>
+export const monthName = (day: string) =>
   new Date(day.slice(0, 7) + "-15T12:00Z").toLocaleDateString("en-GB", {
     month: "long",
     year: "numeric",
@@ -99,6 +99,30 @@ export function periodNames(
     now: period === "Custom" ? "Selected period" : period,
     then: compareLabel(period, compare),
   };
+}
+// The period as words inside a sentence: "this month", "in 2025",
+// "in the last 30 days", "between 01/03/2025 and 10/03/2025".
+export function periodPhrase(
+  period: string,
+  bounds: { start?: string; end?: string },
+  date: (day: string) => string,
+) {
+  if (period === "All time") return "at least once";
+  if (/^\d{4}$/.test(period)) return "in " + period;
+  if (period === "Previous year" && bounds.start)
+    return "in " + bounds.start.slice(0, 4);
+  if (period === "Previous month" && bounds.start)
+    return "in " + monthName(bounds.start);
+  if (period === "Custom")
+    return bounds.start && bounds.end
+      ? "between " + date(bounds.start) + " and " + date(bounds.end)
+      : bounds.start
+        ? "since " + date(bounds.start)
+        : bounds.end
+          ? "until " + date(bounds.end)
+          : "at least once";
+  if (period.startsWith("Last ")) return "in the " + period.toLowerCase();
+  return period.toLowerCase();
 }
 // Widget kinds that were removed. Saved layouts drop them on load.
 const retired = new Set(["companions"]);
