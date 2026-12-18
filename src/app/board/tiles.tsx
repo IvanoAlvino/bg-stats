@@ -439,7 +439,6 @@ function Collection({ widget: w, population: s, board }: TileProps) {
   return (
     <>
       <h2>{w.title || titles.usage}</h2>
-      <p>Owned now · use within filters</p>
       {owned.length ? (
         <button
           className="usage"
