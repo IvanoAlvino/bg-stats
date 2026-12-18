@@ -29,6 +29,7 @@ const games: Game[] = [
 ].map((name, id) => ({
   name,
   id,
+  rating: id % 6 ? String(6 + (id % 5) * 0.7) : undefined,
   art: id === 8 ? 3 : id % 8,
   base: true,
   highestWins: true,
@@ -37,6 +38,12 @@ const games: Game[] = [
     {
       uuid: "demo-" + id,
       edition: "Standard edition",
+      price: id === 5 ? undefined : id === 8 ? "0" : String(18 + id * 2.5),
+      currency: id % 5 === 3 ? "USD" : "EUR",
+      acquired:
+        id === 9
+          ? undefined
+          : "2023-" + String(1 + (id % 12)).padStart(2, "0") + "-15",
       status:
         id < 14
           ? ["Owned"]
@@ -115,15 +122,29 @@ function sample(): Library {
     name: "River trails",
     expansion: true,
     art: 3,
-    copies: [{ uuid: "demo-24", status: ["Owned"] }],
+    copies: [
+      {
+        uuid: "demo-24",
+        status: ["Owned"],
+        acquired: "2024-01-01",
+        price: "9.99",
+        currency: "EUR",
+      },
+    ],
   };
   games[0].copies!.push({
     uuid: "demo-second",
     edition: "Travel edition",
+    acquired: "2025-05-04",
+    price: "12.50",
+    currency: "EUR",
     status: ["Owned"],
   });
   for (const [i, p] of plays.entries()) {
-    p.copyUuid = p.game.copies?.[0].uuid;
+    p.copyUuid =
+      p.game.copies?.[
+        p.game.id === 0 && p.date >= "2025-05-04" && i % 3 === 0 ? 1 : 0
+      ].uuid;
     if (p.game.id === 0 && i % 2 === 0) p.expansions = [expansion];
     p.results = p.players.map((player, position) => ({
       player,
@@ -162,6 +183,29 @@ function sample(): Library {
         id: 25,
         name: "Forest paths",
         copies: [{ uuid: "demo-25", status: ["Wishlist"] }],
+      },
+      {
+        id: 26,
+        name: "Ember coast",
+        rating: "9",
+        base: true,
+        copies: [
+          {
+            uuid: "demo-26",
+            status: ["Owned"],
+            price: "28",
+            currency: "USD",
+            acquired: "2025-12-26",
+          },
+        ],
+      },
+      {
+        id: 27,
+        name: "Moonlit market",
+        base: true,
+        copies: [
+          { uuid: "demo-27", status: ["Owned"], acquired: "2025-07-14" },
+        ],
       },
     ],
     me: players[0],

@@ -1,0 +1,330 @@
+.collection {
+  --mint: #58cdb2;
+  --blue: #70acff;
+  --gold: #f2b871;
+  font-variant-numeric: tabular-nums;
+}
+.light .collection {
+  --mint: #008674;
+  --blue: #2266bc;
+  --gold: #ab600a;
+}
+.collection-controls,
+.collection-line,
+.collection-action,
+.collection-tags,
+.collection-limit {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.collection-controls,
+.collection-tags,
+.collection-limit {
+  flex-wrap: wrap;
+}
+.collection-controls,
+.collection-line {
+  justify-content: space-between;
+}
+.collection-controls h2 {
+  margin-bottom: 0;
+}
+.collection > small {
+  margin-top: -4px;
+}
+.collection-cards,
+.collection-grid,
+.collection-usage {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.collection-cards {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.collection-cards button {
+  padding: 18px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  text-align: left;
+  justify-content: start;
+  gap: 13px;
+  --tint: var(--accent);
+}
+.collection-cards button:nth-child(2) {
+  --tint: var(--mint);
+}
+.collection-cards button:nth-child(3) {
+  --tint: var(--blue);
+}
+.collection-cards button:nth-child(4) {
+  --tint: var(--gold);
+}
+.collection-cards button > span {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--tint) 14%, transparent);
+  color: var(--tint);
+}
+.collection-cards button > svg {
+  margin-left: auto;
+  align-self: start;
+  color: var(--muted);
+  flex: none;
+}
+.collection-cards strong {
+  font-size: 26px;
+  font-weight: 650;
+}
+.collection-cards button:hover {
+  border-color: var(--tint);
+}
+.collection-grid article {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+.collection article p {
+  margin: 0 0 12px;
+  color: var(--muted);
+}
+.collection-usage {
+  grid-template-columns: minmax(108px, 34%) minmax(0, 1fr);
+  align-items: center;
+  gap: 24px;
+  flex: 1;
+  margin: 8px 0 15px;
+}
+.collection-ring {
+  border-radius: 50%;
+  aspect-ratio: 1;
+  max-width: 154px;
+  width: 100%;
+  padding: 10%;
+  justify-self: center;
+}
+.collection-ring span {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  display: grid;
+  align-content: center;
+  background: var(--surface);
+}
+.collection-ring b {
+  font-size: clamp(17px, 1.52vw, 23px);
+}
+.collection-line {
+  width: 100%;
+  border-bottom: 1px solid var(--border);
+  padding: 11px 0;
+  text-align: left;
+  font-size: 13px;
+}
+.collection-line:last-child {
+  border-bottom: 0;
+}
+.collection-line b,
+.collection-line strong {
+  font-weight: 600;
+}
+.collection-line strong {
+  font-size: 18px;
+  text-align: right;
+}
+.collection-action {
+  font-size: 13px;
+  gap: 6px;
+  color: var(--accent);
+  justify-content: flex-start;
+  border-top: 1px solid var(--border);
+  padding-top: 14px;
+  margin-top: auto;
+  text-align: left;
+}
+.collection-action:hover {
+  text-decoration: underline;
+}
+.collection article > .collection-action {
+  margin: 0 0 10px;
+  padding: 0;
+  border: 0;
+}
+.collection-tags {
+  gap: 7px;
+  margin: 6px 0 16px;
+}
+.collection-tags > * {
+  padding: 5px 9px;
+  border-radius: 7px;
+  font-size: 12px;
+  background: var(--hover);
+}
+.collection-tags button:hover {
+  background: var(--active);
+}
+.collection-bar {
+  display: grid;
+  grid-template-columns: minmax(90px, 31%) minmax(0, 1fr) 32px;
+  width: 100%;
+  font-size: 13px;
+  text-align: left;
+  align-items: center;
+  margin: 10px 0;
+  padding: 6px 0;
+}
+.collection-bar b {
+  text-align: right;
+  font-weight: 600;
+}
+.collection-track {
+  display: block;
+  width: 100%;
+  height: 8px;
+  border-radius: 8px;
+  background: var(--border);
+}
+.collection-track i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  border-radius: inherit;
+}
+.collection-bar:nth-of-type(2) i {
+  background: var(--blue);
+}
+.collection-bar:nth-of-type(3) i {
+  background: var(--mint);
+}
+.collection-bar:nth-of-type(4) i {
+  background: var(--gold);
+}
+.collection-volume {
+  display: flex;
+  gap: 18px;
+  width: 100%;
+  min-width: 145px;
+}
+.collection-volume .collection-track i {
+  background: var(--mint);
+}
+.collection-title {
+  justify-content: flex-start;
+  text-align: left;
+  gap: 10px;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.collection-title .art {
+  width: 36px;
+  height: 36px;
+}
+.collection-title b {
+  margin-left: auto;
+  color: var(--gold);
+}
+.collection-limit {
+  gap: 7px;
+  font-size: 13px;
+  margin: 0 0 15px;
+}
+.collection-limit input {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px;
+  width: 84px;
+}
+.collection .table-box td {
+  overflow-wrap: normal;
+  white-space: nowrap;
+}
+.collection .table-box th:first-child {
+  min-width: 176px;
+}
+.collection .table-box th {
+  vertical-align: middle;
+}
+.collection .table-box .collection-title {
+  min-width: 170px;
+}
+.collection .table-box[aria-label="Acquisitions"] th:first-child {
+  min-width: 92px;
+}
+.collection .table-box[aria-label="Acquisitions"] td:nth-child(2) {
+  width: 38%;
+}
+@media (max-width: 1150px) {
+  .collection-cards {
+    gap: 10px;
+  }
+  .collection-cards button {
+    padding: 14px 12px;
+    gap: 9px;
+  }
+  .collection-cards button > svg {
+    display: none;
+  }
+  .collection-usage {
+    gap: 12px;
+  }
+}
+@media (max-width: 810px) {
+  .collection-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .collection-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .collection-ring b {
+    font-size: 20px;
+  }
+}
+@media (max-width: 480px) {
+  .collection-cards button {
+    padding: 12px 10px;
+  }
+  .collection-cards button > span {
+    width: 28px;
+    height: 28px;
+  }
+  .collection-cards strong {
+    font-size: 21px;
+  }
+  .collection .collection-cards small {
+    font-size: 11px;
+  }
+  .collection-usage {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .collection-ring {
+    max-width: 118px;
+    padding: 11px;
+  }
+  .collection-ring b {
+    font-size: 18px;
+  }
+  .collection-line strong {
+    font-size: 15px;
+  }
+  .collection .toolbar select {
+    flex-grow: 1;
+    max-width: 100%;
+  }
+}
+
+.collection .table-box[aria-label="Acquisitions"] td:nth-child(2) {
+  padding-right: 36px;
+}
+.collection-limit:focus-within {
+  outline: none;
+}
+.collection-title span {
+  min-width: 0;
+}

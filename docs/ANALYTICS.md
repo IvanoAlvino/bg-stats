@@ -81,6 +81,14 @@ Ownership is a property of a copy. Count a title once if any copy is owned. Offe
 - Example — a copy costing 24 with three linked one-hour plays yields 8 per play and 8 per hour. A second copy of unknown price leaves expenditure coverage at 1/2.
 - Acquisition trends require actual dates. Reconstruct historical ownership only from verified events. Current ownership cannot establish what was owned in a past year.
 
+### Implemented rules for milestone 7
+
+- Each imported copy UUID contributes once to a selected ownership group. The combined view includes the union of current and previous ownership flags. Wishlist status alone does not establish ownership. Game filters limit the inventory. Player, venue and other play filters limit recorded use within the selection.
+- Utilization counts each title once per distinct active play, even if an expansion link repeats. The never-played list, inactivity, rating comparison and copy costs use full active history. Inactivity starts at an inclusive gap of 365 local calendar days by default. The sample library uses 31 December 2025 as its reference date.
+- The highest quarter of positive source game ratings qualifies for the underplayed list. Round the number of qualifying ratings up and include all ties at the cutoff. The default ceiling is five lifetime uses. Missing game ratings have no rank. Copy ratings and game ratings remain separate.
+- Keep prices in millionths of a currency unit through aggregation, matching the database precision. Only nonnegative numeric prices are eligible. Trim currency labels and normalize case. Missing currency labels exclude amounts from sums and price comparisons, while preserving the original values in the copy list. An explicitly linked play counts for the primary copy only. An expansion association cannot identify an edition.
+- Acquisition dates are calendar dates. The period applies inclusively to both endpoints. Count distinct titles within each bucket, so a title bought in two different years contributes once to each year. Totals across copies stay independent of how those purchases are grouped.
+
 ## Time, goals and reports
 
 Count streaks on consecutive distinct local days, weeks or months with activity. A current streak may extend through the last completed period when the current one is still open. Count win streaks on eligible contests and explain skipped outcomes. Activity heatmaps expose metric, timezone and missing time coverage.

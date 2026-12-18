@@ -36,6 +36,17 @@ Open **Analytics** or choose **Game analytics** on a game page. Your existing li
 - **Co-op** counts missions once and breaks down success by game, party, board and roles. An unknown outcome interrupts a streak. All-false winner flags alone leave the outcome unknown.
 - **Trends** compares results by player count, starting position, seat, role, board, expansions, experience or month. The [calculation rules](docs/ANALYTICS.md) explain sample sizes and eligibility.
 
+## Collection Insights
+
+Choose **Collection** or follow **Collection Insights** from the dashboard utilization widget to carry its filters into the collection. The existing backup works as soon as the stack is rebuilt.
+
+- **Overview** starts with currently owned copies. Switch to previously owned copies or both groups. A title can be both a base game and an expansion. Multiple editions count once toward utilization. A play using an expansion gives both titles a use.
+- **Titles** compares play activity within your filters with lifetime usage. **Never played** means there is no recorded use in the active history. **Inactive** includes previously played titles with a gap of at least 365 days by default. Change the number of days in that view.
+- **Highly rated, underplayed** starts with the top quarter of positive game ratings in the selected inventory, including ties. Adjust the maximum lifetime uses from its default of five. This avoids assuming a particular rating scale.
+- **Copies & costs** shows spending and price coverage by edition. Filter by currency, missing information or linked plays. Monetary sorts group by currency. Select a copy to see its edition details or its linked play count to see the supporting plays. Cost per play uses every linked play. Hourly cost uses only positive recorded durations. Both use full history, even when viewing a short period.
+- **Acquisitions** groups recorded acquisition dates by year or month within the selected period. Select a period to inspect those copies. Copies without dates stay outside the timeline. This chart cannot establish historical ownership.
+- The global game filter limits the inventory. Other play filters affect utilization and activity. Purchase totals stay in the recorded currencies. A missing amount is unknown, an explicit zero is free, and a price without a currency is excluded from spending totals.
+
 ## Core Explorer
 
 - **Games** includes unplayed titles and expansion-only uses. Switch between grid, list, table and shelf, choose columns in table view, or search for a title, designer or edition. Each collection tab counts distinct titles. Different copies of a game can qualify it for multiple tabs.
