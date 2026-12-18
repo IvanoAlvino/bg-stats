@@ -25,6 +25,17 @@ The server stores normalized game, copy, player, location, play, expansion, resu
 - Playtime and mean duration include only positive recorded minutes. Personal figures use the identified profile from the export. New games use the first recorded personal play across the entire backup. Win rate uses resolved individual competitive appearances, counts a shared win once and excludes solo, team, cooperative, NPC and ambiguous outcomes. See the [analytics rules](docs/ANALYTICS.md).
 - Layouts, the selected dashboard and the comparison choice persist on your server. Sample data uses a separate workspace. Browser-only previews keep changes in the tab until the preview closes. If another tab saves first, reload before editing again.
 
+## Analytics
+
+Open **Analytics** or choose **Game analytics** on a game page. Your existing library works after redeploying. No new environment settings or backup upload are required.
+
+- **Overview** separates individual and team results. Adjusted wins show how much win credit a player earned above or below an equal share. Choose a count or exclusion reason to inspect those plays.
+- **Rankings** replays eligible plays of the selected game through the end date, including earlier history and opponents outside other filters. Five rated appearances qualify by default. Change the minimum in this view to adjust which players are provisional. Choose a player for rating history or **Show rating changes** inside a play. Overall ratings use a separate experimental model across games.
+- **Head-to-head** compares finishing places in ranked meetings on opposing sides. The matrix shows the ten most active participants plus the selected pair. Use either selector for other players. Open the meetings to check the results.
+- **Scores & records** separates scoring formats within one primary game. Select a format and player to see distributions, a score timeline, category averages, winning margins and records. Saved category rows load on demand for the game. Browser-only previews calculate them locally.
+- **Co-op** counts missions once and breaks down success by game, party, board and roles. An unknown outcome interrupts a streak. All-false winner flags alone leave the outcome unknown.
+- **Trends** compares results by player count, starting position, seat, role, board, expansions, experience or month. The [calculation rules](docs/ANALYTICS.md) explain sample sizes and eligibility.
+
 ## Core Explorer
 
 - **Games** includes unplayed titles and expansion-only uses. Switch between grid, list, table and shelf, choose columns in table view, or search for a title, designer or edition. Each collection tab counts distinct titles. Different copies of a game can qualify it for multiple tabs.

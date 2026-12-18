@@ -95,6 +95,24 @@ test(
       assert.equal((await confirm(b, initial.token)).status, 409);
       assert.equal((await confirm(a, initial.token)).status, 200);
       assert.equal((await confirm(a, initial.token)).status, 409);
+      const sheets = (revision, game = 1) =>
+        fetch(
+          base + "/api/analytics/sheets?game=" + game + "&revision=" + revision,
+        );
+      assert.equal((await sheets(0)).status, 400);
+      const breakdown = await sheets(1);
+      assert.equal(breakdown.status, 200);
+      assert.match(breakdown.headers.get("cache-control"), /no-store/);
+      const results = await breakdown.json();
+      assert.equal(
+        results[0].rows[0].cells.find((c) => c.position === 0).value,
+        "0",
+      );
+      assert.doesNotMatch(
+        JSON.stringify(results),
+        /Test note for detail view|private-device-path/,
+      );
+      assert.deepEqual(await (await sheets(1, 5)).json(), []);
       const response = await details(1);
       assert.equal(response.status, 200);
       assert.match(response.headers.get("cache-control"), /no-store/);
@@ -180,6 +198,7 @@ test(
       assert.deepEqual(await one('SELECT * FROM "Settings"'), settings);
       assert.equal((await current()).revision, 3);
       assert.equal((await details(1)).status, 409);
+      assert.equal((await sheets(1)).status, 409);
       assert.equal((await details(3)).status, 404);
       const saved = await one(
         'SELECT revision,data FROM "DashboardState" WHERE id=2',

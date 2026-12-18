@@ -66,6 +66,9 @@ export type Game = Player & {
   expansion?: boolean;
   base?: boolean;
   cooperative?: boolean;
+  highestWins?: boolean;
+  noPoints?: boolean;
+  teams?: boolean;
   bggId?: number;
   copies?: Copy[];
 };
@@ -84,6 +87,8 @@ export type Standing = {
   first?: boolean;
 };
 export type SheetRow = {
+  category?: string;
+  round?: boolean;
   section: string;
   label: string;
   cells: { position: number | null; value: string | null }[];
@@ -118,6 +123,12 @@ export type Play = {
   place?: Player;
   teams?: boolean;
   originalDate?: string;
+  manualWinner?: boolean;
+  scoring?: string;
+  variant?: string;
+  template?: string;
+  sheetVersion?: string;
+  scoreType?: string;
 };
 export type Library = {
   ignored?: Play[];

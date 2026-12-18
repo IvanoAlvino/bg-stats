@@ -31,6 +31,7 @@ const games: Game[] = [
   id,
   art: id === 8 ? 3 : id % 8,
   base: true,
+  highestWins: true,
   cooperative: name === "The Crew" || name === "Pandemic",
   copies: [
     {
@@ -128,12 +129,16 @@ function sample(): Library {
       player,
       position,
       seat: position + 1,
-      starting: position === 0,
+      starting: position === i % p.players.length,
       npc: false,
       winner: p.winners.includes(player),
       score: p.coop
         ? undefined
-        : String(p.winners.includes(player) ? 80 : 60 - position),
+        : String(
+            p.winners.includes(player)
+              ? 80 + (i % 12)
+              : 60 + (i % 14) - position,
+          ),
     }));
     if (!p.coop)
       p.extras = {

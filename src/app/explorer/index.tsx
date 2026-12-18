@@ -1,3 +1,4 @@
+import dynamic from "next/dynamic";
 import { MapPin, ChevronRight } from "lucide-react";
 import {
   catalog,
@@ -22,6 +23,10 @@ import {
   usePage,
   type ExplorerProps,
 } from "./shared";
+
+const Analytics = dynamic(() => import("../analytics"), {
+  loading: () => <article role="status">Loading analytics…</article>,
+});
 
 function PlaysView() {
   const { all, plays, view, update, prefs, bounds } = useExplorer();
@@ -214,6 +219,8 @@ export function Explorer(props: ExplorerProps) {
           ) : (
             <Profile kind={target.kind} item={target.item} />
           )
+        ) : page === "Analytics" ? (
+          <Analytics />
         ) : page === "Games" ? (
           <LibraryView />
         ) : page === "Plays" ? (

@@ -2,7 +2,7 @@
 
 [Product requirements and document index](PRODUCT_REQUIREMENTS.md) · [Architecture](ARCHITECTURE.md) · [Deployment](DEPLOYMENT.md)
 
-**Status** — milestones 1 through 5 are implemented. The [current release](../README.md) adds customizable dashboards, core metrics, comparisons and drill-down. Advanced analytics is next. The default layout shows frequent locations alongside personal highlights until challenge progress is available in milestone 10.
+**Status** — milestones 1 through 6 are implemented. The [current release](../README.md) adds rankings, comparisons, scoring records, cooperative outcomes and trends. Collection Insights is next. The default layout shows frequent locations alongside personal highlights until challenge progress is available in milestone 10.
 
 ## Delivery sequence
 

@@ -972,3 +972,35 @@ dialog p {
     order: -1;
   }
 }
+
+@media (min-width: 721px) and (max-width: 1000px) {
+  aside .brand b,
+  .bottom span {
+    display: none;
+  }
+  aside button {
+    padding-inline: 6px;
+  }
+}
+@media (max-width: 460px) {
+  aside button {
+    padding-inline: 2px;
+    font-size: 10px;
+  }
+  aside nav {
+    gap: 1px;
+  }
+}
+@media (max-width: 379px) {
+  aside nav button span {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  aside nav button {
+    min-width: 38px;
+    justify-content: center;
+  }
+}

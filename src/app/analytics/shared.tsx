@@ -1,0 +1,123 @@
+import type { ReactNode } from "react";
+import type { Play, Player } from "@/domain/preview";
+import { dateText, emptyFilters, numberText } from "@/domain/workspace";
+import { useExplorer } from "../explorer/shared";
+
+export function useFormat() {
+  const { prefs } = useExplorer();
+  const num = (n?: number) =>
+    n === undefined ? "—" : numberText(Math.round(n * 100) / 100 || 0, prefs);
+  return {
+    num,
+    percent: (n?: number) => (n === undefined ? "—" : num(n * 100) + "%"),
+    date: (p: Play) => dateText(p.date, prefs),
+  };
+}
+export function Table({
+  name,
+  labels,
+  children,
+}: {
+  name: string;
+  labels: string[];
+  children: ReactNode;
+}) {
+  return (
+    <div role="region" aria-label={name} tabIndex={0} className="table-box">
+      <table>
+        <thead>
+          <tr>
+            {labels.map((l, i) => (
+              <th key={i} scope="col">
+                {l}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>{children}</tbody>
+      </table>
+    </div>
+  );
+}
+export function Evidence({
+  title,
+  rows,
+  full,
+  children,
+}: {
+  title: string;
+  rows: Play[];
+  full?: boolean;
+  children?: ReactNode;
+}) {
+  const { inspect, view } = useExplorer();
+  const plays = [...new Set(rows)];
+  return plays.length ? (
+    <button
+      className="link"
+      title={title}
+      onClick={() =>
+        inspect(title, plays, full ? emptyFilters() : view.filters)
+      }
+    >
+      {children ?? plays.length}
+    </button>
+  ) : (
+    <>0</>
+  );
+}
+export function Exclusions({
+  groups,
+  full,
+}: {
+  groups: Map<string, Play[]>;
+  full?: boolean;
+}) {
+  if (!groups.size) return null;
+  return (
+    <div className="exceptions">
+      <small>Excluded</small>
+      {[...groups].map(([reason, rows]) => (
+        <Evidence key={reason} title={reason} rows={rows} full={full}>
+          {reason} · {rows.length}
+        </Evidence>
+      ))}
+    </div>
+  );
+}
+export function Person({
+  label,
+  people,
+  value,
+  set,
+}: {
+  label: string;
+  people: Player[];
+  value: number;
+  set: (id: number) => void;
+}) {
+  return (
+    <select
+      value={value}
+      aria-label={label}
+      onChange={(e) => set(Number(e.target.value))}
+    >
+      {people.map((p) => (
+        <option key={p.id} value={p.id}>
+          {p.name}
+        </option>
+      ))}
+    </select>
+  );
+}
+export function Meter({ rate }: { rate?: number }) {
+  const { percent } = useFormat();
+  return (
+    <div className="a-meter">
+      <span>
+        <i style={{ width: (rate ?? 0) * 100 + "%" }} />
+      </span>
+      {percent(rate)}
+    </div>
+  );
+}

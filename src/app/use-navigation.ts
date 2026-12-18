@@ -3,7 +3,8 @@ import type { Play, Player } from "@/domain/preview";
 import type { LibraryTab } from "@/domain/explorer";
 import { emptyFilters, type Dimension, type Filters } from "@/domain/workspace";
 
-type Page = "Dashboard" | "Games" | "Players" | "Locations" | "Plays";
+type Page =
+  "Analytics" | "Dashboard" | "Games" | "Players" | "Locations" | "Plays";
 export type Target =
   | { kind: Dimension; item: Player; copy?: string }
   | { kind: "play"; play: Play };
@@ -15,6 +16,15 @@ export type View = {
   mode: string;
   sort: string;
   section: string;
+  analysisGame?: number;
+  focusPlayer?: number;
+  opponent?: number;
+  minimum?: number;
+  scoreGroup?: string;
+  breakdown?: string;
+  overall?: boolean;
+  ratingPlayer?: number;
+  trendPlayer?: number;
   expandedCopy?: string;
   columns: string[];
   status: string;
@@ -85,12 +95,19 @@ export function useNavigation(sample: boolean) {
     tab: LibraryTab = "All",
     drill?: Drill,
     filters = view.filters,
+    analysis?: Pick<View, "analysisGame" | "focusPlayer">,
   ) {
     const next: View = {
       ...start(sample),
+      ...analysis,
       page,
       target,
-      section: target?.kind === "games" && target.copy ? "Copies" : "Overview",
+      section:
+        analysis?.focusPlayer !== undefined
+          ? "Head-to-head"
+          : target?.kind === "games" && target.copy
+            ? "Copies"
+            : "Overview",
       expandedCopy: target?.kind === "games" ? target.copy : undefined,
       tab,
       drill,
