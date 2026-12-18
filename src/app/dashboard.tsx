@@ -25,6 +25,7 @@ import {
   ArrowLeft,
   ChevronRight,
 } from "lucide-react";
+import type { Correction } from "@/domain/sessions";
 import { demo } from "@/domain/sample";
 import { type Library, type Game, type Player } from "@/domain/preview";
 import {
@@ -55,6 +56,7 @@ const pages = [
   ["Games", LibraryBig],
   ["Collection", Boxes],
   ["Discover", Compass],
+  ["Activity", CalendarDays],
   ["Plays", History],
   ["Players", UsersRound],
   ["Locations", MapPin],
@@ -72,6 +74,7 @@ export default function Dashboard({
   initialNow: number;
   connected: boolean;
 }) {
+  const [localCorrections, setLocalCorrections] = useState<Correction[]>([]);
   const [temp, setTemp] = useState<Library>();
   const library = temp ?? saved?.library ?? demo;
   const [modal, setModal] = useState<"open" | "details">();
@@ -168,6 +171,8 @@ export default function Dashboard({
       query: "",
       drill: undefined,
       picked: undefined,
+      activityDate: undefined,
+      sessionPlay: undefined,
       acquisitionPeriod: undefined,
       moneyGroup: undefined,
     });
@@ -402,6 +407,18 @@ export default function Dashboard({
           )}
           {page !== "Dashboard" ? (
             <Explorer
+              localCorrections={localCorrections}
+              setLocalCorrections={setLocalCorrections}
+              showSession={(sessionPlay) =>
+                navigate(
+                  "Activity",
+                  undefined,
+                  "All",
+                  undefined,
+                  emptyFilters(),
+                  { sessionPlay },
+                )
+              }
               today={today}
               inspect={inspect}
               analyze={(item) =>
@@ -462,6 +479,7 @@ export default function Dashboard({
                 <button
                   className="link"
                   onClick={() => {
+                    setLocalCorrections([]);
                     setTemp(undefined);
                     setLocalStars([]);
                     reset(!saved);
@@ -487,6 +505,7 @@ export default function Dashboard({
           info={saved?.info ?? null}
           onClose={() => setModal(undefined)}
           onLocal={(lib) => {
+            setLocalCorrections([]);
             setTemp(lib);
             setPreviewBoard(initialDashboard());
             setLocalStars([]);

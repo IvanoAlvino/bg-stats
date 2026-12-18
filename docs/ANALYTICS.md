@@ -68,8 +68,14 @@ For a player pair count shared eligible contests on opposing sides only. Compare
 - Analyze starting advantage, seat, role, faction, board, expansion and experience only where recorded and interpretable. Keep unclassified roles separate. Compare against player-count-adjusted expectations. Show observations and group sizes, never causal claims.
 - For scoring breakdowns group compatible templates by game, version, variant and scoring category. Exclude subtotal duplication, unresolved cells and unused rows. Separate rounds from lifetime totals. Compare category averages, winner distributions and personal trends.
 - For cooperation show joint attempts, successes, party composition, streaks and performance by board or role. Report attempts until first success only with stable scenario identities and known outcomes.
-- Sort plays by local start. Proposed session rule groups consecutive plays at a known common location with at least one shared identifiable human and a gap up to 90 minutes from the previous known end. Permit midnight crossings. Use a start-time estimate when duration is unknown and flag the suggestion. Allow manual split, join and exclusion by UUID.
-- Distinguish summed play minutes from elapsed session time. Overlaps can exceed elapsed time. Count attendees once per session. A group is an exact set of human participants unless the user chooses a subset. Keep cooperative outcomes separate from individual session standings.
+## Activity
+
+- Calendar buckets use the local start day in the configured timezone. A play spanning midnight counts once and contributes its full known duration on the start day. Week views respect the configured first weekday. Lifetime and Memories span all periods while retaining other filters. Heatmap intensity scales to the largest value in the displayed interval. A question mark or dashed outline in Minutes means that no positive duration is known.
+- Session rule v1 runs over the full active library before display filters. Compare consecutive plays at the same known location with at least one shared identifiable human. Join when the next start is at most 90 minutes after the previous end, including overlaps and midnight crossings. For a missing duration measure from the previous start and flag the estimate. Excluded plays are skipped before testing adjacency.
+- An explicit offset identifies an instant. Interpret offset-free local times in the selected IANA timezone. Ambiguous or nonexistent wall times and date-only starts form separate sessions unless joined manually. Order simultaneous starts by source UUID. Sum known play minutes separately from elapsed time, which runs from first start to latest end and requires known times for every play.
+- Each correction applies to one source play UUID. A split forces a boundary before that play. A join additionally records the previous eligible UUID. If either play is missing or they cease to be neighbors, keep the join inactive and show it for review. Resetting removes the override. Changes to time settings recompute suggestions.
+- Count each identified person once per session. Group exact lineups of at least two identified people independently of player order, excluding anonymous lineups and NPCs. Subset mode requires all selected people and allows guests. Count individual competitive wins separately from cooperative results. Shared wins count once per winner. Skip team, solo and unresolved contests in personal winning runs.
+- Streaks count distinct consecutive local days, weeks or months with activity through the earlier of today and the filter end. Sample data uses 31 December 2025. The previous period counts as current while the new period is open. Use the most recent run when longest runs tie. Anniversaries use the earliest recorded primary game play matching the non-date filters. February 29 matches leap days only.
 
 ## Collection and discovery
 
@@ -90,8 +96,6 @@ Ownership is a property of a copy. Count a title once if any copy is owned. Offe
 - Acquisition dates are calendar dates. The period applies inclusively to both endpoints. Count distinct titles within each bucket, so a title bought in two different years contributes once to each year. Totals across copies stay independent of how those purchases are grouped.
 
 ## Time, goals and reports
-
-Count streaks on consecutive distinct local days, weeks or months with activity. A current streak may extend through the last completed period when the current one is still open. Count win streaks on eligible contests and explain skipped outcomes. Activity heatmaps expose metric, timezone and missing time coverage.
 
 Evaluate challenges against the full eligible history inside each recurrence period. For a fixed 10×10, sum each chosen title's plays capped at ten. Dynamic 10×10 takes the ten largest capped counts with UUID tie-breaking. Completion requires 100 credited plays. Forecast using elapsed pace only when positive and show remaining plays per week. Keep custom definitions through replacement.
 

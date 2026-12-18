@@ -9,7 +9,7 @@ Personal dashboard for exploring a BG Stats Android JSON export. Built with Next
 3. Choose **Confirm import** within 15 minutes. For subsequent imports, check the replacement box and choose **Replace library**. The browser sends the same file again. The server verifies its digest and rejects expired or superseded previews.
 4. The dashboard reloads with the saved library and selects your player from the export. Open **Last import** to review coverage later. Games played and players on the dashboard count participation, so they can be lower than the full library counts.
 
-**Full replacement.** Each successful import replaces the previous imported records in one transaction. Preferences, dashboards, favorites, BGG corrections and saved filters survive. A failed transaction leaves the previous library intact. Keep your original JSON files separately. To undo a successful replacement, import your previous file again.
+**Full replacement.** Each successful import replaces the previous imported records in one transaction. Preferences, dashboards, favorites, BGG matches, session corrections and saved filters survive. A failed transaction leaves the previous library intact. Keep your original JSON files separately. To undo a successful replacement, import your previous file again.
 
 **Browser only** is still available under **Open backup**. It previews plays locally without sending the selected file. Closing the preview or refreshing returns to the saved library, or to sample data before the first import.
 
@@ -57,6 +57,17 @@ Choose **Collection** or follow **Collection Insights** from the dashboard utili
 
 Live BGG access is disabled. Discover works offline with your imported library. Community ratings, complexity, artwork and rankings require [separate verification](docs/BGG_INTEGRATION.md).
 
+## Activity
+
+- **Calendar** opens on your latest matching play. Choose Week, Month or Year, or select Lifetime to see every active year across all periods. Other filters still apply. The heatmap shows plays, distinct games or recorded minutes. Choose an active date or a lifetime month to see the plays behind it.
+- **Sessions** suggests game nights, including those that cross midnight. It groups consecutive plays at a known common location with a shared identified player and at most 90 minutes between plays. Search and filters select whole sessions. **View session** in play details opens the corresponding game night.
+- **Split here**, **Join previous** and **Exclude** correct a suggestion. Excluding a play affects only sessions. Use **Reset correction** to return to automatic grouping. Server corrections follow the source play IDs across replacements. **Corrections needing review** lists inactive corrections when a play disappears or a joined pair stops being consecutive. Sample and browser-only changes are temporary.
+- **Groups** shows exact lineups, attendance, individual results, cooperative outcomes and monthly trends. To follow a regular group with guests, select the core players in Filters and check **Include other players**. This switches player matching to All.
+- **Streaks** shows current and longest runs of active days, weeks, months and personal wins. Select a count for the supporting plays. The weekday and month charts summarize the filtered history.
+- **Memories** shows earlier plays and first recorded game anniversaries for the same month and day across years. Use the date picker to look back on a birthday or game night. The non-date filters still apply.
+
+See the [activity rules](docs/ANALYTICS.md#activity) for how missing times, daylight saving and uncertain outcomes are handled.
+
 ## Core Explorer
 
 - **Games** includes unplayed titles and expansion-only uses. Switch between grid, list, table and shelf, choose columns in table view, or search for a title, designer or edition. Each collection tab counts distinct titles. Different copies of a game can qualify it for multiple tabs.
@@ -92,7 +103,7 @@ Docker publishes the app on **all host interfaces**. There is **no login**. Rest
 
 ## Upgrade an existing stack
 
-Use **Pull and redeploy** with a fresh build of `main`. Keep the same stack, database volume and password. Pending database migrations run at startup. Discover can use an existing server import immediately. Existing server imports, favorites, presets and your theme remain in place. No new environment variables are required.
+Use **Pull and redeploy** with a fresh build of `main`. Keep the same stack, database volume and password. Pending database migrations run at startup. Activity can use an existing server import immediately. Existing server imports, favorites, presets and your theme remain in place. No new environment variables are required.
 
 If upgrading directly from the foundation release, open the backup again to persist it. The previous browser-only preview cannot be recovered from the server.
 
@@ -118,6 +129,6 @@ npm run dev
 - `TEST_APP_ORIGIN=http://127.0.0.1:3000 npm test` also checks health, settings validation, origin protection and preference persistence. Run against a disposable stack. The test briefly changes settings and restores them.
 - `/api/health/live` checks the web process. `/api/health/ready` checks the migrated settings and library state rows and returns HTTP 503 when storage is unavailable.
 
-For the replacement test, point a local test server at a **fresh, disposable PostgreSQL database** with all migrations applied. Set `TEST_IMPORT_ORIGIN` to its loopback URL and `TEST_IMPORT_DATABASE_URL` to the same loopback database connection string, then run `npm test`. This test writes synthetic records and temporarily adds a failing constraint to verify rollback. It exercises the catalog queue with synthetic responses during a replacement. No test needs network access to BGG. Never point it at a personal stack.
+For the replacement test, point a local test server at a **fresh, disposable PostgreSQL database** with all migrations applied. Set `TEST_IMPORT_ORIGIN` to its loopback URL and `TEST_IMPORT_DATABASE_URL` to the same loopback database connection string, then run `npm test`. This test writes synthetic records and temporarily adds a failing constraint to verify rollback. It checks correction conflicts and retention through replacement, and exercises the catalog queue with synthetic responses during a replacement. No test needs network access to BGG. Never point it at a personal stack.
 
 See the [import format](docs/IMPORT_FORMAT.md) and [planning index](docs/PRODUCT_REQUIREMENTS.md) for scope and compatibility.

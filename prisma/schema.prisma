@@ -219,3 +219,10 @@ model BggRank {
 
   @@id([bggId, category, observedAt])
 }
+
+// Independent of imported rows so corrections can survive a replacement.
+model SessionOverride {
+  playUuid     String @id
+  action       String
+  previousUuid String?
+}

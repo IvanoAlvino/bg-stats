@@ -96,6 +96,47 @@ test(
       assert.equal((await confirm(b, initial.token)).status, 409);
       assert.equal((await confirm(a, initial.token)).status, 200);
       assert.equal((await confirm(a, initial.token)).status, 409);
+      const sessionEdits = (revision) =>
+        fetch(base + "/api/sessions?revision=" + revision);
+      const playUuid = a.plays[0].uuid;
+      const corrected = (after, patch = {}, origin = base) =>
+        fetch(base + "/api/sessions", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json", Origin: origin },
+          body: JSON.stringify({
+            revision: 1,
+            playUuid,
+            before: null,
+            after,
+            ...patch,
+          }),
+        });
+      const split = { action: "split", previousUuid: null };
+      const exclude = { action: "exclude", previousUuid: null };
+      assert.equal((await sessionEdits(0)).status, 400);
+      assert.equal(
+        (await corrected(split, {}, "https://outside.invalid")).status,
+        403,
+      );
+      assert.equal(
+        (await corrected({ action: "join", previousUuid: playUuid })).status,
+        422,
+      );
+      assert.equal(
+        (await corrected({ action: "join", previousUuid: a.games[0].uuid }))
+          .status,
+        409,
+      );
+      assert.equal(
+        (await corrected(exclude, { playUuid: a.games[0].uuid })).status,
+        409,
+      );
+      const concurrent = await Promise.all([
+        corrected(split),
+        corrected(split),
+      ]);
+      assert.deepEqual(concurrent.map((r) => r.status).sort(), [200, 409]);
+      assert.equal((await corrected(exclude, { before: split })).status, 200);
       const sheets = (revision, game = 1) =>
         fetch(
           base + "/api/analytics/sheets?game=" + game + "&revision=" + revision,
@@ -240,6 +281,20 @@ test(
         id: 42,
         state: "disabled",
       });
+      assert.equal((await sessionEdits(1)).status, 409);
+      assert.equal((await corrected(null, { before: exclude })).status, 409);
+      const orphaned = await sessionEdits(3);
+      assert.match(orphaned.headers.get("cache-control"), /no-store/);
+      assert.deepEqual(await orphaned.json(), [{ playUuid, ...exclude }]);
+      assert.equal(
+        (await corrected(split, { before: exclude, revision: 3 })).status,
+        409,
+      );
+      assert.equal(
+        (await corrected(null, { before: exclude, revision: 3 })).status,
+        200,
+      );
+      assert.deepEqual(await (await sessionEdits(3)).json(), []);
       const saved = await one(
         'SELECT revision,data FROM "DashboardState" WHERE id=2',
       );

@@ -1,3 +1,4 @@
+import type { Correction } from "@/domain/sessions";
 import { createContext, useContext, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight, Search, Star, X } from "lucide-react";
 import {
@@ -15,6 +16,9 @@ import type { Target, View } from "../use-navigation";
 import { Art } from "../art";
 
 export type ExplorerProps = {
+  localCorrections: Correction[];
+  setLocalCorrections: (value: Correction[]) => void;
+  showSession: (id: string) => void;
   view: View;
   today: string;
   inspect: (title: string, rows: Play[], filters: Filters) => void;
