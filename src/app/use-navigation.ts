@@ -74,6 +74,8 @@ export type Drill = { title: string; ids: Set<string>; filters: Filters };
 export type View = {
   drill?: Drill;
   target?: Target;
+  /** A play shown in a pop-up over the current page. */
+  popup?: Play;
   tab: LibraryTab;
   mode: string;
   sort: string;
@@ -227,14 +229,19 @@ export function useNavigation(sample: boolean) {
   // Entity pages belong to the list they come from, so the sidebar keeps
   // showing where the user is.
   function open(target: Target, filters?: Filters, section?: string) {
+    // A play opens in a pop-up over the current page. Back closes it.
+    if (target.kind === "play") {
+      current.current = ++sequence.current;
+      history.pushState({ bgView: current.current }, "");
+      setView((v) => ({ ...v, popup: target.play }));
+      return;
+    }
     navigate(
-      target.kind === "play"
-        ? "Plays"
-        : target.kind === "games"
-          ? "Games"
-          : target.kind === "players"
-            ? "Players"
-            : "Plays",
+      target.kind === "games"
+        ? "Games"
+        : target.kind === "players"
+          ? "Players"
+          : "Plays",
       target,
       "All",
       undefined,

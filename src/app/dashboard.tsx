@@ -44,7 +44,8 @@ import {
   type Dimension,
   type Filters,
 } from "@/domain/workspace";
-import { Explorer } from "./explorer";
+import { Explorer, PlayPopup } from "./explorer";
+import type { ExplorerProps } from "./explorer/shared";
 import { useNavigation, sections, type Page } from "./use-navigation";
 import { Crumbs } from "./ui";
 import { SearchDialog, SettingsDialog } from "./workspace-dialogs";
@@ -257,6 +258,37 @@ export default function Dashboard({
     }
   }
   const editor = { prefs, save, saving, close };
+  const explorerProps: ExplorerProps = {
+    goals: goals,
+    reports: temp ? previewReports : library.sample ? demoReports : reports,
+    storeReports: temp
+      ? setPreviewReports
+      : library.sample
+        ? setDemoReports
+        : setReports,
+    localCorrections: localCorrections,
+    setLocalCorrections: setLocalCorrections,
+    showSession: (sessionPlay) =>
+      navigate("Plays", undefined, "All", undefined, emptyFilters(), {
+        sessionPlay,
+      }),
+    today: today,
+    inspect: inspect,
+    analyze: (item) =>
+      navigate("Insights", undefined, "All", undefined, filters, item),
+    view: view,
+    update: update,
+    open: open,
+    library: library,
+    all: all,
+    plays: plays,
+    bounds: bounds,
+    prefs: prefs,
+    favorite: favorite,
+    stars: stars,
+    saving: saving,
+    revision: temp ? undefined : saved?.info.revision,
+  };
   return (
     <Covers.Provider value={prefs.covers}>
       <div
@@ -481,57 +513,7 @@ export default function Dashboard({
               </div>
             )}
             {page !== "Home" ? (
-              <Explorer
-                goals={goals}
-                reports={
-                  temp ? previewReports : library.sample ? demoReports : reports
-                }
-                storeReports={
-                  temp
-                    ? setPreviewReports
-                    : library.sample
-                      ? setDemoReports
-                      : setReports
-                }
-                localCorrections={localCorrections}
-                setLocalCorrections={setLocalCorrections}
-                showSession={(sessionPlay) =>
-                  navigate(
-                    "Plays",
-                    undefined,
-                    "All",
-                    undefined,
-                    emptyFilters(),
-                    {
-                      sessionPlay,
-                    },
-                  )
-                }
-                today={today}
-                inspect={inspect}
-                analyze={(item) =>
-                  navigate(
-                    "Insights",
-                    undefined,
-                    "All",
-                    undefined,
-                    filters,
-                    item,
-                  )
-                }
-                view={view}
-                update={update}
-                open={open}
-                library={library}
-                all={all}
-                plays={plays}
-                bounds={bounds}
-                prefs={prefs}
-                favorite={favorite}
-                stars={stars}
-                saving={saving}
-                revision={temp ? undefined : saved?.info.revision}
-              />
+              <Explorer {...explorerProps} />
             ) : !library.plays.length ? (
               <article>
                 <h2>No active plays</h2>
@@ -599,6 +581,7 @@ export default function Dashboard({
             </footer>
           </div>
         </main>
+        {view.popup && <PlayPopup {...explorerProps} play={view.popup} />}
         {modal && (
           <ImportDialog
             prefs={prefs}

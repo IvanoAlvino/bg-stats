@@ -1,5 +1,6 @@
 import dynamic from "next/dynamic";
-import { MapPin, ChevronRight } from "lucide-react";
+import { useEffect, useRef } from "react";
+import { MapPin, ChevronRight, X } from "lucide-react";
 import { SectionTabs } from "../ui";
 import { enter, sections } from "../use-navigation";
 import {
@@ -288,6 +289,45 @@ function Page() {
     default:
       return null;
   }
+}
+
+// One play in a modal pop-up over the page. Escape, the close button or a
+// click outside the card goes back in history, which closes it.
+export function PlayPopup(props: ExplorerProps & { play: Play }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current!;
+    if (!dialog.open) dialog.showModal();
+    return () => dialog.close();
+  }, []);
+  useEffect(() => {
+    ref.current?.scrollTo(0, 0);
+  }, [props.play]);
+  return (
+    <Context.Provider value={props}>
+      <dialog
+        ref={ref}
+        className="play-popup explorer"
+        aria-label={"Play details · " + props.play.game.name}
+        onCancel={(event) => {
+          event.preventDefault();
+          history.back();
+        }}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) history.back();
+        }}
+      >
+        <button
+          className="icon popup-close"
+          aria-label="Close"
+          onClick={() => history.back()}
+        >
+          <X size={18} />
+        </button>
+        <PlayDetails key={props.play.uuid} play={props.play} />
+      </dialog>
+    </Context.Provider>
+  );
 }
 
 export function Explorer(props: ExplorerProps) {

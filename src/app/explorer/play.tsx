@@ -184,7 +184,7 @@ function ExtraDetails({ play, results }: { play: Play; results: Standing[] }) {
 
 export function PlayDetails({ play }: { play: Play }) {
   const [showRatings, setShowRatings] = useState(false);
-  const { prefs, open, showSession } = useExplorer();
+  const { prefs, open } = useExplorer();
   const copy = play.game.copies?.find((c) => c.uuid === play.copyUuid);
   const results: Standing[] =
     play.results ??
@@ -234,11 +234,6 @@ export function PlayDetails({ play }: { play: Play }) {
               .filter(Boolean)
               .join(" · ")}
           </p>
-          {!play.ignored && play.uuid && (
-            <button className="link" onClick={() => showSession(play.uuid!)}>
-              View session
-            </button>
-          )}
           {copy && (
             <button
               className="link"

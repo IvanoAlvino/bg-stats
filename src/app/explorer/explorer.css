@@ -708,3 +708,40 @@ aside button.profile {
   border-top: 2px solid var(--border);
   border-bottom: 0;
 }
+
+/* Play details pop-up over the page. */
+dialog.play-popup {
+  width: min(880px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  background: transparent;
+  overflow: auto;
+}
+dialog.play-popup::backdrop {
+  background: rgb(5 8 18 / 0.6);
+  backdrop-filter: blur(2px);
+}
+dialog.play-popup .play-card {
+  max-width: none;
+  box-shadow: 0 20px 60px rgb(0 0 0 / 0.4);
+}
+dialog.play-popup .popup-close {
+  position: sticky;
+  top: 12px;
+  float: right;
+  margin: 12px 12px -48px 0;
+  z-index: 3;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+dialog.play-popup .identity {
+  padding-right: 60px;
+}
+.explorer .score-sheet table {
+  margin-inline: auto;
+}
