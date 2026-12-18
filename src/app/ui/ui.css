@@ -71,8 +71,11 @@
   background: var(--surface);
   z-index: 1;
 }
-.table-box tr:hover td {
-  background: color-mix(in srgb, var(--hover) 55%, transparent);
+/* The whole row changes color, the row header too. The color is opaque so
+   sticky cells hide what scrolls under them. */
+.table-box tbody tr:hover > *,
+.table-box tfoot tr:hover > * {
+  background: color-mix(in srgb, var(--hover) 55%, var(--surface));
 }
 .table-box th > button,
 .table-box th .link {
