@@ -9,7 +9,7 @@ Personal dashboard for exploring a BG Stats Android JSON export. Built with Next
 3. Choose **Confirm import** within 15 minutes. For subsequent imports, check the replacement box and choose **Replace library**. The browser sends the same file again. The server verifies its digest and rejects expired or superseded previews.
 4. The dashboard reloads with the saved library and selects your player from the export. Open **Last import** to review coverage later. Games played and players on the dashboard count participation, so they can be lower than the full library counts.
 
-**Full replacement.** Each successful import replaces the previous imported records in one transaction. Preferences, dashboards, favorites, BGG matches, session corrections, web challenges and saved filters survive. A failed transaction leaves the previous library intact. Keep your original JSON files separately. To undo a successful replacement, import your previous file again.
+**Full replacement.** Each successful import replaces the previous imported records in one transaction. Preferences, dashboards, favorites, BGG matches, session corrections, web challenges, report templates and saved filters survive. A failed transaction leaves the previous library intact. Keep your original JSON files separately. To undo a successful replacement, import your previous file again.
 
 **Browser only** is still available under **Open backup**. It previews plays locally without sending the selected file. Closing the preview or refreshing returns to the saved library, or to sample data before the first import.
 
@@ -79,6 +79,17 @@ Each challenge uses its own conditions independently of the dashboard filters. *
 
 Web challenges persist on the server through replacement imports. Missing titles keep their fixed slots until the matching game UUID returns or you edit the selection. Progress and awards recalculate from the available history. Sample and browser-only changes are temporary. Android challenge data remains separate until its format is verified. See the [scoring rules](docs/ANALYTICS.md#goals-and-achievements).
 
+## Reports
+
+1. Open **Reports** and set the period and filters. Choose **Sections** to include summary comparisons, monthly totals, games, players, groups, current holdings or a play log. The table picker changes the preview and the CSV download. **Excel** puts each selected section on its own sheet.
+2. Choose **Wrapped** for slides or **Yearbook** for a printable recap. Both use a calendar year. Use the year selector to switch years. Partial years compare through the same date a year earlier. **Poster** shows the five most played games and **Collage** shows up to sixteen. Both use the selected period and locally drawn illustrations.
+3. Review the privacy controls before sharing. Downloads use player aliases, omit locations and show game titles by default. You can hide titles or include names and play locations. Dates, games and combinations of players can still identify people. Notes, prices, photos and imported artwork stay out of reports.
+4. Choose **Present** and use the arrow keys to advance or Escape to exit. **All pages** shows a scrollable preview. PNG and SVG save the selected visual page. PDF saves the full document as images on A4 pages. Use Excel or CSV for searchable data and full labels.
+
+**Templates** saves the format, sections, theme, comparison and filters. Load a template to recalculate against the current library with default privacy settings. Enter an existing name to replace it. Server templates survive imports. Sample and browser-only templates last for the current session. Downloads are generated in your browser and never published by the app.
+
+Visual layouts shorten long labels. Each yearbook appendix section shows up to 18 rows. Standard report PDFs allow up to 80 pages. Spreadsheet downloads allow up to 100,000 rows and 16 million characters of table data. Narrow the period or reduce the sections for larger libraries. See [report calculations](docs/ANALYTICS.md#reports).
+
 ## Core Explorer
 
 - **Games** includes unplayed titles and expansion-only uses. Switch between grid, list, table and shelf, choose columns in table view, or search for a title, designer or edition. Each collection tab counts distinct titles. Different copies of a game can qualify it for multiple tabs.
@@ -114,7 +125,7 @@ Docker publishes the app on **all host interfaces**. There is **no login**. Rest
 
 ## Upgrade an existing stack
 
-Use **Pull and redeploy** with a fresh build of `main`. Keep the same stack, database volume and password. Pending database migrations run at startup. Goals can use an existing server import immediately. Existing server imports, favorites, presets and your theme remain in place. No new environment variables are required.
+Use **Pull and redeploy** with a fresh build of `main`. Keep the same stack, database volume and password. Pending database migrations run at startup. Goals and Reports can use an existing server import immediately. Existing server imports, favorites, presets and your theme remain in place. No new environment variables are required.
 
 If upgrading directly from the foundation release, open the backup again to persist it. The previous browser-only preview cannot be recovered from the server.
 
@@ -140,6 +151,6 @@ npm run dev
 - `TEST_APP_ORIGIN=http://127.0.0.1:3000 npm test` also checks health, settings validation, origin protection and preference persistence. Run against a disposable stack. The test briefly changes settings and restores them.
 - `/api/health/live` checks the web process. `/api/health/ready` checks the migrated settings and library state rows and returns HTTP 503 when storage is unavailable.
 
-For the replacement test, point a local test server at a **fresh, disposable PostgreSQL database** with all migrations applied. Set `TEST_IMPORT_ORIGIN` to its loopback URL and `TEST_IMPORT_DATABASE_URL` to the same loopback database connection string, then run `npm test`. This test writes synthetic records and temporarily adds a failing constraint to verify rollback. It checks correction conflicts and retention through replacement, and exercises the catalog queue with synthetic responses during a replacement. No test needs network access to BGG. Never point it at a personal stack.
+For the replacement test, point a local test server at a **fresh, disposable PostgreSQL database** with all migrations applied. Set `TEST_IMPORT_ORIGIN` to its loopback URL and `TEST_IMPORT_DATABASE_URL` to the same loopback database connection string, then run `npm test`. This test writes synthetic records and temporarily adds a failing constraint to verify rollback. It checks correction and report template conflicts and retention through replacement, and exercises the catalog queue with synthetic responses during a replacement. No test needs network access to BGG. Never point it at a personal stack.
 
 See the [import format](docs/IMPORT_FORMAT.md) and [planning index](docs/PRODUCT_REQUIREMENTS.md) for scope and compatibility.

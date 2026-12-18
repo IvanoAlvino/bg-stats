@@ -14,9 +14,13 @@ A BGG game ID links catalog information. Multiple local records may share that I
 | --- | --- | --- |
 | Source snapshot | Imported entities and approved metadata | Replace in a transaction |
 | Derived | Sessions, ratings, unlocks, aggregates | Invalidate and rebuild |
-| Web-owned | Layouts, favorites, goals, saved views, overrides, settings | Retain and reconcile stable references |
+| Web-owned | Layouts, favorites, goals, report templates, saved views, overrides, settings | Retain and reconcile stable references |
 | External cache | BGG facts, licensed artwork entries and rank observations | Retain subject to policy and expiry |
 | Operational | Active revision, preview metadata, jobs, last import summary | Advance revision, expire tokens and supersede old work |
+
+### Report templates
+
+`ReportState` holds one independently revisioned list of up to 30 named, versioned templates. A same-origin write locks the active library revision and checks the template revision before replacement. Stale writes return HTTP 409. Filter references use source UUIDs and remain unchanged when an import removes records. Local preview identities and privacy switches are excluded from persistent configuration. The browser builds downloads from the current library. Report files are never stored in PostgreSQL.
 
 ## Imported entities
 
@@ -53,7 +57,7 @@ An explicit copy association must belong to the played game. A sheet result must
 
 | Group | Proposed tables and constraints |
 | --- | --- |
-| Preferences | Singleton Settings, named DashboardLayout with version and breakpoint positions, SavedFilter, Favorite, ReportTemplate. Validate versioned JSON configuration with Zod. |
+| Preferences | Singleton Settings, named DashboardLayout with version and breakpoint positions, SavedFilter, Favorite, ReportState. Validate versioned JSON configuration with Zod. |
 | Personal corrections | SessionOverride with split, join or exclusion by play UUID and a previous play UUID for joins. BggMatch by game UUID. Keep unresolved links visible. |
 | Challenges | GoalState stores up to 60 versioned web definitions and a revision for optimistic concurrency. Each server save checks the library revision under lock. Progress, history and achievement evidence are computed on demand. |
 | Catalog | BggGame, contributor and taxonomy link tables, related games, images and refresh state. RankObservation unique by catalog ID, ranking category and observation time. |

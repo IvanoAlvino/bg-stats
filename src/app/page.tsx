@@ -1,3 +1,4 @@
+import { savedReports } from "@/server/reports";
 import { savedGoals } from "@/server/goals";
 import { savedDashboard } from "@/server/dashboard";
 import { defaults } from "@/domain/workspace";
@@ -25,6 +26,7 @@ export default async function Page() {
     );
   return (
     <Dashboard
+      initialReports={saved ? await savedReports().catch(() => null) : null}
       initialGoals={saved ? await savedGoals().catch(() => null) : null}
       initialBoard={await savedDashboard(!saved).catch(() => null)}
       initialPrefs={prefs ?? defaults}

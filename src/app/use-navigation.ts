@@ -1,3 +1,4 @@
+import type { Options, Section as ReportSection } from "@/domain/templates";
 import type { Choices } from "@/domain/discovery";
 import type { Ownership, TitleList } from "@/domain/collection";
 import { useEffect, useRef, useState } from "react";
@@ -6,6 +7,7 @@ import type { LibraryTab } from "@/domain/explorer";
 import { emptyFilters, type Dimension, type Filters } from "@/domain/workspace";
 
 type Page =
+  | "Reports"
   | "Goals"
   | "Activity"
   | "Discover"
@@ -27,6 +29,9 @@ export type View = {
   mode: string;
   sort: string;
   section: string;
+  report?: Options;
+  reportPage?: number;
+  reportTable?: ReportSection;
   goalId?: string;
   goalDate?: string;
   activityDate?: string;

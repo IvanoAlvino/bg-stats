@@ -1,3 +1,4 @@
+import type { ReportState } from "@/domain/templates";
 import type { Goals } from "../goals/use-goals";
 import type { Correction } from "@/domain/sessions";
 import { createContext, useContext, type ReactNode } from "react";
@@ -23,6 +24,8 @@ export type ExplorerProps = {
   view: View;
   today: string;
   goals: Goals;
+  reports: ReportState | null;
+  storeReports: (s: ReportState) => void;
   inspect: (title: string, rows: Play[], filters: Filters) => void;
   analyze: (item: Pick<View, "analysisGame" | "focusPlayer">) => void;
   update: (patch: Partial<View>) => void;

@@ -115,4 +115,10 @@ Ownership is a property of a copy. Count a title once if any copy is owned. Offe
 
 ## Reports
 
-For Wrapped, compare complete or equally elapsed periods, show supporting metrics behind playful labels and skip insights without sufficient data. Exports must reconcile with the same filtered queries as the UI.
+Reports use active plays with the workspace period, timezone, week start and play filters. Comparisons keep the same non-date filters. The summary shows absolute changes. All time has no comparison. Monthly rows cover active months. Games count primary titles. Collection rows count currently owned copies within the game selection, including unused titles. Each matching play credits a title at most once as a primary game or expansion. Missing durations are blank in the log and add zero minutes to totals. Timed plays show coverage.
+
+Player wins use eligible individual contests. Groups require at least two identified participants and an exact lineup. Player and game aliases are assigned within the report. They can change between selections.
+
+Wrapped and Yearbook start on January 1. The end is the earliest of December 31, today and the backup date when known. A later recorded active play through today extends a stale backup date. A partial year's baseline ends on the corresponding date in the previous year, clamping February 29 to February 28. This cutoff measures available coverage and cannot detect gaps in logging. Wrapped skips comparisons with no prior plays, playtime without timed plays, and top games or lineups without a repeat. Peak month needs multiple active months and at least two plays in the busiest month.
+
+All formats share a projection that omits identifiers, private notes, pictures and financial data. CSV quotes text and guards formula prefixes. The Excel workbook uses literal strings and numeric cells. Local SVG illustrations contain escaped text and geometric shapes. The PDF uses rasterized pages. See [Reports](../README.md#reports) for limits.
