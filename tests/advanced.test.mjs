@@ -7,7 +7,10 @@ import {
   comparison,
   contest,
   cooperative,
+  individual,
   summary,
+  tally,
+  winRates,
 } from "../src/domain/contests.ts";
 import { replay } from "../src/domain/ratings.ts";
 import { distribution, scoreGroups, scoring } from "../src/domain/scores.ts";
@@ -266,4 +269,41 @@ test("projection preserves scoring direction, game team defaults, manual overrid
   assert.equal(plays[1].teams, false);
   assert.equal(plays[0].manualWinner, true);
   assert.notEqual(plays[0].template, plays[1].template);
+});
+test("win rates count a shared win once, exclude team, co-op and solo plays and total each row", () => {
+  const glass = { id: 1, name: "Glass" },
+    stone = { id: 2, name: "Stone" };
+  const team = play("t", [1, 1, 2, 2], { teams: true });
+  team.results.forEach((r, i) => (r.team = i < 2 ? "X" : "Y"));
+  const solo = play("s", [1]);
+  const rows = individual(
+    [
+      play("a", [1, 2]),
+      play("b", [1, 1]),
+      play("c", [2, 1], { game: stone }),
+      play("d", [1, 2], { coop: true }),
+      team,
+      solo,
+    ].map(contest),
+  );
+  const table = winRates(
+    rows,
+    (r) => r.member.player.id,
+    (r) => r.play.game.id,
+  );
+  const red = table.get(a.id);
+  assert.equal(red.total.resolved, 3);
+  assert.equal(red.total.wins, 2);
+  assert.equal(red.total.shared, 1);
+  near(red.total.rate, 2 / 3);
+  assert.equal(red.cells.get(glass.id).resolved, 2);
+  assert.equal(red.cells.get(stone.id).wins, 0);
+  assert.equal(red.cells.get(stone.id).rate, 0);
+  assert.equal(table.get(b.id).total.wins, 2);
+  assert.equal(table.has(c.id), false);
+  assert.equal(tally([]).rate, undefined);
+  assert.deepEqual(
+    red.total.plays.map((p) => p.uuid),
+    ["a", "b", "c"],
+  );
 });

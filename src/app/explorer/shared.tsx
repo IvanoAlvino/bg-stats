@@ -27,9 +27,9 @@ export type ExplorerProps = {
   reports: ReportState | null;
   storeReports: (s: ReportState) => void;
   inspect: (title: string, rows: Play[], filters: Filters) => void;
-  analyze: (item: Pick<View, "analysisGame" | "focusPlayer">) => void;
+  analyze: (item: Partial<View>) => void;
   update: (patch: Partial<View>) => void;
-  open: (target: Target, filters?: Filters) => void;
+  open: (target: Target, filters?: Filters, section?: string) => void;
   library: Library;
   all: Play[];
   plays: Play[];

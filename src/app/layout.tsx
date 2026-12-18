@@ -3,6 +3,10 @@ import { GeistSans } from "geist/font/sans";
 import "./globals.css";
 import "./explorer/explorer.css";
 import "./board/board.css";
+import "./analytics/style.css";
+import "./activity/style.css";
+import "./collection/style.css";
+import "./ui/ui.css";
 
 export const metadata = {
   title: "BG Stats · Board game dashboard",

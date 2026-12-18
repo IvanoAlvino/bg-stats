@@ -7,7 +7,6 @@ import {
   Trophy,
   NotepadText,
   LibraryBig,
-  Boxes,
   Compass,
   History,
   UsersRound,
@@ -21,11 +20,9 @@ import {
   Moon,
   PanelLeft,
   X,
-  MapPin,
   SlidersHorizontal,
   Search,
   ArrowLeft,
-  ChevronRight,
 } from "lucide-react";
 import type { Correction } from "@/domain/sessions";
 import { useGoals } from "./goals/use-goals";
@@ -48,26 +45,34 @@ import {
   type Filters,
 } from "@/domain/workspace";
 import { Explorer } from "./explorer";
-import { useNavigation } from "./use-navigation";
+import { useNavigation, sections, type Page } from "./use-navigation";
+import { Crumbs } from "./ui";
 import { SearchDialog, SettingsDialog } from "./workspace-dialogs";
 import { FilterDialog, periodOptions } from "./filter-dialog";
 import { ImportDialog } from "./import-dialog";
 import type { LastImport } from "@/domain/import";
 import { Board } from "./board";
 import { initialDashboard, type Snapshot } from "@/domain/layout";
+// Main pages answer questions about the library. Utility pages produce
+// output or change settings, so they sit apart at the bottom.
 const pages = [
-  ["Dashboard", LayoutDashboard],
-  ["Analytics", ChartNoAxesCombined],
-  ["Games", LibraryBig],
-  ["Collection", Boxes],
-  ["Discover", Compass],
-  ["Activity", CalendarDays],
-  ["Goals", Trophy],
-  ["Reports", NotepadText],
+  ["Home", LayoutDashboard],
   ["Plays", History],
+  ["Games", LibraryBig],
   ["Players", UsersRound],
-  ["Locations", MapPin],
+  ["Insights", ChartNoAxesCombined],
+  ["Goals", Trophy],
+  ["Discover", Compass],
 ] as const;
+const pageNotes: Partial<Record<Page, string>> = {
+  Plays: "Every recorded play, by list, calendar, game night or location.",
+  Games: "Your library, how much you use it and what it cost.",
+  Players: "Everyone you play with, their ratings and regular groups.",
+  Insights:
+    "Win rates, rivalries, scores and results across games and players.",
+  Goals: "Challenges, achievements and streaks.",
+  Discover: "What to play next and what to buy.",
+};
 export default function Dashboard({
   initialBoard,
   initialReports,
@@ -277,6 +282,14 @@ export default function Dashboard({
         </nav>
         <div className="bottom">
           <button
+            title="Reports"
+            aria-current={page === "Reports" ? "page" : undefined}
+            onClick={() => navigate("Reports")}
+          >
+            <NotepadText />
+            <span>Reports</span>
+          </button>
+          <button
             title="Settings"
             disabled={saving}
             onClick={() => setPanel("settings")}
@@ -316,9 +329,26 @@ export default function Dashboard({
           >
             <PanelLeft size={19} />
           </button>
-          <span className="crumb">
-            Workspace <ChevronRight size={14} /> <strong>{page}</strong>
-          </span>
+          <Crumbs
+            items={[
+              { label: page, go: () => navigate(page) },
+              ...(target
+                ? [
+                    {
+                      label:
+                        target.kind === "play"
+                          ? "Play details"
+                          : target.item.name,
+                    },
+                  ]
+                : []),
+              ...(target?.kind !== "play" &&
+              (target || sections[page]) &&
+              view.section
+                ? [{ label: view.section }]
+                : []),
+            ]}
+          />
           <button
             className="global-search ml-auto"
             aria-label="Search library"
@@ -356,16 +386,14 @@ export default function Dashboard({
                   ? target.kind === "play"
                     ? "Play details"
                     : target.item.name
-                  : page === "Collection"
-                    ? "Collection Insights"
-                    : page}
+                  : page}
               </h1>
               <p>
                 {target
                   ? target.kind === "play"
                     ? null
                     : "Filtered history · " + filters.period
-                  : page === "Dashboard"
+                  : page === "Home"
                     ? library.sample
                       ? "Sample data · Open a backup to explore your own plays."
                       : temp
@@ -379,9 +407,7 @@ export default function Dashboard({
                               {timestamp(saved.info.importedAt, prefs)}
                             </button>
                           )
-                    : page === "Games"
-                      ? "Explore your collection and play history."
-                      : null}
+                    : (pageNotes[page] ?? null)}
               </p>
             </div>
             {page !== "Goals" && target?.kind !== "play" && (
@@ -452,7 +478,7 @@ export default function Dashboard({
               </button>
             </div>
           )}
-          {page !== "Dashboard" ? (
+          {page !== "Home" ? (
             <Explorer
               goals={goals}
               reports={
@@ -468,26 +494,14 @@ export default function Dashboard({
               localCorrections={localCorrections}
               setLocalCorrections={setLocalCorrections}
               showSession={(sessionPlay) =>
-                navigate(
-                  "Activity",
-                  undefined,
-                  "All",
-                  undefined,
-                  emptyFilters(),
-                  { sessionPlay },
-                )
+                navigate("Plays", undefined, "All", undefined, emptyFilters(), {
+                  sessionPlay,
+                })
               }
               today={today}
               inspect={inspect}
               analyze={(item) =>
-                navigate(
-                  "Analytics",
-                  undefined,
-                  "All",
-                  undefined,
-                  filters,
-                  item,
-                )
+                navigate("Insights", undefined, "All", undefined, filters, item)
               }
               view={view}
               update={update}
@@ -531,7 +545,14 @@ export default function Dashboard({
               open={open}
               inspect={inspect}
               collection={(selection) =>
-                navigate("Collection", undefined, "All", undefined, selection)
+                navigate("Games", undefined, "All", undefined, selection, {
+                  section: "Utilization",
+                })
+              }
+              insights={(selection) =>
+                navigate("Insights", undefined, "All", undefined, selection, {
+                  section: "Win rates",
+                })
               }
               clear={() => apply(emptyFilters())}
             />

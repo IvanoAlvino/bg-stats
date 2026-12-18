@@ -20,7 +20,8 @@ import {
 } from "@/domain/goals";
 import { shiftDay } from "@/domain/analytics";
 import { achievements } from "@/domain/achievements";
-import { useExplorer, Switch, Select } from "../explorer/shared";
+import { useExplorer, Select } from "../explorer/shared";
+import { Streaks } from "../activity/trends";
 import { Evidence } from "../analytics/shared";
 import { Art } from "../art";
 import { Modal } from "../workspace-dialogs";
@@ -427,14 +428,8 @@ export default function Goals() {
   const challenges = view.section === "Challenges";
   return (
     <div className="detail-stack goals">
-      <div className="goal-row">
-        <Switch
-          name="Goals view"
-          options={["Challenges", "Achievements"]}
-          selected={view.section}
-          set={(section) => update({ section })}
-        />
-        {challenges && goals.state && (
+      {challenges && goals.state && (
+        <div className="goal-row">
           <button
             className="primary"
             disabled={goals.busy || goals.current.length >= 60}
@@ -442,9 +437,13 @@ export default function Goals() {
           >
             <Plus size={16} /> New challenge
           </button>
-        )}
-      </div>
-      {!challenges ? (
+        </div>
+      )}
+      {view.section === "Streaks" ? (
+        <div className="detail-stack activity">
+          <Streaks />
+        </div>
+      ) : !challenges ? (
         <Awards />
       ) : !goals.state ? (
         <article role="alert">
