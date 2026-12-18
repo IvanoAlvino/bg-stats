@@ -16,7 +16,8 @@ import {
   keyFor,
 } from "@/domain/workspace";
 import {
-  comparisons,
+  compareLabel,
+  compareOptions,
   titles,
   currentLayout,
   effectiveFilters,
@@ -159,34 +160,42 @@ export function Board(props: BoardProps) {
   return (
     <div className="board">
       <div className="board-bar">
-        <label>
-          <LayoutGrid />
-          <select
-            aria-label="Dashboard layout"
-            value={layout.id}
-            disabled={locked}
-            onChange={(e) => void save({ ...data, active: e.target.value })}
-          >
-            {data.layouts.map((l) => (
-              <option key={l.id} value={l.id}>
-                {l.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        {data.layouts.length > 1 && (
+          <label>
+            <LayoutGrid />
+            <select
+              aria-label="Dashboard layout"
+              value={layout.id}
+              disabled={locked}
+              onChange={(e) => void save({ ...data, active: e.target.value })}
+            >
+              {data.layouts.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <label>
           <ArrowLeftRight />
           <span>Compare</span>
           <select
             aria-label="Compare"
             disabled={locked}
-            value={data.comparison}
+            value={
+              compareOptions(filters.period).includes(data.comparison)
+                ? data.comparison
+                : "Previous period"
+            }
             onChange={(e) =>
               void save({ ...data, comparison: e.target.value as Compare })
             }
           >
-            {comparisons.map((c) => (
-              <option key={c}>{c}</option>
+            {compareOptions(filters.period).map((c) => (
+              <option key={c} value={c}>
+                {compareLabel(filters.period, c)}
+              </option>
             ))}
           </select>
         </label>

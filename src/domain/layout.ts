@@ -6,9 +6,8 @@ export const metrics = {
   games: "Games played",
   minutes: "Playtime",
   winRate: "My win rate",
-  companions: "Companions",
   hIndex: "H-index",
-  first: "New to me",
+  first: "New games",
   mean: "Mean duration",
   days: "Active days",
   players: "Players",
@@ -40,7 +39,7 @@ export const categories: Record<string, Kind[]> = {
     "expansions",
     "hIndex",
   ],
-  Personal: ["winRate", "companions", "first", "highlights", "goals"],
+  Personal: ["winRate", "first", "highlights", "goals"],
   Activity: ["trend", "calendar", "recent", "places", "people"],
   Library: ["top", "usage", "strip"],
 };
@@ -49,6 +48,33 @@ export type Size = (typeof sizes)[number];
 export const columns = { desktop: 12, tablet: 6, phone: 1 };
 export const comparisons = ["Off", "Previous period", "Last year"] as const;
 export type Compare = (typeof comparisons)[number];
+const spans: Record<string, [string, string]> = {
+  Today: ["Yesterday", "Same day last year"],
+  "This week": ["Previous week", "Same week last year"],
+  "This month": ["Previous month", "Same month last year"],
+  "Previous month": ["Previous month", "Same month last year"],
+  "This quarter": ["Previous quarter", "Same quarter last year"],
+};
+const yearly = (period: string) =>
+  period === "This year" ||
+  period === "Previous year" ||
+  /^\d{4}$/.test(period);
+// Labels follow the period filter. For a year both comparisons give the same dates.
+export function compareLabel(period: string, compare: Compare) {
+  if (compare === "Off") return "Off";
+  if (yearly(period)) return "Previous year";
+  const days = /^Last (\d+) days$/.exec(period)?.[1];
+  const [before, last] = spans[period] ?? [
+    days ? "Previous " + days + " days" : "Period before",
+    "Same dates last year",
+  ];
+  return compare === "Last year" ? last : before;
+}
+export function compareOptions(period: string): Compare[] {
+  return yearly(period) ? ["Off", "Previous period"] : [...comparisons];
+}
+// Widget kinds that were removed. Saved layouts drop them on load.
+const retired = new Set(["companions"]);
 const id = z.string().regex(/^[a-zA-Z0-9_-]{1,48}$/);
 const text = z
   .string()
@@ -69,30 +95,56 @@ const placements = (max: number) =>
   z
     .array(z.strictObject({ id, span: z.int().min(Math.min(3, max)).max(max) }))
     .max(32);
-const layoutSchema = z
-  .strictObject({
-    id,
-    name: text.min(1),
-    widgets: z.array(widgetSchema).min(1).max(32),
-    desktop: placements(12),
-    tablet: placements(6),
-    phone: placements(1),
-  })
-  .refine((l) => {
-    const keys = new Set(l.widgets.map((w) => w.id));
-    return (
-      keys.size === l.widgets.length &&
-      l.widgets.some((w) => !w.hidden) &&
-      sizes.every((s) => {
-        const order = l[s];
-        return (
-          order.length === keys.size &&
-          new Set(order.map((w) => w.id)).size === keys.size &&
-          order.every((w) => keys.has(w.id))
-        );
-      })
+const layoutSchema = z.preprocess(
+  (raw): unknown => {
+    const l = raw as Record<string, unknown> | null;
+    if (!l || typeof l !== "object" || !Array.isArray(l.widgets)) return raw;
+    const gone = new Set(
+      (l.widgets as { id?: string; kind?: string }[])
+        .filter((w) => retired.has(w?.kind ?? ""))
+        .map((w) => w.id),
     );
-  }, "Each layout needs at least one visible widget and a valid order for every size.");
+    if (!gone.size) return raw;
+    const keep = (rows: unknown) =>
+      Array.isArray(rows)
+        ? rows.filter((w: { id?: string }) => !gone.has(w?.id))
+        : rows;
+    const next = {
+      ...l,
+      widgets: keep(l.widgets),
+      desktop: keep(l.desktop),
+      tablet: keep(l.tablet),
+      phone: keep(l.phone),
+    };
+    return (next.widgets as { hidden?: boolean }[]).some((w) => !w?.hidden)
+      ? next
+      : defaultLayout(String(l.id), String(l.name));
+  },
+  z
+    .strictObject({
+      id,
+      name: text.min(1),
+      widgets: z.array(widgetSchema).min(1).max(32),
+      desktop: placements(12),
+      tablet: placements(6),
+      phone: placements(1),
+    })
+    .refine((l) => {
+      const keys = new Set(l.widgets.map((w) => w.id));
+      return (
+        keys.size === l.widgets.length &&
+        l.widgets.some((w) => !w.hidden) &&
+        sizes.every((s) => {
+          const order = l[s];
+          return (
+            order.length === keys.size &&
+            new Set(order.map((w) => w.id)).size === keys.size &&
+            order.every((w) => keys.has(w.id))
+          );
+        })
+      );
+    }, "Each layout needs at least one visible widget and a valid order for every size."),
+);
 export const dashboardSchema = z
   .strictObject({
     version: z.literal(1),
@@ -134,7 +186,6 @@ export const initialKinds: Kind[] = [
   "games",
   "minutes",
   "winRate",
-  "companions",
   "hIndex",
   "first",
   "mean",

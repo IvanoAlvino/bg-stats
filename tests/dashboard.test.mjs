@@ -18,6 +18,8 @@ import {
   dashboardSchema,
   saveDashboardSchema,
   effectiveFilters,
+  compareLabel,
+  compareOptions,
 } from "../src/domain/layout.ts";
 import { series } from "../src/domain/preview.ts";
 
@@ -66,17 +68,15 @@ test("H-index uses primary titles and includes empty history", () => {
   assert.equal(hIndex(history), 3);
   assert.equal(hIndex([]), 0);
 });
-test("first recorded games search earlier participation, companions exclude anonymous identities and self", () => {
+test("first recorded games search earlier participation, players exclude anonymous identities", () => {
   const old = play(1, { date: "2024-12-30" });
   const a = play(1),
     b = play(2, { players: [me, anon] }),
     c = play(3, { players: [friend] });
   const m = stats([a, b, c], [a, b, c, old]);
   assert.deepEqual(m.first.rows, [b]);
-  assert.equal(m.companions.value, 1);
-  assert.deepEqual(m.companions.rows, [a]);
   assert.equal(m.players.value, 2);
-  assert.equal(measures([a], undefined, new Set()).companions.value, null);
+  assert.equal(measures([a], undefined, new Set()).first.value, null);
 });
 test("personal win rate reports shared wins and excludes unknown, conflicting, team, NPC, solo and cooperative outcomes", () => {
   const tie = play(1, { winners: [me, friend] }),
@@ -95,7 +95,7 @@ test("personal win rate reports shared wins and excludes unknown, conflicting, t
   const m = stats(rows).winRate;
   assert.equal(m.value, 50);
   assert.deepEqual(m.rows, [tie, loss]);
-  assert.match(m.note, /1 shared.*2\/5 resolved/);
+  assert.equal(m.note, "1/2 wins · 1 shared win");
 });
 test("utilization counts an owned title once across copies and includes linked expansion uses", () => {
   const owned = { status: ["Owned"] };
@@ -206,4 +206,60 @@ test("pins override only selected dimensions and sample identities cannot enter 
     saveDashboardSchema.safeParse({ ...state, sample: false }).success,
     false,
   );
+});
+
+test("compare labels follow the period and hide duplicate yearly options", () => {
+  assert.deepEqual(compareOptions("This year"), ["Off", "Previous period"]);
+  assert.deepEqual(compareOptions("2024"), ["Off", "Previous period"]);
+  assert.equal(compareLabel("This year", "Previous period"), "Previous year");
+  assert.equal(compareLabel("This month", "Last year"), "Same month last year");
+  assert.equal(
+    compareLabel("Last 30 days", "Previous period"),
+    "Previous 30 days",
+  );
+  assert.equal(compareLabel("Custom", "Previous period"), "Period before");
+});
+test("saved layouts drop retired companions widgets", () => {
+  const data = initialDashboard().data;
+  const layout = data.layouts[0];
+  const old = {
+    ...data,
+    layouts: [
+      {
+        ...layout,
+        widgets: [
+          ...layout.widgets,
+          {
+            id: "companions",
+            kind: "companions",
+            title: "",
+            hidden: false,
+            limit: 5,
+          },
+        ],
+        desktop: [...layout.desktop, { id: "companions", span: 3 }],
+        tablet: [...layout.tablet, { id: "companions", span: 3 }],
+        phone: [...layout.phone, { id: "companions", span: 1 }],
+      },
+    ],
+  };
+  const parsed = dashboardSchema.parse(old);
+  assert.ok(!parsed.layouts[0].widgets.some((w) => w.kind === "companions"));
+  assert.equal(parsed.layouts[0].desktop.length, layout.desktop.length);
+  const only = {
+    ...data,
+    layouts: [
+      {
+        id: "main",
+        name: "Mine",
+        widgets: [
+          { id: "c", kind: "companions", title: "", hidden: false, limit: 5 },
+        ],
+        desktop: [{ id: "c", span: 3 }],
+        tablet: [{ id: "c", span: 3 }],
+        phone: [{ id: "c", span: 1 }],
+      },
+    ],
+  };
+  assert.equal(dashboardSchema.parse(only).layouts[0].name, "Mine");
 });

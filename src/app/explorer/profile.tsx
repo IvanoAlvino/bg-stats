@@ -154,12 +154,10 @@ function GamePlayers({ game, history }: { game: Game; history: Play[] }) {
   return (
     <>
       <Results
-        contests={contests}
         rows={rows.filter((r) => !r.play.teams)}
         teams={false}
       />
       <Results
-        contests={contests}
         rows={rows.filter((r) => r.play.teams)}
         teams
       />
@@ -198,7 +196,6 @@ function PlayerGames({ player, history }: { player: Player; history: Play[] }) {
       <td>
         <Evidence title={player.name + " · plays"} rows={plays} />
       </td>
-      <td>{t?.resolved ?? 0}</td>
       <td>{t?.wins ?? 0}</td>
       <td>
         <Meter rate={t?.rate} />
@@ -220,7 +217,6 @@ function PlayerGames({ player, history }: { player: Player; history: Play[] }) {
         labels={[
           "Game",
           "Plays",
-          "Resolved",
           "Wins",
           "Win rate",
           "Adjusted wins",
@@ -473,7 +469,7 @@ export function Profile({ item, kind }: { item: Player; kind: Dimension }) {
             ? {
                 label: "Win rate",
                 value: percent(mine.rate),
-                note: mine.wins + " wins / " + mine.resolved + " resolved",
+                note: mine.wins + "/" + mine.resolved + " wins",
               }
             : { label: "Players", value: stats.players },
         ]}
