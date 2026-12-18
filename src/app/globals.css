@@ -388,6 +388,11 @@ h3 {
   border-radius: 7px;
   flex-shrink: 0;
 }
+/* Whole cover, never cropped. The panel colour fills the margins. */
+img.art {
+  object-fit: contain;
+  background: var(--bg);
+}
 .plays button {
   display: grid;
   grid-template-columns: minmax(180px, 2fr) 1fr 0.65fr 0.8fr 1fr 16px;

@@ -128,3 +128,77 @@
 .field-inline select {
   color: var(--text);
 }
+.rank-upload {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+  display: grid;
+  gap: 8px;
+}
+.rank-upload h3 {
+  font-size: 15px;
+  font-weight: 600;
+}
+.rank-upload p,
+.rank-upload small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.rank-steps {
+  list-style: decimal;
+  display: grid;
+  gap: 10px;
+  padding-left: 20px;
+  font-size: 13px;
+}
+.rank-steps li {
+  display: list-item;
+}
+.rank-steps li > * {
+  display: flex;
+  margin-top: 6px;
+}
+.rank-steps li > span {
+  margin-top: 0;
+}
+.rank-steps .toolbar {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.rank-steps .toolbar button {
+  flex: none;
+}
+.rank-steps .rank-source {
+  display: inline-flex;
+}
+.rank-source {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--accent);
+  font-weight: 500;
+  text-decoration: none;
+}
+.rank-source:hover {
+  background: var(--hover);
+}
+.community {
+  margin-top: 8px;
+  font-size: 13px;
+}
+.community small {
+  color: var(--muted);
+}
+.field-wide {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 4px;
+}
+.field-wide small {
+  color: var(--muted);
+  font-size: 12px;
+}

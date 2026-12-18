@@ -1,5 +1,6 @@
 import { Grid2X2, LibraryBig, List, Table2, Settings2 } from "lucide-react";
 import { Art } from "../art";
+import { useCommunity } from "../discover/catalog";
 import type { Game, Play } from "@/domain/preview";
 import { libraryTabs, gameHistory, inTab } from "@/domain/explorer";
 import {
@@ -31,6 +32,8 @@ const columns = [
   "Ownership",
   "Rating",
   "Copies",
+  "BGG rank",
+  "BGG average",
 ];
 const modes = [
   ["Grid", Grid2X2],
@@ -44,6 +47,8 @@ export function LibraryView() {
   const history = gameHistory(plays);
   const games = library.games ?? [...new Set(library.plays.map((p) => p.game))];
   const favorite = (game: Game) => stars.includes(keyFor(game));
+  const { community } = useCommunity();
+  const bgg = (g: Game) => (g.uuid ? community.get(g.uuid) : undefined);
   const requiresHistory =
     f.players.length ||
     f.locations.length ||
@@ -91,6 +96,11 @@ export function LibraryView() {
         return Number(g.year ?? 0);
       case "Rating":
         return Number(g.rating ?? 0);
+      case "BGG rank": {
+        // Rank 1 first; unranked titles last.
+        const rank = bgg(g)?.rank;
+        return rank ? 1e9 - rank : -1;
+      }
       default:
         return 0;
     }
@@ -111,6 +121,9 @@ export function LibraryView() {
       ownership(game),
       game.rating,
       game.copies?.length,
+      bgg(game)?.rank && "#" + numberText(bgg(game)!.rank!, prefs),
+      bgg(game)?.average &&
+        numberText(Math.round(bgg(game)!.average! * 100) / 100, prefs),
     ];
   }
   return (
@@ -144,7 +157,14 @@ export function LibraryView() {
         <Select
           name="Sort games"
           value={sort}
-          choices={["Title", "Most played", "Last played", "Year", "Rating"]}
+          choices={[
+            "Title",
+            "Most played",
+            "Last played",
+            "Year",
+            "Rating",
+            ...(community.size ? ["BGG rank"] : []),
+          ]}
           set={(sort) => update({ sort })}
         />
         <div className="tabs modes" aria-label="Library layout" role="group">

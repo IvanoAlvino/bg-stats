@@ -15,6 +15,7 @@ model Settings {
   id           Int      @id @default(1)
   theme        Theme    @default(dark)
   collapsed    Boolean  @default(false)
+  covers       Boolean  @default(true)
   dateFormat   String   @default("DD/MM/YYYY")
   clock        String   @default("24h")
   weekStart    String   @default("Monday")
@@ -239,4 +240,40 @@ model ReportState {
   id Int @id
   revision Int @default(0)
   templates Json @default("[]")
+}
+
+// BGG rank data dump, uploaded by the user. Current values for every game in
+// the file; it survives library imports, like BggMatch.
+model BggRanking {
+  bggId        Int     @id
+  name         String
+  year         Int?
+  rank         Int?
+  average      Float?
+  bayesAverage Float?
+  usersRated   Int
+  expansion    Boolean
+  categories   Json
+
+  @@index([rank])
+}
+
+model BggRankFile {
+  id         Int      @id @default(1)
+  observedOn DateTime @db.Date
+  uploadedAt DateTime
+  rows       Int
+  fileName   String
+}
+
+// One row per upload for games in the library, so rank trends grow over time.
+model BggRankHistory {
+  bggId        Int
+  observedOn   DateTime @db.Date
+  rank         Int?
+  average      Float?
+  bayesAverage Float?
+  usersRated   Int
+
+  @@id([bggId, observedOn])
 }

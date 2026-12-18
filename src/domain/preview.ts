@@ -75,6 +75,8 @@ export type Game = Player & {
   noPoints?: boolean;
   teams?: boolean;
   bggId?: number;
+  image?: string;
+  thumb?: string;
   copies?: Copy[];
 };
 export type Standing = {

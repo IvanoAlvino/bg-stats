@@ -52,6 +52,7 @@ import { FilterDialog, periodOptions } from "./filter-dialog";
 import { ImportDialog } from "./import-dialog";
 import type { LastImport } from "@/domain/import";
 import { Board } from "./board";
+import { Covers } from "./art";
 import { initialDashboard, type Snapshot } from "@/domain/layout";
 // Main pages answer questions about the library. Utility pages produce
 // output or change settings, so they sit apart at the bottom.
@@ -257,378 +258,397 @@ export default function Dashboard({
   }
   const editor = { prefs, save, saving, close };
   return (
-    <div
-      className={`shell ${light ? "light" : ""} ${collapsed ? "compact" : ""}`}
-    >
-      <aside>
-        <div className="brand">
-          <div>
-            <Dices size={26} />
-          </div>
-          <b>BG Stats</b>
-        </div>
-        <nav>
-          {pages.map(([name, Icon]) => (
-            <button
-              key={name}
-              title={name}
-              aria-current={page === name ? "page" : undefined}
-              onClick={() => navigate(name)}
-            >
-              <Icon />
-              <span>{name}</span>
-            </button>
-          ))}
-        </nav>
-        <div className="bottom">
-          <button
-            title="Reports"
-            aria-current={page === "Reports" ? "page" : undefined}
-            onClick={() => navigate("Reports")}
-          >
-            <NotepadText />
-            <span>Reports</span>
-          </button>
-          <button
-            title="Settings"
-            disabled={saving}
-            onClick={() => setPanel("settings")}
-          >
-            <Settings2 />
-            <span>Settings</span>
-          </button>
-          <button
-            className="profile"
-            title="My profile"
-            disabled={!library.me}
-            onClick={() => library.me && choose("players", library.me)}
-          >
-            <i>{library.me?.name.slice(0, 1).toUpperCase() || "?"}</i>
-            <span className="min-w-0">
-              <strong className="truncate block">
-                {library.me?.name || "Guest"}
-              </strong>
-              <small>
-                {library.sample
-                  ? "Sample data"
-                  : temp
-                    ? "Local preview"
-                    : "My library"}
-              </small>
-            </span>
-          </button>
-        </div>
-      </aside>
-      <main>
-        <div className="topline">
-          <button
-            aria-label="Toggle sidebar"
-            className="toggle"
-            disabled={saving}
-            onClick={() => toggle({ collapsed: !collapsed })}
-          >
-            <PanelLeft size={19} />
-          </button>
-          <Crumbs
-            items={[
-              { label: page, go: () => navigate(page) },
-              ...(target
-                ? [
-                    {
-                      label:
-                        target.kind === "play"
-                          ? "Play details"
-                          : target.item.name,
-                    },
-                  ]
-                : []),
-              ...(target?.kind !== "play" &&
-              (target || sections[page]) &&
-              view.section
-                ? [{ label: view.section }]
-                : []),
-            ]}
-          />
-          <button
-            className="global-search ml-auto"
-            aria-label="Search library"
-            aria-keyshortcuts="Control+k Meta+k"
-            onClick={() => setPanel("search")}
-          >
-            <Search size={16} />
-            <span>Search library</span>
-            <kbd>Ctrl K</kbd>
-          </button>
-          <button
-            className="icon"
-            aria-label="Toggle theme"
-            disabled={saving}
-            onClick={() => toggle({ theme: light ? "dark" : "light" })}
-          >
-            {light ? <Moon /> : <Sun />}
-          </button>
-          <button className="primary" onClick={() => setModal("open")}>
-            <Upload size={16} />
-            Open backup
-          </button>
-        </div>
-        <div className="content">
-          {error && <p role="alert">{error}</p>}
-          <header>
+    <Covers.Provider value={prefs.covers}>
+      <div
+        className={`shell ${light ? "light" : ""} ${collapsed ? "compact" : ""}`}
+      >
+        <aside>
+          <div className="brand">
             <div>
-              {(target || view.drill) && (
-                <button className="link" onClick={() => history.back()}>
-                  <ArrowLeft /> Back
-                </button>
-              )}
-              <h1 tabIndex={-1}>
-                {target
-                  ? target.kind === "play"
-                    ? "Play details"
-                    : target.item.name
-                  : page}
-              </h1>
-              <p>
-                {target
-                  ? target.kind === "play"
-                    ? null
-                    : "Filtered history · " + filters.period
-                  : page === "Home"
-                    ? library.sample
-                      ? "Sample data · Open a backup to explore your own plays."
-                      : temp
-                        ? "Browser only · Your saved library is unchanged."
-                        : saved && (
-                            <button
-                              className="link"
-                              onClick={() => setModal("details")}
-                            >
-                              Last import ·{" "}
-                              {timestamp(saved.info.importedAt, prefs)}
-                            </button>
-                          )
-                    : (pageNotes[page] ?? null)}
-              </p>
+              <Dices size={26} />
             </div>
-            {page !== "Goals" && target?.kind !== "play" && (
-              <div className="flex items-center gap-2">
-                <label className="period">
-                  <CalendarDays size={17} />
-                  <select
-                    aria-label="Period"
-                    value={filters.period}
-                    onChange={(e) => {
-                      const period = e.target.value;
-                      if (period === "Custom") setPanel("custom");
-                      else apply({ ...filters, period });
-                    }}
+            <b>BG Stats</b>
+          </div>
+          <nav>
+            {pages.map(([name, Icon]) => (
+              <button
+                key={name}
+                title={name}
+                aria-current={page === name ? "page" : undefined}
+                onClick={() => navigate(name)}
+              >
+                <Icon />
+                <span>{name}</span>
+              </button>
+            ))}
+          </nav>
+          <div className="bottom">
+            <button
+              title="Reports"
+              aria-current={page === "Reports" ? "page" : undefined}
+              onClick={() => navigate("Reports")}
+            >
+              <NotepadText />
+              <span>Reports</span>
+            </button>
+            <button
+              title="Settings"
+              disabled={saving}
+              onClick={() => setPanel("settings")}
+            >
+              <Settings2 />
+              <span>Settings</span>
+            </button>
+            <button
+              className="profile"
+              title="My profile"
+              disabled={!library.me}
+              onClick={() => library.me && choose("players", library.me)}
+            >
+              <i>{library.me?.name.slice(0, 1).toUpperCase() || "?"}</i>
+              <span className="min-w-0">
+                <strong className="truncate block">
+                  {library.me?.name || "Guest"}
+                </strong>
+                <small>
+                  {library.sample
+                    ? "Sample data"
+                    : temp
+                      ? "Local preview"
+                      : "My library"}
+                </small>
+              </span>
+            </button>
+          </div>
+        </aside>
+        <main>
+          <div className="topline">
+            <button
+              aria-label="Toggle sidebar"
+              className="toggle"
+              disabled={saving}
+              onClick={() => toggle({ collapsed: !collapsed })}
+            >
+              <PanelLeft size={19} />
+            </button>
+            <Crumbs
+              items={[
+                { label: page, go: () => navigate(page) },
+                ...(target
+                  ? [
+                      {
+                        label:
+                          target.kind === "play"
+                            ? "Play details"
+                            : target.item.name,
+                      },
+                    ]
+                  : []),
+                ...(target?.kind !== "play" &&
+                (target || sections[page]) &&
+                view.section
+                  ? [{ label: view.section }]
+                  : []),
+              ]}
+            />
+            <button
+              className="global-search ml-auto"
+              aria-label="Search library"
+              aria-keyshortcuts="Control+k Meta+k"
+              onClick={() => setPanel("search")}
+            >
+              <Search size={16} />
+              <span>Search library</span>
+              <kbd>Ctrl K</kbd>
+            </button>
+            <button
+              className="icon"
+              aria-label="Toggle theme"
+              disabled={saving}
+              onClick={() => toggle({ theme: light ? "dark" : "light" })}
+            >
+              {light ? <Moon /> : <Sun />}
+            </button>
+            <button className="primary" onClick={() => setModal("open")}>
+              <Upload size={16} />
+              Open backup
+            </button>
+          </div>
+          <div className="content">
+            {error && <p role="alert">{error}</p>}
+            <header>
+              <div>
+                {(target || view.drill) && (
+                  <button className="link" onClick={() => history.back()}>
+                    <ArrowLeft /> Back
+                  </button>
+                )}
+                <h1 tabIndex={-1}>
+                  {target
+                    ? target.kind === "play"
+                      ? "Play details"
+                      : target.item.name
+                    : page}
+                </h1>
+                <p>
+                  {target
+                    ? target.kind === "play"
+                      ? null
+                      : "Filtered history · " + filters.period
+                    : page === "Home"
+                      ? library.sample
+                        ? "Sample data · Open a backup to explore your own plays."
+                        : temp
+                          ? "Browser only · Your saved library is unchanged."
+                          : saved && (
+                              <button
+                                className="link"
+                                onClick={() => setModal("details")}
+                              >
+                                Last import ·{" "}
+                                {timestamp(saved.info.importedAt, prefs)}
+                              </button>
+                            )
+                      : (pageNotes[page] ?? null)}
+                </p>
+              </div>
+              {page !== "Goals" && target?.kind !== "play" && (
+                <div className="flex items-center gap-2">
+                  <label className="period">
+                    <CalendarDays size={17} />
+                    <select
+                      aria-label="Period"
+                      value={filters.period}
+                      onChange={(e) => {
+                        const period = e.target.value;
+                        if (period === "Custom") setPanel("custom");
+                        else apply({ ...filters, period });
+                      }}
+                    >
+                      {(page === "Reports" &&
+                      view.report &&
+                      annual(view.report.format)
+                        ? periodOptions(years, filters.period).filter((y) =>
+                            /^\d{4}$/.test(y),
+                          )
+                        : periodOptions(years, filters.period)
+                      ).map((y) => (
+                        <option key={y}>{y}</option>
+                      ))}
+                    </select>
+                    <ChevronDown size={16} />
+                  </label>
+                  <button
+                    className="filter-button"
+                    onClick={() => setPanel("filters")}
                   >
-                    {(page === "Reports" &&
-                    view.report &&
-                    annual(view.report.format)
-                      ? periodOptions(years, filters.period).filter((y) =>
-                          /^\d{4}$/.test(y),
-                        )
-                      : periodOptions(years, filters.period)
-                    ).map((y) => (
-                      <option key={y}>{y}</option>
-                    ))}
-                  </select>
-                  <ChevronDown size={16} />
-                </label>
-                <button
-                  className="filter-button"
-                  onClick={() => setPanel("filters")}
-                >
-                  <SlidersHorizontal size={16} />
-                  Filters
+                    <SlidersHorizontal size={16} />
+                    Filters
+                  </button>
+                </div>
+              )}
+            </header>
+            {view.drill && (
+              <div className="chips active-filters">
+                <button onClick={() => update({ drill: undefined })}>
+                  {view.drill.title} · {view.drill.ids.size} supporting{" "}
+                  {view.drill.ids.size === 1 ? "play" : "plays"} <X size={14} />
                 </button>
               </div>
             )}
-          </header>
-          {view.drill && (
-            <div className="chips active-filters">
-              <button onClick={() => update({ drill: undefined })}>
-                {view.drill.title} · {view.drill.ids.size} supporting{" "}
-                {view.drill.ids.size === 1 ? "play" : "plays"} <X size={14} />
-              </button>
-            </div>
-          )}
-          {page !== "Goals" && target?.kind !== "play" && !!active.length && (
-            <div className="chips active-filters">
-              {page === "Reports" ? (
-                <small>
-                  {active.length} active{" "}
-                  {active.length === 1 ? "filter" : "filters"}
-                </small>
-              ) : (
-                active.map(({ label, clear }, i) => (
-                  <button
-                    key={i}
-                    aria-label={"Remove " + label}
-                    onClick={() => apply({ ...filters, ...clear })}
-                  >
-                    {label}
-                    <X size={14} />
-                  </button>
-                ))
-              )}
-              <button className="link" onClick={() => apply(emptyFilters())}>
-                Clear all
-              </button>
-            </div>
-          )}
-          {page !== "Home" ? (
-            <Explorer
-              goals={goals}
-              reports={
-                temp ? previewReports : library.sample ? demoReports : reports
-              }
-              storeReports={
-                temp
-                  ? setPreviewReports
-                  : library.sample
-                    ? setDemoReports
-                    : setReports
-              }
-              localCorrections={localCorrections}
-              setLocalCorrections={setLocalCorrections}
-              showSession={(sessionPlay) =>
-                navigate("Plays", undefined, "All", undefined, emptyFilters(), {
-                  sessionPlay,
-                })
-              }
-              today={today}
-              inspect={inspect}
-              analyze={(item) =>
-                navigate("Insights", undefined, "All", undefined, filters, item)
-              }
-              view={view}
-              update={update}
-              open={open}
-              library={library}
-              all={all}
-              plays={plays}
-              bounds={bounds}
-              prefs={prefs}
-              favorite={favorite}
-              stars={stars}
-              saving={saving}
-              revision={temp ? undefined : saved?.info.revision}
-            />
-          ) : !library.plays.length ? (
-            <article>
-              <h2>No active plays</h2>
-              <p>Your library is saved. Open another backup to replace it.</p>
-              <button className="link mt-4" onClick={() => setModal("open")}>
-                Open backup <ArrowRight />
-              </button>
-            </article>
-          ) : (
-            <Board
-              goals={goals}
-              showGoals={(goalId) =>
-                navigate("Goals", undefined, "All", undefined, filters, {
-                  goalId,
-                })
-              }
-              state={temp ? previewBoard : board}
-              commit={temp ? setPreviewBoard : setBoard}
-              scope={temp ? "local" : library.sample ? "sample" : "saved"}
-              library={library}
-              all={activePlays}
-              filters={filters}
-              items={items}
-              prefs={prefs}
-              years={years}
-              today={today}
-              open={open}
-              inspect={inspect}
-              collection={(selection) =>
-                navigate("Games", undefined, "All", undefined, selection, {
-                  section: "Utilization",
-                })
-              }
-              insights={(selection) =>
-                navigate("Insights", undefined, "All", undefined, selection, {
-                  section: "Win rates",
-                })
-              }
-              clear={() => apply(emptyFilters())}
-            />
-          )}
-          <footer>
-            {temp ? (
-              <>
-                <span>Browser only · Reloading clears this preview.</span>
-                <button
-                  className="link"
-                  onClick={() => {
-                    setLocalCorrections([]);
-                    setTemp(undefined);
-                    setLocalStars([]);
-                    reset(!saved);
-                  }}
-                >
-                  Close preview
+            {page !== "Goals" && target?.kind !== "play" && !!active.length && (
+              <div className="chips active-filters">
+                {page === "Reports" ? (
+                  <small>
+                    {active.length} active{" "}
+                    {active.length === 1 ? "filter" : "filters"}
+                  </small>
+                ) : (
+                  active.map(({ label, clear }, i) => (
+                    <button
+                      key={i}
+                      aria-label={"Remove " + label}
+                      onClick={() => apply({ ...filters, ...clear })}
+                    >
+                      {label}
+                      <X size={14} />
+                    </button>
+                  ))
+                )}
+                <button className="link" onClick={() => apply(emptyFilters())}>
+                  Clear all
                 </button>
-              </>
-            ) : saved ? (
-              <button className="link" onClick={() => setModal("details")}>
-                Import summary and data quality
-              </button>
-            ) : (
-              "Sample data · Open your BG Stats JSON to import your library."
+              </div>
             )}
-          </footer>
-        </div>
-      </main>
-      {modal && (
-        <ImportDialog
-          prefs={prefs}
-          details={modal === "details"}
-          info={saved?.info ?? null}
-          onClose={() => setModal(undefined)}
-          onLocal={(lib) => {
-            setLocalCorrections([]);
-            goals.resetPreview();
-            setPreviewReports({ revision: 0, templates: [] });
-            setTemp(lib);
-            setPreviewBoard(initialDashboard());
-            setLocalStars([]);
-            reset(false);
-            setModal(undefined);
-          }}
-        />
-      )}
-      {panel === "settings" && (
-        <SettingsDialog {...editor} connected={connected} />
-      )}
-      {panel === "search" && (
-        <SearchDialog items={items} choose={choose} close={close} />
-      )}
-      {(panel === "filters" || panel === "custom") && (
-        <FilterDialog
-          {...editor}
-          items={items}
-          years={years}
-          plays={activePlays}
-          today={today}
-          scope={temp ? "local" : library.sample ? "sample" : "saved"}
-          initial={
-            panel === "custom"
-              ? {
-                  ...filters,
-                  period: "Custom",
-                  start:
-                    filters.start || bounds.start || all.at(-1)?.date || today,
-                  end: filters.end || bounds.end || all[0]?.date || today,
+            {page !== "Home" ? (
+              <Explorer
+                goals={goals}
+                reports={
+                  temp ? previewReports : library.sample ? demoReports : reports
                 }
-              : filters
-          }
-          apply={apply}
-        />
-      )}
-    </div>
+                storeReports={
+                  temp
+                    ? setPreviewReports
+                    : library.sample
+                      ? setDemoReports
+                      : setReports
+                }
+                localCorrections={localCorrections}
+                setLocalCorrections={setLocalCorrections}
+                showSession={(sessionPlay) =>
+                  navigate(
+                    "Plays",
+                    undefined,
+                    "All",
+                    undefined,
+                    emptyFilters(),
+                    {
+                      sessionPlay,
+                    },
+                  )
+                }
+                today={today}
+                inspect={inspect}
+                analyze={(item) =>
+                  navigate(
+                    "Insights",
+                    undefined,
+                    "All",
+                    undefined,
+                    filters,
+                    item,
+                  )
+                }
+                view={view}
+                update={update}
+                open={open}
+                library={library}
+                all={all}
+                plays={plays}
+                bounds={bounds}
+                prefs={prefs}
+                favorite={favorite}
+                stars={stars}
+                saving={saving}
+                revision={temp ? undefined : saved?.info.revision}
+              />
+            ) : !library.plays.length ? (
+              <article>
+                <h2>No active plays</h2>
+                <p>Your library is saved. Open another backup to replace it.</p>
+                <button className="link mt-4" onClick={() => setModal("open")}>
+                  Open backup <ArrowRight />
+                </button>
+              </article>
+            ) : (
+              <Board
+                goals={goals}
+                showGoals={(goalId) =>
+                  navigate("Goals", undefined, "All", undefined, filters, {
+                    goalId,
+                  })
+                }
+                state={temp ? previewBoard : board}
+                commit={temp ? setPreviewBoard : setBoard}
+                scope={temp ? "local" : library.sample ? "sample" : "saved"}
+                library={library}
+                all={activePlays}
+                filters={filters}
+                items={items}
+                prefs={prefs}
+                years={years}
+                today={today}
+                open={open}
+                inspect={inspect}
+                collection={(selection) =>
+                  navigate("Games", undefined, "All", undefined, selection, {
+                    section: "Utilization",
+                  })
+                }
+                insights={(selection) =>
+                  navigate("Insights", undefined, "All", undefined, selection, {
+                    section: "Win rates",
+                  })
+                }
+                clear={() => apply(emptyFilters())}
+              />
+            )}
+            <footer>
+              {temp ? (
+                <>
+                  <span>Browser only · Reloading clears this preview.</span>
+                  <button
+                    className="link"
+                    onClick={() => {
+                      setLocalCorrections([]);
+                      setTemp(undefined);
+                      setLocalStars([]);
+                      reset(!saved);
+                    }}
+                  >
+                    Close preview
+                  </button>
+                </>
+              ) : saved ? (
+                <button className="link" onClick={() => setModal("details")}>
+                  Import summary and data quality
+                </button>
+              ) : (
+                "Sample data · Open your BG Stats JSON to import your library."
+              )}
+            </footer>
+          </div>
+        </main>
+        {modal && (
+          <ImportDialog
+            prefs={prefs}
+            details={modal === "details"}
+            info={saved?.info ?? null}
+            onClose={() => setModal(undefined)}
+            onLocal={(lib) => {
+              setLocalCorrections([]);
+              goals.resetPreview();
+              setPreviewReports({ revision: 0, templates: [] });
+              setTemp(lib);
+              setPreviewBoard(initialDashboard());
+              setLocalStars([]);
+              reset(false);
+              setModal(undefined);
+            }}
+          />
+        )}
+        {panel === "settings" && (
+          <SettingsDialog {...editor} connected={connected} />
+        )}
+        {panel === "search" && (
+          <SearchDialog items={items} choose={choose} close={close} />
+        )}
+        {(panel === "filters" || panel === "custom") && (
+          <FilterDialog
+            {...editor}
+            items={items}
+            years={years}
+            plays={activePlays}
+            today={today}
+            scope={temp ? "local" : library.sample ? "sample" : "saved"}
+            initial={
+              panel === "custom"
+                ? {
+                    ...filters,
+                    period: "Custom",
+                    start:
+                      filters.start ||
+                      bounds.start ||
+                      all.at(-1)?.date ||
+                      today,
+                    end: filters.end || bounds.end || all[0]?.date || today,
+                  }
+                : filters
+            }
+            apply={apply}
+          />
+        )}
+      </div>
+    </Covers.Provider>
   );
 }

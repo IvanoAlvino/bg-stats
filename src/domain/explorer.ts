@@ -1,3 +1,4 @@
+import { coverUrl } from "./catalog.ts";
 import type { Normalized } from "./import";
 import type {
   Copy,
@@ -172,6 +173,8 @@ export function explore(
       ...identity(g),
       year: positive(d.bggYear),
       bggId: g.bggId ?? undefined,
+      image: coverUrl(d.urlImage),
+      thumb: coverUrl(d.urlThumb) ?? coverUrl(d.urlImage),
       designers: label(d.designers),
       designerNames: Array.isArray(d.designers)
         ? d.designers.flatMap((v) => label(object(v).name ?? v) ?? [])

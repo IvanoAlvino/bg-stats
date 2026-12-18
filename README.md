@@ -78,7 +78,14 @@ Open **Games** and choose **Utilization**, **Copies & costs** or **Acquisitions*
 - **Buy** suggests unowned games already present in the backup. Narrow it to the wishlist or look for shared designers with favorites. Games with the same BGG ID as an owned game are excluded. **Designers** groups credited titles and opens filtered Play or Buy suggestions.
 - **Edit match** in the **BoardGameGeek** panel on a game's **Overview** tab, or in **Games › BGG matches** for all titles, corrects a public game ID, unlinks a game or restores the imported ID. Corrections stay on the server and follow the source game UUID across replacements. Sample data and browser-only previews use imported details only.
 
-Live BGG access is disabled. Discover works offline with your imported library. Community ratings, complexity, artwork and rankings require [separate verification](docs/BGG_INTEGRATION.md).
+## BoardGameGeek covers and ranks
+
+bg-stats does not need a BGG API key for covers, ranks and ratings.
+
+- **Covers.** Your BG Stats export has a BGG image link for each game. Your browser loads the covers from BGG's image server (`cf.geekdo-images.com`). bg-stats ignores links to other hosts. If an image does not load, the game shows its generated art. To keep every request on your server, clear **Settings › Show BGG cover images**.
+- **Ranks and ratings.** Sign in on BGG and download the daily rank file from [boardgamegeek.com/data_dumps/bg_ranks](https://boardgamegeek.com/data_dumps/bg_ranks). Upload the ZIP or the CSV in **Settings › BoardGameGeek data**. bg-stats reads the date from the file name, or asks for it. A newer file replaces the current data. An older file is refused. Each upload adds a point to the rank history of your games. The data stays when you import a new backup.
+- The game page shows the BGG rank, average rating, number of ratings, category ranks and the earliest recorded rank. **Games › Library** has the **BGG rank** and **BGG average** columns and the **BGG rank** sort. **Games › BGG matches** shows the rank for each title. A manual match changes which BGG row a game uses.
+- Live BGG access (weight, mechanics, categories) is still disabled. It needs an approved BGG application. See [BGG integration](docs/BGG_INTEGRATION.md).
 
 ## Plays, groups and streaks
 

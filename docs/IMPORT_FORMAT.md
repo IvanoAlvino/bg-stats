@@ -25,7 +25,7 @@ The observed Android export reports BG Stats v6.15.1. Field names below come fro
 | Source path | Interpretation |
 | --- | --- |
 | `userInfo` | Read `appVersion`, `exportDate` and `meRefId`. Resolve the personal player through `players[].id`. Do not retain device details or assume the first player is the owner. |
-| `games[]` | Index `id` and `uuid`. Preserve `name`, `bggId`, `bggName`, `bggYear`, `designers`, `urlImage`, `urlThumb`, `minAge`, player/time ranges, `rating` and scoring flags. |
+| `games[]` | Index `id` and `uuid`. Preserve `name`, `bggId`, `bggName`, `bggYear`, `designers`, `urlImage`, `urlThumb`, `minAge`, player/time ranges, `rating` and scoring flags. The browser loads `urlThumb` and `urlImage` as covers only when they are HTTPS links to `cf.geekdo-images.com`. The server never fetches them. |
 | `games[].copies[]` | Link to parent. Preserve `uuid`, `bggCollId`, `bggVersionId`, `versionName`, `year`, status flags and `wishlistStatus` independently. |
 | `players[]` | Index `id` and `uuid`. Import `name`, `isAnonymous`, optional tags and metadata including `isNpc`. |
 | `locations[]` | Index `id` and `uuid`. Retain display name. |

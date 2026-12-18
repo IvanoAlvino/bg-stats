@@ -1,5 +1,8 @@
 import type { Game } from "@/domain/preview";
-import { useId } from "react";
+import { createContext, useContext, useId, useState } from "react";
+
+// Settings › Show BGG cover images. Off keeps every request on this server.
+export const Covers = createContext(true);
 
 const palettes = [
   ["#66ceca", "#ffde96", "#316879", "#072f38"],
@@ -11,7 +14,26 @@ const palettes = [
   ["#ffaa4f", "#fce2bc", "#c6482a", "#453231"],
   ["#37405c", "#dd975f", "#402628", "#101725"],
 ];
-export function Art({ game }: { game: Game }) {
+export function Art({ game, large }: { game: Game; large?: boolean }) {
+  const covers = useContext(Covers);
+  const src = large ? (game.image ?? game.thumb) : game.thumb;
+  const [failed, setFailed] = useState<string>();
+  if (covers && src && failed !== src)
+    return (
+      <img
+        className="art cover-image"
+        src={src}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        referrerPolicy="no-referrer"
+        onError={() => setFailed(src)}
+      />
+    );
+  return <Generated game={game} />;
+}
+
+function Generated({ game }: { game: Game }) {
   // Derive the fallback from the stable identity, even after an import renumbers games.
   const seed = Array.from(game.uuid ?? game.name).reduce(
     (h, ch) => Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0,

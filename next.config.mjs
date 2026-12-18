@@ -12,7 +12,7 @@ const config = {
           {
             key: "Content-Security-Policy",
             value:
-              "object-src 'none'; base-uri 'self'; frame-ancestors 'none'; img-src 'self' data: blob:",
+              "object-src 'none'; base-uri 'self'; frame-ancestors 'none'; img-src 'self' data: blob: https://cf.geekdo-images.com",
           },
         ],
       },
