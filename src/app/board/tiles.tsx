@@ -370,6 +370,9 @@ function Collection({ widget: w, population: s, board }: TileProps) {
       ) : (
         <p>No owned titles in this selection.</p>
       )}
+      <button className="link mt-3" onClick={() => board.collection(s.filters)}>
+        Collection Insights <ArrowRight />
+      </button>
     </>
   );
 }

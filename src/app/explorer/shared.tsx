@@ -16,10 +16,11 @@ import { Art } from "../art";
 
 export type ExplorerProps = {
   view: View;
+  today: string;
   inspect: (title: string, rows: Play[], filters: Filters) => void;
   analyze: (item: Pick<View, "analysisGame" | "focusPlayer">) => void;
   update: (patch: Partial<View>) => void;
-  open: (target: Target) => void;
+  open: (target: Target, filters?: Filters) => void;
   library: Library;
   all: Play[];
   plays: Play[];

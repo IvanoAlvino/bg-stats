@@ -1,10 +1,17 @@
+import type { Ownership, TitleList } from "@/domain/collection";
 import { useEffect, useRef, useState } from "react";
 import type { Play, Player } from "@/domain/preview";
 import type { LibraryTab } from "@/domain/explorer";
 import { emptyFilters, type Dimension, type Filters } from "@/domain/workspace";
 
 type Page =
-  "Analytics" | "Dashboard" | "Games" | "Players" | "Locations" | "Plays";
+  | "Analytics"
+  | "Collection"
+  | "Dashboard"
+  | "Games"
+  | "Players"
+  | "Locations"
+  | "Plays";
 export type Target =
   | { kind: Dimension; item: Player; copy?: string }
   | { kind: "play"; play: Play };
@@ -16,6 +23,15 @@ export type View = {
   mode: string;
   sort: string;
   section: string;
+  ownership?: Ownership;
+  titleList?: TitleList;
+  inactiveDays?: number;
+  maxUses?: number;
+  copyGroup?: string;
+  moneyGroup?: string;
+  acquisitionPeriod?: string;
+  granularity?: "Year" | "Month";
+  collectionSort?: string;
   analysisGame?: number;
   focusPlayer?: number;
   opponent?: number;

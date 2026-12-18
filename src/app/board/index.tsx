@@ -46,6 +46,7 @@ export type BoardProps = {
   years: string[];
   today: string;
   open: (target: Target, filters?: Filters) => void;
+  collection: (filters: Filters) => void;
   inspect: (title: string, rows: Play[], filters: Filters) => void;
   clear: () => void;
 };

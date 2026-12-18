@@ -5,6 +5,7 @@ import {
   ChartNoAxesCombined,
   LayoutDashboard,
   LibraryBig,
+  Boxes,
   History,
   UsersRound,
   Settings2,
@@ -51,6 +52,7 @@ const pages = [
   ["Dashboard", LayoutDashboard],
   ["Analytics", ChartNoAxesCombined],
   ["Games", LibraryBig],
+  ["Collection", Boxes],
   ["Plays", History],
   ["Players", UsersRound],
   ["Locations", MapPin],
@@ -133,7 +135,19 @@ export default function Dashboard({
         .sort((a, b) => b.date.localeCompare(a.date)),
     [library, prefs.timeZone],
   );
-  const years = [...new Set(all.map((p) => p.date.slice(0, 4)))];
+  const years = [
+    ...new Set([
+      ...all.map((p) => p.date.slice(0, 4)),
+      ...(library.games ?? []).flatMap(
+        (g) =>
+          g.copies?.flatMap((c) =>
+            c.acquired ? [c.acquired.slice(0, 4)] : [],
+          ) ?? [],
+      ),
+    ]),
+  ]
+    .sort()
+    .reverse();
   const bounds = dateBounds(filters, today, prefs.weekStart);
   const activePlays = all.filter((p) => !p.ignored);
   const plays = activePlays.filter(
@@ -147,7 +161,13 @@ export default function Dashboard({
     open({ kind, item });
   }
   function apply(next: Filters) {
-    update({ filters: next, query: "", drill: undefined });
+    update({
+      filters: next,
+      query: "",
+      drill: undefined,
+      acquisitionPeriod: undefined,
+      moneyGroup: undefined,
+    });
   }
   const stars = temp ? localStars : prefs.favorites;
   async function favorite(game: Game) {
@@ -295,7 +315,9 @@ export default function Dashboard({
                   ? target.kind === "play"
                     ? "Play details"
                     : target.item.name
-                  : page}
+                  : page === "Collection"
+                    ? "Collection Insights"
+                    : page}
               </h1>
               <p>
                 {target
@@ -377,6 +399,7 @@ export default function Dashboard({
           )}
           {page !== "Dashboard" ? (
             <Explorer
+              today={today}
               inspect={inspect}
               analyze={(item) =>
                 navigate(
@@ -423,6 +446,9 @@ export default function Dashboard({
               today={today}
               open={open}
               inspect={inspect}
+              collection={(selection) =>
+                navigate("Collection", undefined, "All", undefined, selection)
+              }
               clear={() => apply(emptyFilters())}
             />
           )}
