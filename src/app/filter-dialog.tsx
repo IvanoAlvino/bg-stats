@@ -145,111 +145,7 @@ export function FilterDialog({
             options={periodOptions(years, draft.period)}
             change={(period) => change({ period })}
           />
-          <Choice
-            label="Play mode"
-            value={draft.mode}
-            options={["Any", "Cooperative", "Competitive", "Teams", "Solo"]}
-            change={(mode) => change({ mode: mode as Filters["mode"] })}
-          />
-          {draft.period === "Custom" &&
-            (["start", "end"] as const).map((k) => (
-              <label key={k}>
-                {k === "start" ? "From" : "Through"}
-                <input
-                  type="date"
-                  required
-                  value={draft[k]}
-                  onChange={(e) => change({ [k]: e.target.value })}
-                />
-              </label>
-            ))}
-          {dimensions.map((kind) => {
-            const selected = draft[kind];
-            const choices = items[kind];
-            return (
-              <div key={kind}>
-                <label>
-                  {labels[kind]}
-                  <select
-                    value=""
-                    disabled={!choices.length || selected.length >= 100}
-                    onChange={(e) => {
-                      if (e.target.value)
-                        change({ [kind]: [...selected, e.target.value] });
-                    }}
-                  >
-                    <option value="">
-                      {!choices.length
-                        ? "None recorded"
-                        : selected.length
-                          ? "Add another…"
-                          : "Any"}
-                    </option>
-                    {choices.map((item) => (
-                      <option
-                        key={keyFor(item)}
-                        value={keyFor(item)}
-                        disabled={selected.includes(keyFor(item))}
-                      >
-                        {item.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                {!!selected.length && (
-                  <div className="chips">
-                    {selected.map((id) => (
-                      <button
-                        type="button"
-                        key={id}
-                        onClick={() =>
-                          change({ [kind]: selected.filter((v) => v !== id) })
-                        }
-                      >
-                        {choices.find((v) => keyFor(v) === id)?.name ??
-                          "Missing record"}
-                        <X size={14} />
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-          <Choice
-            label="Match selected players"
-            value={draft.match}
-            options={["Any", "All", "Exact"]}
-            change={(match) => change({ match: match as Filters["match"] })}
-          />
-          {(
-            [
-              ["Player count", "minPlayers", "maxPlayers"],
-              ["Duration (minutes)", "minMinutes", "maxMinutes"],
-            ] as const
-          ).map(([label, from, to]) => (
-            <fieldset key={label}>
-              <legend>{label}</legend>
-              <div className="flex gap-2">
-                {[from, to].map((k) => (
-                  <input
-                    key={k}
-                    type="number"
-                    min={1}
-                    max={1000000}
-                    aria-label={label + (k === from ? " minimum" : " maximum")}
-                    placeholder={k === from ? "Min" : "Max"}
-                    value={draft[k] ?? ""}
-                    onChange={(e) =>
-                      change({
-                        [k]: e.target.value ? Number(e.target.value) : null,
-                      })
-                    }
-                  />
-                ))}
-              </div>
-            </fieldset>
-          ))}
+          <Conditions draft={draft} change={change} items={items} />
         </div>
         {widget ? null : scope !== "local" ? (
           <label className="block mt-4">
@@ -293,5 +189,129 @@ export function FilterDialog({
         </div>
       </form>
     </Modal>
+  );
+}
+
+export function Conditions({
+  draft,
+  change,
+  items,
+  hideGames = false,
+}: {
+  draft: Filters;
+  change: (patch: Partial<Filters>) => void;
+  items: Catalog;
+  hideGames?: boolean;
+}) {
+  return (
+    <>
+      <Choice
+        label="Play mode"
+        value={draft.mode}
+        options={["Any", "Cooperative", "Competitive", "Teams", "Solo"]}
+        change={(mode) => change({ mode: mode as Filters["mode"] })}
+      />
+      {draft.period === "Custom" &&
+        (["start", "end"] as const).map((k) => (
+          <label key={k}>
+            {k === "start" ? "From" : "Through"}
+            <input
+              type="date"
+              required
+              value={draft[k]}
+              onChange={(e) => change({ [k]: e.target.value })}
+            />
+          </label>
+        ))}
+      {dimensions
+        .filter((k) => !hideGames || k !== "games")
+        .map((kind) => {
+          const selected = draft[kind];
+          const choices = items[kind];
+          return (
+            <div key={kind}>
+              <label>
+                {labels[kind]}
+                <select
+                  value=""
+                  disabled={!choices.length || selected.length >= 100}
+                  onChange={(e) => {
+                    if (e.target.value)
+                      change({ [kind]: [...selected, e.target.value] });
+                  }}
+                >
+                  <option value="">
+                    {!choices.length
+                      ? "None recorded"
+                      : selected.length
+                        ? "Add another…"
+                        : "Any"}
+                  </option>
+                  {choices.map((item) => (
+                    <option
+                      key={keyFor(item)}
+                      value={keyFor(item)}
+                      disabled={selected.includes(keyFor(item))}
+                    >
+                      {item.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {!!selected.length && (
+                <div className="chips">
+                  {selected.map((id) => (
+                    <button
+                      type="button"
+                      key={id}
+                      onClick={() =>
+                        change({ [kind]: selected.filter((v) => v !== id) })
+                      }
+                    >
+                      {choices.find((v) => keyFor(v) === id)?.name ??
+                        "Missing record"}
+                      <X size={14} />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      <Choice
+        label="Match selected players"
+        value={draft.match}
+        options={["Any", "All", "Exact"]}
+        change={(match) => change({ match: match as Filters["match"] })}
+      />
+      {(
+        [
+          ["Player count", "minPlayers", "maxPlayers"],
+          ["Duration (minutes)", "minMinutes", "maxMinutes"],
+        ] as const
+      ).map(([label, from, to]) => (
+        <fieldset key={label}>
+          <legend>{label}</legend>
+          <div className="flex gap-2">
+            {[from, to].map((k) => (
+              <input
+                key={k}
+                type="number"
+                min={1}
+                max={1000000}
+                aria-label={label + (k === from ? " minimum" : " maximum")}
+                placeholder={k === from ? "Min" : "Max"}
+                value={draft[k] ?? ""}
+                onChange={(e) =>
+                  change({
+                    [k]: e.target.value ? Number(e.target.value) : null,
+                  })
+                }
+              />
+            ))}
+          </div>
+        </fieldset>
+      ))}
+    </>
   );
 }

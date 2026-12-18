@@ -1,3 +1,4 @@
+import type { Goals } from "../goals/use-goals";
 import type { Correction } from "@/domain/sessions";
 import { createContext, useContext, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight, Search, Star, X } from "lucide-react";
@@ -21,6 +22,7 @@ export type ExplorerProps = {
   showSession: (id: string) => void;
   view: View;
   today: string;
+  goals: Goals;
   inspect: (title: string, rows: Play[], filters: Filters) => void;
   analyze: (item: Pick<View, "analysisGame" | "focusPlayer">) => void;
   update: (patch: Partial<View>) => void;

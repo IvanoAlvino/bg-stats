@@ -25,6 +25,7 @@ export type DiscoveryInput = {
   choices: Choices;
   query: string;
   records: CatalogRecord[];
+  challenges?: Map<string, string>;
 };
 const owned = (g: Game) => g.copies?.some((c) => c.status.includes("Owned"));
 const marked = (g: Game, status: string) =>
@@ -205,6 +206,8 @@ export function discover(input: DiscoveryInput) {
     if (gap && !unknown.length && !expansionOnly)
       add(3, "No confirmed fit among owned games");
     if (!buy) {
+      const goal = input.challenges?.get(keyFor(game));
+      if (goal) add(5, "Unfinished grid · " + goal);
       const boost = choices.priority === "Less played" ? 3 : 1;
       if (!lifetime.length) add(5 * boost, "No recorded plays");
       else if (!evidence.length) add(3 * boost, "Unused in this selection");

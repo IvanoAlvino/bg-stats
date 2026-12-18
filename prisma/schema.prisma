@@ -226,3 +226,10 @@ model SessionOverride {
   action       String
   previousUuid String?
 }
+
+// Web challenges outlive library replacements. Progress is always derived.
+model GoalState {
+  id Int @id
+  revision Int @default(0)
+  definitions Json @default("[]")
+}

@@ -1,3 +1,4 @@
+import { template } from "../src/domain/goals.ts";
 import { checkQueue } from "./catalog-stack.mjs";
 import { initialDashboard } from "../src/domain/layout.ts";
 import { createHash } from "node:crypto";
@@ -96,6 +97,41 @@ test(
       assert.equal((await confirm(b, initial.token)).status, 409);
       assert.equal((await confirm(a, initial.token)).status, 200);
       assert.equal((await confirm(a, initial.token)).status, 409);
+      const goal = {
+        ...template("00000000-0000-4000-8000-000000000101", "2025-01-01"),
+        name: "Yearly games",
+        kind: "Fixed grid",
+        amount: 1,
+      };
+      goal.filters.games = [a.games[0].uuid];
+      const saveGoals = (patch = {}, origin = base) =>
+        fetch(base + "/api/goals", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json", Origin: origin },
+          body: JSON.stringify({
+            libraryRevision: 1,
+            revision: 0,
+            definitions: [goal],
+            ...patch,
+          }),
+        });
+      assert.equal((await saveGoals({}, "https://other.invalid")).status, 403);
+      assert.equal(
+        (
+          await saveGoals({
+            definitions: [
+              { ...goal, filters: { ...goal.filters, games: ["local:0"] } },
+            ],
+          })
+        ).status,
+        422,
+      );
+      assert.equal(
+        (await saveGoals({ definitions: [{ ...goal, count: 8 }] })).status,
+        422,
+      );
+      const goalWrites = await Promise.all([saveGoals(), saveGoals()]);
+      assert.deepEqual(goalWrites.map((r) => r.status).sort(), [200, 409]);
       const sessionEdits = (revision) =>
         fetch(base + "/api/sessions?revision=" + revision);
       const playUuid = a.plays[0].uuid;
@@ -295,6 +331,19 @@ test(
         200,
       );
       assert.deepEqual(await (await sessionEdits(3)).json(), []);
+      assert.equal(
+        (await saveGoals({ revision: 1, definitions: [] })).status,
+        409,
+      );
+      assert.deepEqual(
+        await one('SELECT revision,definitions FROM "GoalState" WHERE id=1'),
+        { revision: 1, definitions: [goal] },
+      );
+      assert.equal(
+        (await saveGoals({ libraryRevision: 3, revision: 1, definitions: [] }))
+          .status,
+        200,
+      );
       const saved = await one(
         'SELECT revision,data FROM "DashboardState" WHERE id=2',
       );

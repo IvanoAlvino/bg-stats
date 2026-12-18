@@ -9,7 +9,7 @@ Personal dashboard for exploring a BG Stats Android JSON export. Built with Next
 3. Choose **Confirm import** within 15 minutes. For subsequent imports, check the replacement box and choose **Replace library**. The browser sends the same file again. The server verifies its digest and rejects expired or superseded previews.
 4. The dashboard reloads with the saved library and selects your player from the export. Open **Last import** to review coverage later. Games played and players on the dashboard count participation, so they can be lower than the full library counts.
 
-**Full replacement.** Each successful import replaces the previous imported records in one transaction. Preferences, dashboards, favorites, BGG matches, session corrections and saved filters survive. A failed transaction leaves the previous library intact. Keep your original JSON files separately. To undo a successful replacement, import your previous file again.
+**Full replacement.** Each successful import replaces the previous imported records in one transaction. Preferences, dashboards, favorites, BGG matches, session corrections, web challenges and saved filters survive. A failed transaction leaves the previous library intact. Keep your original JSON files separately. To undo a successful replacement, import your previous file again.
 
 **Browser only** is still available under **Open backup**. It previews plays locally without sending the selected file. Closing the preview or refreshing returns to the saved library, or to sample data before the first import.
 
@@ -68,6 +68,17 @@ Live BGG access is disabled. Discover works offline with your imported library. 
 
 See the [activity rules](docs/ANALYTICS.md#activity) for how missing times, daylight saving and uncertain outcomes are handled.
 
+## Goals
+
+1. Open **Goals → New challenge**. Choose a fixed grid to select specific games, or a dynamic grid to let your most played games fill the rows. For example, a 10 × 10 requires ten games with ten plays each. You can also target total plays, distinct games, active days or minutes.
+2. Set a date range with **Once**, or repeat **Monthly** or **Yearly**. The first period starts on your chosen date. Subsequent periods follow calendar months or years. Use **Play conditions** for players, venues, play mode, player count or duration.
+3. Save the challenge. Earlier plays count automatically, including plays from before you created it. Use the date arrows to review earlier periods and **View credited plays** to inspect the evidence. Editing recalculates past periods too. Deleting a challenge leaves the plays intact.
+4. Open **Achievements** for automatic Bronze, Silver and Gold awards. Choose an unlock date to see the plays that earned that tier. Personal achievements use the player profile from the export.
+
+Each challenge uses its own conditions independently of the dashboard filters. **Challenge pace** appears in the default dashboard. For a saved layout, choose **Edit dashboard → Add widget → Personal → Challenge pace**. Discover gives extra weight to unfinished games in active grids.
+
+Web challenges persist on the server through replacement imports. Missing titles keep their fixed slots until the matching game UUID returns or you edit the selection. Progress and awards recalculate from the available history. Sample and browser-only changes are temporary. Android challenge data remains separate until its format is verified. See the [scoring rules](docs/ANALYTICS.md#goals-and-achievements).
+
 ## Core Explorer
 
 - **Games** includes unplayed titles and expansion-only uses. Switch between grid, list, table and shelf, choose columns in table view, or search for a title, designer or edition. Each collection tab counts distinct titles. Different copies of a game can qualify it for multiple tabs.
@@ -103,7 +114,7 @@ Docker publishes the app on **all host interfaces**. There is **no login**. Rest
 
 ## Upgrade an existing stack
 
-Use **Pull and redeploy** with a fresh build of `main`. Keep the same stack, database volume and password. Pending database migrations run at startup. Activity can use an existing server import immediately. Existing server imports, favorites, presets and your theme remain in place. No new environment variables are required.
+Use **Pull and redeploy** with a fresh build of `main`. Keep the same stack, database volume and password. Pending database migrations run at startup. Goals can use an existing server import immediately. Existing server imports, favorites, presets and your theme remain in place. No new environment variables are required.
 
 If upgrading directly from the foundation release, open the backup again to persist it. The previous browser-only preview cannot be recovered from the server.
 

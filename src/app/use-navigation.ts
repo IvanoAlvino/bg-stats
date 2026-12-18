@@ -6,6 +6,7 @@ import type { LibraryTab } from "@/domain/explorer";
 import { emptyFilters, type Dimension, type Filters } from "@/domain/workspace";
 
 type Page =
+  | "Goals"
   | "Activity"
   | "Discover"
   | "Analytics"
@@ -26,6 +27,8 @@ export type View = {
   mode: string;
   sort: string;
   section: string;
+  goalId?: string;
+  goalDate?: string;
   activityDate?: string;
   activityMetric?: string;
   calendar?: string;
@@ -125,7 +128,10 @@ export function useNavigation(sample: boolean) {
     tab: LibraryTab = "All",
     drill?: Drill,
     filters = view.filters,
-    analysis?: Pick<View, "analysisGame" | "focusPlayer" | "sessionPlay">,
+    analysis?: Pick<
+      View,
+      "analysisGame" | "focusPlayer" | "sessionPlay" | "goalId"
+    >,
   ) {
     const next: View = {
       ...start(sample),
@@ -133,17 +139,19 @@ export function useNavigation(sample: boolean) {
       page,
       target,
       section:
-        page === "Activity"
-          ? analysis?.sessionPlay
-            ? "Sessions"
-            : "Calendar"
-          : page === "Discover"
-            ? "Play"
-            : analysis?.focusPlayer !== undefined
-              ? "Head-to-head"
-              : target?.kind === "games" && target.copy
-                ? "Copies"
-                : "Overview",
+        page === "Goals"
+          ? "Challenges"
+          : page === "Activity"
+            ? analysis?.sessionPlay
+              ? "Sessions"
+              : "Calendar"
+            : page === "Discover"
+              ? "Play"
+              : analysis?.focusPlayer !== undefined
+                ? "Head-to-head"
+                : target?.kind === "games" && target.copy
+                  ? "Copies"
+                  : "Overview",
       expandedCopy: target?.kind === "games" ? target.copy : undefined,
       tab,
       drill,

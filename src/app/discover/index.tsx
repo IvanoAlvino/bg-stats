@@ -1,3 +1,4 @@
+import { gridSuggestions } from "@/domain/goals";
 import {
   Clock3,
   Dices,
@@ -442,7 +443,7 @@ function Designers({ items }: { items: ReturnType<typeof discover>["items"] }) {
 }
 
 export default function Discover() {
-  const { view, update, plays, all, stars, library } = useExplorer();
+  const { view, update, plays, all, stars, library, goals } = useExplorer();
   const catalogData = useCatalog();
   const { section } = view,
     buy = section === "Buy";
@@ -458,6 +459,7 @@ export default function Discover() {
     buy,
     query: view.query,
     records: catalogData.data.records,
+    challenges: gridSuggestions(goals.current),
   });
   const weights = results.items.some((i) => i.weight !== undefined);
   return (
