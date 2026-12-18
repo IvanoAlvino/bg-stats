@@ -21,6 +21,7 @@ model Settings {
   timeZone     String   @default("Europe/Rome")
   currency     String   @default("EUR")
   numberFormat String   @default("1.234,56")
+  favorites    String[] @default([])
   savedFilters Json     @default("[]")
   updatedAt    DateTime @default(now()) @updatedAt
 }

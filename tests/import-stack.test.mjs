@@ -53,6 +53,10 @@ test(
       );
       const settings = await one('SELECT * FROM "Settings"');
       const a = fixture();
+      a.plays[0].comments = "Test note for detail view";
+      a.plays[0].playImages = ["private-device-path.jpg"];
+      const details = (revision) =>
+        fetch(base + "/api/plays/" + a.plays[0].uuid + "?revision=" + revision);
       assert.equal(
         (await post("preview", a, { Origin: "https://other.invalid" })).status,
         403,
@@ -75,6 +79,21 @@ test(
       assert.equal((await confirm(b, initial.token)).status, 409);
       assert.equal((await confirm(a, initial.token)).status, 200);
       assert.equal((await confirm(a, initial.token)).status, 409);
+      const response = await details(1);
+      assert.equal(response.status, 200);
+      assert.match(response.headers.get("cache-control"), /no-store/);
+      const extra = await response.json();
+      assert.equal(extra.notes, a.plays[0].comments);
+      assert.equal(
+        extra.rows[0].cells.find((c) => c.position === 0).value,
+        "0",
+      );
+      assert.equal(extra.photoCount, 1);
+      assert.doesNotMatch(JSON.stringify(extra), /private-device-path/);
+      assert.doesNotMatch(
+        await (await fetch(base)).text(),
+        /Test note for detail view|private-device-path/,
+      );
       assert.deepEqual(
         await one(
           'SELECT "resultPosition",score::float FROM "ScoreCell" ORDER BY "resultPosition" LIMIT 1',
@@ -144,6 +163,8 @@ test(
       }
       assert.deepEqual(await one('SELECT * FROM "Settings"'), settings);
       assert.equal((await current()).revision, 3);
+      assert.equal((await details(1)).status, 409);
+      assert.equal((await details(3)).status, 404);
     } finally {
       await sql.end();
     }

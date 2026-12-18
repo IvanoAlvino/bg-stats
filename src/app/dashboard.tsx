@@ -1,5 +1,5 @@
 "use client";
-import { useId, useRef, useState, useEffect, useMemo } from "react";
+import { useId, useState, useEffect, useMemo } from "react";
 import dynamic from "next/dynamic";
 import {
   LayoutDashboard,
@@ -20,7 +20,7 @@ import {
   MapPin,
   SlidersHorizontal,
   Search,
-  ChevronLeft,
+  ArrowLeft,
   ChevronRight,
   Boxes,
 } from "lucide-react";
@@ -43,7 +43,6 @@ import {
   emptyFilters,
   keyFor,
   matchesPlay,
-  normalizeSearch,
   numberText,
   playDay,
   timestamp,
@@ -51,6 +50,7 @@ import {
   type Dimension,
   type Filters,
 } from "@/domain/workspace";
+import { Explorer } from "./explorer";
 import { useNavigation } from "./use-navigation";
 import { SearchDialog, SettingsDialog } from "./workspace-dialogs";
 import { FilterDialog, periodOptions } from "./filter-dialog";
@@ -188,20 +188,35 @@ export default function Dashboard({
   const [temp, setTemp] = useState<Library>();
   const library = temp ?? saved?.library ?? demo;
   const [modal, setModal] = useState<"open" | "details">();
-  const { view, update, navigate, reset } = useNavigation(library.sample);
-  const { page, filters, query } = view;
+  const { view, update, navigate, reset, open } = useNavigation(library.sample);
+  const { page, filters, target } = view;
   const [prefs, setPrefs] = useState(initialPrefs);
   const { collapsed } = prefs;
   const light = prefs.theme === "light";
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [hours, setHours] = useState(false);
-  const [detail, setDetail] = useState<Play>();
+  const [localStars, setLocalStars] = useState<string[]>([]);
   const [panel, setPanel] = useState<
     "search" | "settings" | "filters" | "custom"
   >();
   const close = () => setPanel(undefined);
-  const playDialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (!target) return;
+    const escape = (event: KeyboardEvent) => {
+      if (
+        event.key === "Escape" &&
+        !document.querySelector("dialog[open]") &&
+        !(
+          event.target instanceof HTMLInputElement ||
+          event.target instanceof HTMLSelectElement
+        )
+      )
+        history.back();
+    };
+    window.addEventListener("keydown", escape);
+    return () => window.removeEventListener("keydown", escape);
+  }, [target]);
   const [now, setNow] = useState(initialNow);
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 60000);
@@ -221,9 +236,10 @@ export default function Dashboard({
   const items = useMemo(() => catalog(library), [library]);
   const all = useMemo(
     () =>
-      library.plays
-        .map((p) => ({
+      [...library.plays, ...(library.ignored ?? [])]
+        .map((p, i) => ({
           ...p,
+          uuid: p.uuid ?? "local-" + i,
           originalDate: p.date,
           date: playDay(p.date, prefs),
         }))
@@ -232,35 +248,33 @@ export default function Dashboard({
   );
   const years = [...new Set(all.map((p) => p.date.slice(0, 4)))];
   const bounds = dateBounds(filters, today, prefs.weekStart);
-  const plays = all.filter((p) => matchesPlay(p, filters, bounds));
+  const activePlays = all.filter((p) => !p.ignored);
+  const plays = activePlays.filter((p) => matchesPlay(p, filters, bounds));
   const active = chips(filters, items, prefs);
   const stats = totals(plays);
-  const { labels, values } = series(plays, bounds);
-  const term = normalizeSearch(query);
-  const matches = (item: Player) => normalizeSearch(item.name).includes(term);
-  const peopleOrPlaces = (p: Play) =>
-    page === "Players" ? p.players : p.place ? [p.place] : [];
-  const found = plays.filter((p) =>
-    page === "Players" || page === "Locations"
-      ? peopleOrPlaces(p).some(matches)
-      : matches(p.game),
-  );
-  const size = 20;
-  const index = view.index < found.length ? view.index : 0;
+  const { labels, values } =
+    page === "Dashboard" ? series(plays, bounds) : { labels: [], values: [] };
   function choose(kind: Dimension, item: Player) {
     close();
-    navigate("Plays", {
-      ...filters,
-      [kind]: [keyFor(item)],
-      match: kind === "players" ? "Any" : filters.match,
-    });
+    open({ kind, item });
   }
   function apply(next: Filters) {
     update({ filters: next, query: "" });
   }
-  function showPlay(p: Play) {
-    setDetail(p);
-    playDialog.current?.showModal();
+  function showPlay(play: Play) {
+    open({ kind: "play", play });
+  }
+  const stars = temp ? localStars : prefs.favorites;
+  async function favorite(game: Game) {
+    const id = keyFor(game);
+    const next = stars.includes(id)
+      ? stars.filter((v) => v !== id)
+      : [...stars, id];
+    if (temp) setLocalStars(next);
+    else if (!(await save({ favorites: next })))
+      setError(
+        "Couldn’t update favorites. Check your connection or the 1,500 favorite limit.",
+      );
   }
   async function save(patch: Partial<Preferences>) {
     setSaving(true);
@@ -324,7 +338,12 @@ export default function Dashboard({
             <Settings2 />
             <span>Settings</span>
           </button>
-          <div className="profile">
+          <button
+            className="profile"
+            title="My profile"
+            disabled={!library.me}
+            onClick={() => library.me && choose("players", library.me)}
+          >
             <i>{library.me?.name.slice(0, 1).toUpperCase() || "?"}</i>
             <span className="min-w-0">
               <strong className="truncate block">
@@ -338,7 +357,7 @@ export default function Dashboard({
                     : "My library"}
               </small>
             </span>
-          </div>
+          </button>
         </div>
       </aside>
       <main>
@@ -381,53 +400,72 @@ export default function Dashboard({
           {error && <p role="alert">{error}</p>}
           <header>
             <div>
-              <h1>{page}</h1>
+              {target && (
+                <button className="link" onClick={() => history.back()}>
+                  <ArrowLeft /> Back
+                </button>
+              )}
+              <h1 tabIndex={-1}>
+                {target
+                  ? target.kind === "play"
+                    ? "Play details"
+                    : target.item.name
+                  : page}
+              </h1>
               <p>
-                {page === "Dashboard"
-                  ? library.sample
-                    ? "Sample data · Open a backup to explore your own plays."
-                    : temp
-                      ? "Browser only · Your saved library is unchanged."
-                      : saved && (
-                          <button
-                            className="link"
-                            onClick={() => setModal("details")}
-                          >
-                            Last import ·{" "}
-                            {timestamp(saved.info.importedAt, prefs)}
-                          </button>
-                        )
-                  : `${numberText(plays.length, prefs)} matching ${plays.length === 1 ? "play" : "plays"}`}
+                {target
+                  ? target.kind === "play"
+                    ? null
+                    : "Filtered history · " + filters.period
+                  : page === "Dashboard"
+                    ? library.sample
+                      ? "Sample data · Open a backup to explore your own plays."
+                      : temp
+                        ? "Browser only · Your saved library is unchanged."
+                        : saved && (
+                            <button
+                              className="link"
+                              onClick={() => setModal("details")}
+                            >
+                              Last import ·{" "}
+                              {timestamp(saved.info.importedAt, prefs)}
+                            </button>
+                          )
+                    : page === "Games"
+                      ? "Explore your collection and play history."
+                      : null}
               </p>
             </div>
-            <div className="flex items-center gap-2">
-              <label className="period">
-                <CalendarDays size={17} />
-                <select
-                  aria-label="Period"
-                  value={filters.period}
-                  onChange={(e) => {
-                    const period = e.target.value;
-                    if (period === "Custom") setPanel("custom");
-                    else apply({ ...filters, period });
-                  }}
+            {target?.kind !== "play" && (
+              <div className="flex items-center gap-2">
+                <label className="period">
+                  <CalendarDays size={17} />
+                  <select
+                    aria-label="Period"
+                    value={filters.period}
+                    onChange={(e) => {
+                      const period = e.target.value;
+                      if (period === "Custom") setPanel("custom");
+                      else apply({ ...filters, period });
+                    }}
+                  >
+                    {periodOptions(years, filters.period).map((y) => (
+                      <option key={y}>{y}</option>
+                    ))}
+                  </select>
+                  <ChevronDown size={16} />
+                </label>
+                <button
+                  className="filter-button"
+                  onClick={() => setPanel("filters")}
                 >
-                  {periodOptions(years, filters.period).map((y) => (
-                    <option key={y}>{y}</option>
-                  ))}
-                </select>
-                <ChevronDown size={16} />
-              </label>
-              <button
-                className="filter-button"
-                onClick={() => setPanel("filters")}
-              >
-                <SlidersHorizontal size={16} />
-                Filters
-              </button>
-            </div>
+                  <SlidersHorizontal size={16} />
+                  Filters
+                </button>
+              </div>
+            )}
           </header>
-          {!!active.length && (
+          {target?.kind !== "play" && !!active.length && (
             <div className="chips active-filters">
               {active.map(({ label, clear }, i) => (
                 <button
@@ -444,7 +482,22 @@ export default function Dashboard({
               </button>
             </div>
           )}
-          {!library.plays.length ? (
+          {page !== "Dashboard" ? (
+            <Explorer
+              view={view}
+              update={update}
+              open={open}
+              library={library}
+              all={all}
+              plays={plays}
+              bounds={bounds}
+              prefs={prefs}
+              favorite={favorite}
+              stars={stars}
+              saving={saving}
+              revision={temp ? undefined : saved?.info.revision}
+            />
+          ) : !library.plays.length ? (
             <article>
               <h2>No active plays</h2>
               <p>Your library is saved. Open another backup to replace it.</p>
@@ -460,7 +513,7 @@ export default function Dashboard({
                 Clear filters
               </button>
             </article>
-          ) : page === "Dashboard" ? (
+          ) : (
             <>
               <section className="metrics">
                 {measures.map(([key, label, Icon, color]) => (
@@ -527,7 +580,10 @@ export default function Dashboard({
                 <article>
                   <div className="heading">
                     <h2>Most played</h2>
-                    <button className="link" onClick={() => navigate("Games")}>
+                    <button
+                      className="link"
+                      onClick={() => navigate("Games", undefined, "Played")}
+                    >
                       View all <ArrowRight />
                     </button>
                   </div>
@@ -553,103 +609,6 @@ export default function Dashboard({
                 />
               </article>
             </>
-          ) : (
-            <article>
-              <div className="heading wrap">
-                <label className="search">
-                  <Search size={16} />
-                  <input
-                    aria-label="Search"
-                    value={query}
-                    placeholder={
-                      page === "Players"
-                        ? "Search players"
-                        : page === "Locations"
-                          ? "Search locations"
-                          : "Search games"
-                    }
-                    onChange={(e) => {
-                      update({ query: e.target.value });
-                    }}
-                  />
-                </label>
-              </div>
-              {!found.length ? (
-                <p className="py-8 text-center">
-                  No matching {page.toLowerCase()}.{" "}
-                  {query && (
-                    <button
-                      className="link"
-                      onClick={() => update({ query: "" })}
-                    >
-                      Clear search
-                    </button>
-                  )}
-                </p>
-              ) : page === "Games" ? (
-                <GameList
-                  prefs={prefs}
-                  plays={found}
-                  choose={(game) => choose("games", game)}
-                />
-              ) : page === "Players" || page === "Locations" ? (
-                <div className="games">
-                  {byFrequency(found, peopleOrPlaces)
-                    .filter((r) => matches(r.item))
-                    .map(({ item, count }) => (
-                      <button
-                        key={item.id}
-                        onClick={() =>
-                          choose(
-                            page === "Players" ? "players" : "locations",
-                            item,
-                          )
-                        }
-                      >
-                        <i className="avatar">
-                          {page === "Players" ? (
-                            item.name.slice(0, 1)
-                          ) : (
-                            <MapPin size={16} />
-                          )}
-                        </i>
-                        <strong className="flex-1 text-left truncate">
-                          {item.name}
-                        </strong>
-                        {numberText(count, prefs)}{" "}
-                        {count === 1 ? "play" : "plays"}
-                        <ChevronRight size={16} />
-                      </button>
-                    ))}
-                </div>
-              ) : (
-                <>
-                  <Plays
-                    prefs={prefs}
-                    plays={found.slice(index, index + size)}
-                    select={showPlay}
-                  />
-                  <div className="pagination">
-                    <button
-                      aria-label="Previous page"
-                      disabled={!index}
-                      onClick={() => update({ index: index - size })}
-                    >
-                      <ChevronLeft />
-                    </button>
-                    {index + 1}–{Math.min(index + size, found.length)} of{" "}
-                    {found.length}
-                    <button
-                      aria-label="Next page"
-                      disabled={index + size >= found.length}
-                      onClick={() => update({ index: index + size })}
-                    >
-                      <ChevronRight />
-                    </button>
-                  </div>
-                </>
-              )}
-            </article>
           )}
           <footer>
             {temp ? (
@@ -659,7 +618,7 @@ export default function Dashboard({
                   className="link"
                   onClick={() => {
                     setTemp(undefined);
-                    setDetail(undefined);
+                    setLocalStars([]);
                     reset(!saved);
                   }}
                 >
@@ -684,6 +643,7 @@ export default function Dashboard({
           onClose={() => setModal(undefined)}
           onLocal={(lib) => {
             setTemp(lib);
+            setLocalStars([]);
             reset(false);
             setModal(undefined);
           }}
@@ -700,7 +660,7 @@ export default function Dashboard({
           {...editor}
           items={items}
           years={years}
-          plays={all}
+          plays={activePlays}
           today={today}
           scope={temp ? "local" : library.sample ? "sample" : "saved"}
           initial={
@@ -717,35 +677,6 @@ export default function Dashboard({
           apply={apply}
         />
       )}
-      <dialog ref={playDialog} aria-label="Play details">
-        <div className="heading">
-          <h2>Play details</h2>
-          <button
-            aria-label="Close"
-            onClick={() => playDialog.current?.close()}
-          >
-            <X />
-          </button>
-        </div>
-        {detail && (
-          <>
-            <h3 className="flex items-center gap-3 mt-4">
-              <Art game={detail.game} />
-              {detail.game.name}
-            </h3>
-            <p>
-              {timestamp(detail.originalDate ?? detail.date, prefs)} ·{" "}
-              {detail.minutes ? format(detail.minutes) : "Duration unknown"}
-            </p>
-            {detail.place && <p>Location · {detail.place.name}</p>}
-            <p>Players · {detail.players.map((p) => p.name).join(", ")}</p>
-            <p>
-              Recorded winners ·{" "}
-              {detail.winners.map((p) => p.name).join(", ") || "None"}
-            </p>
-          </>
-        )}
-      </dialog>
     </div>
   );
 }

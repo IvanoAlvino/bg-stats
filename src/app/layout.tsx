@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { GeistSans } from "geist/font/sans";
 import "./globals.css";
+import "./explorer/explorer.css";
 
 export const metadata = {
   title: "BG Stats · Board game dashboard",

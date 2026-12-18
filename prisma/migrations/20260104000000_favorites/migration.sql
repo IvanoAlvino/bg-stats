@@ -1,0 +1,1 @@
+ALTER TABLE "Settings" ADD COLUMN "favorites" TEXT[] DEFAULT ARRAY[]::TEXT[];

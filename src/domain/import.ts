@@ -504,6 +504,9 @@ export function normalize(text: string) {
           "rounds",
           "rating",
         ]),
+        photoCount: Array.isArray(original.plays[i].playImages)
+          ? original.plays[i].playImages.length
+          : 0,
         tags: tagLinks(original.plays[i]),
         metadata: fields(m, [
           "playUsedGameCopy",

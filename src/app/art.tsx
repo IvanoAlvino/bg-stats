@@ -12,11 +12,25 @@ const palettes = [
   ["#37405c", "#dd975f", "#402628", "#101725"],
 ];
 export function Art({ game }: { game: Game }) {
-  const n = game.art ?? Math.abs(game.id) % 8;
+  // Derive the fallback from the stable identity, even after an import renumbers games.
+  const seed = Array.from(game.uuid ?? game.name).reduce(
+    (h, ch) => Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0,
+    2166136261,
+  );
+  const n = game.art ?? seed % palettes.length;
   const [sky, light, mid, dark] = palettes[n];
   const id = useId();
   return (
-    <svg viewBox="0 0 80 80" className="art" aria-hidden="true">
+    <svg
+      viewBox="0 0 80 80"
+      className="art"
+      aria-hidden="true"
+      style={
+        game.art !== undefined && game.id < 8
+          ? undefined
+          : { filter: "hue-rotate(" + ((seed >>> 8) % 360) + "deg)" }
+      }
+    >
       <defs>
         <linearGradient id={id} x2="0" y2="1">
           <stop stopColor={sky} />
@@ -29,7 +43,52 @@ export function Art({ game }: { game: Game }) {
         </radialGradient>
       </defs>
       <rect width="80" height="80" fill={`url(#${id})`} />
-      {n === 4 ? (
+      {n === 5 ? (
+        <>
+          <circle cx="40" cy="33" r="23" fill={light} />
+          <path
+            d="M0 54 16 32 23 43 33 25 43 41 61 19 80 46V80H0Z"
+            fill={mid}
+          />
+          <path
+            d="M0 58H80V80H0ZM40 23l4 15h-8zM31 38h18v23H31zM25 42h5v19h-5zM50 42h5v19h-5z"
+            fill={dark}
+          />
+          <path
+            d="M38 52v-8a2 2 0 0 1 4 0v8zm-6 10h13l9 3H38l-10 4h26l14 7H23l18-4H16z"
+            fill={light}
+          />
+        </>
+      ) : n === 6 ? (
+        <>
+          {Array.from({ length: 12 }, (_, i) => (
+            <path
+              key={i}
+              transform={"rotate(" + i * 30 + " 40 40)"}
+              d="M40 40Q15 9 40 3Q64 9 40 40Z"
+              fill={i % 2 ? dark : mid}
+              stroke={light}
+              strokeWidth="1.5"
+            />
+          ))}
+          <circle cx="40" cy="40" r="11" fill={light} />
+          <circle cx="40" cy="40" r="6" fill={dark} />
+        </>
+      ) : n === 7 ? (
+        <>
+          <circle cx="55" cy="23" r="13" fill={light} />
+          <path d="M0 42Q37 36 80 44V80H0" fill={mid} />
+          <path
+            d="M5 43L19 37V24H24V16H32V30H37V10H45V27H52V33H62V38L80 41V46L0 47Z"
+            fill={dark}
+          />
+          <path
+            d="M0 48H80L13 51 77 56 7 61 80 66V80H0Z"
+            fill={dark}
+            opacity=".7"
+          />
+        </>
+      ) : n === 4 ? (
         <g transform="rotate(45 40 40)">
           {Array.from({ length: 25 }, (_, i) => (
             <g

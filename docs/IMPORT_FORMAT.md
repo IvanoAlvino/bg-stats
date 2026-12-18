@@ -47,7 +47,7 @@ Several fields are strings containing JSON. Decode only recognized paths with bo
 | Play `metaData` | `playUsedGameCopy`, `playGameCopyUuid`, optional owner and version hints. Resolve UUID only after copies are indexed. |
 | Result `metaData` | `scoreUuid` and optional `isNpc`. Retain player-level NPC status when no explicit override exists. |
 | `scoresheet` | Version, `scoreType`, language, variant and ordered `groups` or `rounds`. Each contains `rows` with labels, template IDs, flags and a `scores` map. |
-| `playImages` | Array of references. Device paths do not include media. Do not open local paths or automatically fetch imported URLs. |
+| `playImages` | Array of references. Retain the count only. Device paths do not include media. Do not open local paths or automatically fetch imported URLs. |
 
 For a sheet cell, match its key against result score UUIDs and player UUIDs within that play. Accept a unique result only. Overlapping identifiers in the sample do not establish which namespace is canonical. Preserve unresolved cells with warnings. Keep templates without populated cells. Do not double-count subtotals or apply a negative sign twice. Recorded final scores remain authoritative.
 
