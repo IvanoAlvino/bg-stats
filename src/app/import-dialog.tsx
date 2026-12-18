@@ -2,6 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import { FileJson, Database, ArrowLeft, Check, X } from "lucide-react";
 import type { Summary, Review, LastImport } from "@/domain/import";
+import { localExplorer } from "@/domain/explorer";
+import { normalize } from "@/domain/import";
 import { preview, type Library } from "@/domain/preview";
 
 import {
@@ -135,7 +137,14 @@ export function ImportDialog({
       if (file.size > 32 * 1024 * 1024)
         throw Error("Choose a backup up to 32 MB.");
       if (local) {
-        onLocal(preview(await file.text()));
+        const text = await file.text();
+        const raw = JSON.parse(text);
+        // Legacy previews without stable identifiers only support the basic play list.
+        onLocal(
+          raw?.games?.[0]?.uuid && Array.isArray(raw.locations)
+            ? localExplorer(normalize(text))
+            : preview(text),
+        );
         return;
       }
       const res = await fetch(

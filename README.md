@@ -9,15 +9,24 @@ Personal dashboard for exploring a BG Stats Android JSON export. Built with Next
 3. Choose **Confirm import** within 15 minutes. For subsequent imports, check the replacement box and choose **Replace library**. The browser sends the same file again. The server verifies its digest and rejects expired or superseded previews.
 4. The dashboard reloads with the saved library and selects your player from the export. Open **Last import** to review coverage later. Games played and players on the dashboard count participation, so they can be lower than the full library counts.
 
-**Full replacement.** Each successful import replaces the previous imported records in one transaction. Preferences and saved filters survive. A failed transaction leaves the previous library intact. Keep your original JSON files separately. To undo a successful replacement, import your previous file again.
+**Full replacement.** Each successful import replaces the previous imported records in one transaction. Preferences, favorites and saved filters survive. A failed transaction leaves the previous library intact. Keep your original JSON files separately. To undo a successful replacement, import your previous file again.
 
 **Browser only** is still available under **Open backup**. It previews plays locally without sending the selected file. Closing the preview or refreshing returns to the saved library, or to sample data before the first import.
 
-The server stores normalized game, copy, player, location, play, expansion, result and score sheet records, plus selected metadata and the latest summary. This includes private notes and purchase details when present. There is no stored copy of the source file. Advanced exploration of copies, scores and metadata is on the [roadmap](docs/ROADMAP.md).
+The server stores normalized game, copy, player, location, play, expansion, result and score sheet records, plus selected metadata and the latest summary. This includes private notes and purchase details when present. There is no stored copy of the source file.
 
-## Explore plays
+## Core Explorer
 
-- Press **Ctrl K** or **⌘ K** to search games, players and locations across the library. Use ↑ and ↓, then Enter to open matching plays. Esc closes the dialog. A result replaces the selection in its category and keeps other filters. A game with no recorded plays can still appear in search.
+- **Games** includes unplayed titles and expansion-only uses. Switch between grid, list, table and shelf, choose columns in table view, or search for a title, designer or edition. Each collection tab counts distinct titles. Different copies of a game can qualify it for multiple tabs.
+- Open a game to see its filtered history, players, locations, score records, roles, expansions and copies. **Copies** shows edition details, original price and currency when available, and plays explicitly linked to each copy. A star adds a game to **Favorites**. Server favorites follow the game UUID across imports. Browser-only favorites disappear when the preview closes.
+- **Plays** offers table, card and timeline views. Narrow the history by recorded winner status, first plays, expansion, role or notes. Select **Ignored** to review excluded plays separately. Choosing an expansion in the global game filter includes sessions where it was used. Dashboard totals count each play once and count primary games separately from expansion uses.
+- Open a play for standings, team and role information, recorded scores, score sheet and notes. Follow the links to the game, edition, expansion, human participants or venue. **Back** and **Esc** return to the previous view. **Players** and **Locations** can include records with no matching activity via **All records**.
+- A dash marks an unknown value. Sheet rows retain their recorded values, including zero. Unassigned cells remain separate and recorded totals take precedence. Saved notes and sheets load when a play opens. If another import has replaced the library, reload to see the new data.
+- Artwork uses local illustrations. The app never fetches image URLs or opens device paths from a backup. New imports retain only a count of play photo references. Older imports show photos as unavailable.
+
+## Search and filters
+
+- Press **Ctrl K** or **⌘ K** to search games, players and locations across the library. Use ↑ and ↓, then Enter to open the corresponding detail page. Esc closes the dialog. The current filters stay active. A game with no recorded plays can still appear in search.
 - Choose a year, a relative period or **Custom** for an inclusive date range. **Filters** combines games, players, locations, play mode, player count and duration. Any selected game or location can match. For human players, choose **Any**, **All** or **Exact**. Duration ranges exclude plays with no recorded duration. Solo means one human participant.
 - Enter an optional preset name and choose **Apply filters**. To reuse a preset, select it in **Filters** and apply. Remove one with × and apply to save the change. Presets use the source UUIDs. A missing selection appears as **Missing record** until it returns or you remove it. Sample presets stay separate. Browser-only previews cannot save presets.
 - Use Back and Forward within the tab to return to a previous list, search, page and scroll position. Active filters carry across sections. Reloading resets navigation. Search terms and selected records stay out of the URL.
@@ -41,7 +50,7 @@ Docker publishes the app on **all host interfaces**. There is **no login**. Rest
 
 ## Upgrade an existing stack
 
-Use **Pull and redeploy** with a fresh build of `main`. Keep the same stack, database volume and password. The preferences migration runs at startup. Existing server imports and your theme remain in place. No new environment variables are required.
+Use **Pull and redeploy** with a fresh build of `main`. Keep the same stack, database volume and password. The favorites migration runs at startup. Existing server imports, presets and your theme remain in place. No new environment variables are required.
 
 If upgrading directly from the foundation release, open the backup again to persist it. The previous browser-only preview cannot be recovered from the server.
 
@@ -64,7 +73,7 @@ npm run dev
 
 - `npm run build` generates Prisma Client and runs the production build. `npm run typecheck` checks the project after generation.
 - `npm test` runs synthetic tests and skips the live stack checks by default.
-- `TEST_APP_ORIGIN=http://127.0.0.1:3000 npm test` also checks health, settings validation, origin protection and preference persistence. Run against a disposable stack. The test briefly changes the theme and restores it.
+- `TEST_APP_ORIGIN=http://127.0.0.1:3000 npm test` also checks health, settings validation, origin protection and preference persistence. Run against a disposable stack. The test briefly changes settings and restores them.
 - `/api/health/live` checks the web process. `/api/health/ready` checks the migrated settings and library state rows and returns HTTP 503 when storage is unavailable.
 
 For the replacement test, point a local test server at a **fresh, disposable PostgreSQL database** with both migrations applied. Set `TEST_IMPORT_ORIGIN` to its loopback URL and `TEST_IMPORT_DATABASE_URL` to the same loopback database connection string, then run `npm test`. This test writes synthetic records and temporarily adds a failing constraint to verify rollback. Never point it at a personal stack.

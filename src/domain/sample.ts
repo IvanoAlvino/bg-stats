@@ -1,7 +1,7 @@
-import type { Library, Play } from "./preview";
+import type { Library, Play, Game } from "./preview";
 
 // Deterministic fictional sessions. No sample records are written to PostgreSQL.
-const games = [
+const games: Game[] = [
   "Cascadia",
   "Dune: Imperium",
   "Terraforming Mars",
@@ -26,7 +26,25 @@ const games = [
   "Harmonies",
   "Pandemic",
   "Sea Salt & Paper",
-].map((name, id) => ({ name, id, art: id === 8 ? 3 : id % 8 }));
+].map((name, id) => ({
+  name,
+  id,
+  art: id === 8 ? 3 : id % 8,
+  base: true,
+  cooperative: name === "The Crew" || name === "Pandemic",
+  copies: [
+    {
+      uuid: "demo-" + id,
+      edition: "Standard edition",
+      status:
+        id < 14
+          ? ["Owned"]
+          : id < 18
+            ? ["Previously owned"]
+            : ["Wishlist", "Want to play"],
+    },
+  ],
+}));
 const players = [
   "Alex",
   "Mia",
@@ -91,6 +109,57 @@ function sample(): Library {
       }
     });
   }
-  return { sample: true, plays, me: players[0] };
+  const expansion: Game = {
+    id: 24,
+    name: "River trails",
+    expansion: true,
+    art: 3,
+    copies: [{ uuid: "demo-24", status: ["Owned"] }],
+  };
+  games[0].copies!.push({
+    uuid: "demo-second",
+    edition: "Travel edition",
+    status: ["Owned"],
+  });
+  for (const [i, p] of plays.entries()) {
+    p.copyUuid = p.game.copies?.[0].uuid;
+    if (p.game.id === 0 && i % 2 === 0) p.expansions = [expansion];
+    p.results = p.players.map((player, position) => ({
+      player,
+      position,
+      seat: position + 1,
+      starting: position === 0,
+      npc: false,
+      winner: p.winners.includes(player),
+      score: p.coop
+        ? undefined
+        : String(p.winners.includes(player) ? 80 : 60 - position),
+    }));
+    if (!p.coop)
+      p.extras = {
+        rows: ["Objectives", "Bonuses"].map((label, index) => ({
+          section: "Final scoring",
+          label,
+          cells: p.results!.map((r) => ({
+            position: r.position,
+            value: String(index ? 10 : Number(r.score) - 10),
+          })),
+        })),
+      };
+  }
+  return {
+    sample: true,
+    plays,
+    games: [
+      ...games,
+      expansion,
+      {
+        id: 25,
+        name: "Forest paths",
+        copies: [{ uuid: "demo-25", status: ["Wishlist"] }],
+      },
+    ],
+    me: players[0],
+  };
 }
 export const demo = sample();

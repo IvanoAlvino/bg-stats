@@ -1,3 +1,4 @@
+import { explore, playExtras } from "@/domain/explorer";
 import { createHash, randomBytes } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { database } from "./db";
@@ -37,60 +38,58 @@ export async function savedLibrary(): Promise<{
       const s = await state(tx);
       const info = describe(s);
       if (!info) return null;
-      const person = { id: true, name: true, uuid: true };
-      const me =
-        s.meId === null
-          ? null
-          : await tx.player.findUnique({
-              where: { id: s.meId },
-              select: person,
-            });
-      const plays = await tx.play.findMany({
-        where: { ignored: false },
-        orderBy: [{ playedAt: "desc" }, { uuid: "asc" }],
-        select: {
-          playedAt: true,
-          minutes: true,
-          game: { select: { ...person, cooperative: true } },
-          teams: true,
-          location: { select: person },
-          results: {
-            orderBy: { position: "asc" },
-            select: {
-              winner: true,
-              npc: true,
-              player: { select: { ...person, npc: true } },
-            },
-          },
-        },
+      const identity = { id: true, uuid: true, name: true };
+      const library = explore({
+        meId: s.meId,
+        games: await tx.game.findMany(),
+        copies: await tx.gameCopy.findMany({ orderBy: { uuid: "asc" } }),
+        players: await tx.player.findMany({
+          select: { ...identity, npc: true },
+        }),
+        locations: await tx.location.findMany({ select: identity }),
+        plays: await tx.play.findMany({
+          omit: { data: true },
+          orderBy: [{ playedAt: "desc" }, { uuid: "asc" }],
+        }),
+        results: await tx.playResult.findMany({
+          omit: { score: true, scoreUuid: true },
+          orderBy: { position: "asc" },
+        }),
+        expansions: await tx.expansionUse.findMany({
+          orderBy: { position: "asc" },
+        }),
       });
-      return {
-        info,
-        library: {
-          sample: false,
-          games: await tx.game.findMany({ select: person }),
-          locations: await tx.location.findMany({ select: person }),
-          players: await tx.player.findMany({
-            where: { npc: false },
-            select: person,
-          }),
-          me: me ?? undefined,
-          plays: plays.map((p) => ({
-            date: p.playedAt,
-            minutes: p.minutes ?? 0,
-            game: { id: p.game.id, name: p.game.name, uuid: p.game.uuid },
-            coop: !!p.game.cooperative,
-            place: p.location ?? undefined,
-            teams: p.teams ?? false,
-            players: p.results
-              .filter((r) => !r.npc && !r.player.npc)
-              .map((r) => r.player),
-            winners: p.results.filter((r) => r.winner).map((r) => r.player),
-          })),
-        },
-      };
+      return { info, library };
     },
     { isolationLevel: "RepeatableRead", timeout: 30000 },
+  );
+}
+
+export async function savedPlay(uuid: string, revision: number) {
+  return database().$transaction(
+    async (tx) => {
+      if ((await state(tx)).revision !== revision) throw new StalePreview();
+      const play = await tx.play.findUnique({
+        where: { uuid },
+        select: {
+          comments: true,
+          data: true,
+          sheet: { select: { template: true } },
+        },
+      });
+      if (!play) return null;
+      const where = { playUuid: uuid };
+      return playExtras(
+        play,
+        play.sheet ?? undefined,
+        await tx.scoreRow.findMany({ where, orderBy: { position: "asc" } }),
+        await tx.scoreCell.findMany({
+          where,
+          select: { rowIndex: true, resultPosition: true, rawScore: true },
+        }),
+      );
+    },
+    { isolationLevel: "RepeatableRead" },
   );
 }
 

@@ -1,11 +1,45 @@
 import { useEffect, useRef, useState } from "react";
-import { emptyFilters, type Filters } from "@/domain/workspace";
+import type { Play, Player } from "@/domain/preview";
+import type { LibraryTab } from "@/domain/explorer";
+import { emptyFilters, type Dimension, type Filters } from "@/domain/workspace";
 
 type Page = "Dashboard" | "Games" | "Players" | "Locations" | "Plays";
-type View = { page: Page; filters: Filters; query: string; index: number };
+export type Target =
+  | { kind: Dimension; item: Player; copy?: string }
+  | { kind: "play"; play: Play };
+export type View = {
+  target?: Target;
+  tab: LibraryTab;
+  mode: string;
+  sort: string;
+  section: string;
+  expandedCopy?: string;
+  columns: string[];
+  status: string;
+  role: string;
+  expansion: string;
+  notes: boolean;
+  rating: string;
+  kind: string;
+  page: Page;
+  filters: Filters;
+  query: string;
+  index: number;
+};
 const start = (sample: boolean): View => ({
   page: "Dashboard",
   filters: emptyFilters(sample ? "2025" : "All time"),
+  tab: "All",
+  mode: "Grid",
+  sort: "Title",
+  section: "Overview",
+  columns: ["Year", "Players", "Time", "Plays", "Last played", "Ownership"],
+  status: "Active",
+  role: "",
+  expansion: "",
+  notes: false,
+  rating: "All ratings",
+  kind: "Any type",
   query: "",
   index: 0,
 });
@@ -43,11 +77,26 @@ export function useNavigation(sample: boolean) {
     return () => window.removeEventListener("scroll", remember);
   }, [view]);
 
-  function navigate(page: Page, filters = view.filters) {
-    const next = { page, filters, query: "", index: 0 };
+  function navigate(page: Page, target?: Target, tab: LibraryTab = "All") {
+    const next: View = {
+      ...start(sample),
+      page,
+      target,
+      section: target?.kind === "games" && target.copy ? "Copies" : "Overview",
+      expandedCopy: target?.kind === "games" ? target.copy : undefined,
+      tab,
+      filters: view.filters,
+      mode: page === "Games" ? "Grid" : "Table",
+      sort:
+        page === "Plays" ? "Newest" : page === "Games" ? "Title" : "Most plays",
+    };
+
     current.current = ++sequence.current;
     history.pushState({ bgView: current.current }, "");
     setView(next);
+    requestAnimationFrame(() =>
+      document.querySelector("h1")?.focus({ preventScroll: true }),
+    );
     window.scrollTo(0, 0);
   }
   function reset(sample: boolean) {
@@ -58,5 +107,17 @@ export function useNavigation(sample: boolean) {
   function update(patch: Partial<View>) {
     setView((v) => ({ ...v, index: 0, ...patch }));
   }
-  return { view, update, navigate, reset };
+  function open(target: Target) {
+    navigate(
+      target.kind === "play"
+        ? "Plays"
+        : target.kind === "games"
+          ? "Games"
+          : target.kind === "players"
+            ? "Players"
+            : "Locations",
+      target,
+    );
+  }
+  return { view, update, navigate, reset, open };
 }

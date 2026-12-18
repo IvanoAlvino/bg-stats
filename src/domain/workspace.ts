@@ -89,6 +89,9 @@ export const preferencesSchema = z.strictObject({
   timeZone: z.string().refine((v) => timeZones.has(v)),
   currency: z.string().refine((v) => currencies.has(v)),
   numberFormat: z.enum(numberFormats),
+  favorites: z
+    .array(z.union([z.guid(), z.string().regex(/^local:\d+$/)]))
+    .max(1500),
   savedFilters: z
     .array(
       z.strictObject({
@@ -131,6 +134,7 @@ export const defaults: Preferences = {
   timeZone: "Europe/Rome",
   currency: "EUR",
   numberFormat: "1.234,56",
+  favorites: [],
   savedFilters: [],
 };
 export function numberText(n: number, p: Preferences) {
@@ -254,7 +258,12 @@ export function matchesPlay(
 ) {
   const day = p.date.slice(0, 10);
   if (day < bounds.start || (bounds.end && day > bounds.end)) return false;
-  if (f.games.length && !f.games.includes(keyFor(p.game))) return false;
+  if (
+    f.games.length &&
+    !f.games.includes(keyFor(p.game)) &&
+    !p.expansions?.some((g) => f.games.includes(keyFor(g)))
+  )
+    return false;
   if (
     f.locations.length &&
     (!p.place || !f.locations.includes(keyFor(p.place)))

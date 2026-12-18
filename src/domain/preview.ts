@@ -43,9 +43,67 @@ const source = z.object({
   ),
 });
 
-export type Game = { id: number; uuid?: string; name: string; art?: number };
+export type Copy = {
+  uuid: string;
+  edition?: string;
+  year?: string;
+  status: string[];
+  languages?: string;
+  publishers?: string;
+  acquired?: string;
+  price?: string;
+  currency?: string;
+  versionId?: string;
+};
+export type Game = Player & {
+  art?: number;
+  year?: string;
+  designers?: string;
+  rating?: string;
+  playerRange?: string;
+  timeRange?: string;
+  age?: string;
+  expansion?: boolean;
+  base?: boolean;
+  cooperative?: boolean;
+  bggId?: number;
+  copies?: Copy[];
+};
+export type Standing = {
+  player: Player;
+  position: number;
+  npc: boolean;
+  score?: string;
+  rank?: number;
+  winner?: boolean;
+  role?: string;
+  team?: string;
+  teamRole?: string;
+  seat?: number;
+  starting?: boolean;
+  first?: boolean;
+};
+export type SheetRow = {
+  section: string;
+  label: string;
+  cells: { position: number | null; value: string | null }[];
+};
+export type PlayExtras = {
+  notes?: string;
+  variant?: string;
+  rows?: SheetRow[];
+  photoCount?: number;
+};
 export type Player = { id: number; uuid?: string; name: string };
 export type Play = {
+  uuid?: string;
+  copyUuid?: string;
+  ignored?: boolean;
+  board?: string;
+  expansions?: Game[];
+  results?: Standing[];
+  hasNotes?: boolean;
+  extras?: PlayExtras;
   game: Game;
   date: string;
   players: Player[];
@@ -57,6 +115,7 @@ export type Play = {
   originalDate?: string;
 };
 export type Library = {
+  ignored?: Play[];
   games?: Game[];
   players?: Player[];
   locations?: Player[];

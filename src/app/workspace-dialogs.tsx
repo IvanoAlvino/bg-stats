@@ -142,7 +142,7 @@ export function SearchDialog({
         })}
       </div>
       {results.length ? (
-        <small>↑ ↓ to browse · Enter to view plays · Esc to close</small>
+        <small>↑ ↓ to browse · Enter to open · Esc to close</small>
       ) : (
         <p role="status">No matches. Try a shorter name.</p>
       )}
@@ -180,7 +180,7 @@ export function SettingsDialog({
   close,
   connected,
 }: EditorProps & { connected: boolean }) {
-  const { savedFilters, ...current } = prefs;
+  const { favorites, savedFilters, ...current } = prefs;
   const [draft, setDraft] = useState(current);
   const [failed, setFailed] = useState(false);
   const fields = [
@@ -192,7 +192,7 @@ export function SettingsDialog({
     ["numberFormat", "Number format", numberFormats],
     ["currency", "Currency", Intl.supportedValuesOf("currency")],
   ] as const;
-  const example = { ...draft, savedFilters };
+  const example = { ...draft, favorites, savedFilters };
   return (
     <Modal title="Settings" close={close}>
       <form

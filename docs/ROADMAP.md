@@ -2,7 +2,7 @@
 
 [Product requirements and document index](PRODUCT_REQUIREMENTS.md) · [Architecture](ARCHITECTURE.md) · [Deployment](DEPLOYMENT.md)
 
-**Status** — milestones 1 through 3 are implemented. The [current release](../README.md) adds navigation, global search, filters, saved presets and regional preferences. Core explorer is next.
+**Status** — milestones 1 through 4 are implemented. The [current release](../README.md) adds the Core Explorer with multiple library views, linked game, play, player and location details, and score sheets. The customizable dashboard is next.
 
 ## Delivery sequence
 
