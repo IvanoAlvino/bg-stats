@@ -729,11 +729,13 @@ dialog.play-popup .play-card {
   max-width: none;
   box-shadow: 0 20px 60px rgb(0 0 0 / 0.4);
 }
-dialog.play-popup .popup-close {
-  position: sticky;
-  top: 12px;
-  float: right;
-  margin: 12px 12px -48px 0;
+.explorer .play-card {
+  position: relative;
+}
+.play-card .popup-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
   z-index: 3;
   width: 36px;
   height: 36px;

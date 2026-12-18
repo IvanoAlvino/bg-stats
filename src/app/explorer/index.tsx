@@ -1,6 +1,6 @@
 import dynamic from "next/dynamic";
 import { useEffect, useRef } from "react";
-import { MapPin, ChevronRight, X } from "lucide-react";
+import { MapPin, ChevronRight } from "lucide-react";
 import { SectionTabs } from "../ui";
 import { enter, sections } from "../use-navigation";
 import {
@@ -317,14 +317,11 @@ export function PlayPopup(props: ExplorerProps & { play: Play }) {
           if (event.target === event.currentTarget) history.back();
         }}
       >
-        <button
-          className="icon popup-close"
-          aria-label="Close"
-          onClick={() => history.back()}
-        >
-          <X size={18} />
-        </button>
-        <PlayDetails key={props.play.uuid} play={props.play} />
+        <PlayDetails
+          key={props.play.uuid}
+          play={props.play}
+          close={() => history.back()}
+        />
       </dialog>
     </Context.Provider>
   );

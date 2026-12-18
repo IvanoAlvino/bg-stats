@@ -1,6 +1,6 @@
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
-import { ImageOff, MapPin, CalendarDays, Clock3 } from "lucide-react";
+import { ImageOff, MapPin, CalendarDays, Clock3, X } from "lucide-react";
 import { timestamp } from "@/domain/workspace";
 import type { Play, PlayExtras, Standing } from "@/domain/preview";
 import { Art } from "../art";
@@ -182,7 +182,14 @@ function ExtraDetails({ play, results }: { play: Play; results: Standing[] }) {
   return <Breakdown data={details ?? {}} results={results} />;
 }
 
-export function PlayDetails({ play }: { play: Play }) {
+export function PlayDetails({
+  play,
+  close,
+}: {
+  play: Play;
+  /** Shown as an X button in the top right corner of the card. */
+  close?: () => void;
+}) {
   const [showRatings, setShowRatings] = useState(false);
   const { prefs, open } = useExplorer();
   const copy = play.game.copies?.find((c) => c.uuid === play.copyUuid);
@@ -199,6 +206,11 @@ export function PlayDetails({ play }: { play: Play }) {
   const teams = results.some((r) => r.team || r.teamRole);
   return (
     <div className="detail-stack play-card">
+      {close && (
+        <button className="icon popup-close" aria-label="Close" onClick={close}>
+          <X size={18} />
+        </button>
+      )}
       <article className="identity">
         <Art game={play.game} />
         <div>
