@@ -1,0 +1,162 @@
+import type { Play, Player } from "./preview";
+import { appearances, contest, groupBy } from "./contests.ts";
+import { keyFor, type Preferences } from "./workspace.ts";
+import { people } from "./sessions.ts";
+
+export const months = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+export const days = [
+  "Sunday",
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+];
+export const weekday = (date: string) => new Date(date + "T00:00Z").getUTCDay();
+export function shift(day: string, count: number, unit = "Day") {
+  const date = new Date(day + "T00:00Z");
+  if (unit === "Year") date.setUTCFullYear(date.getUTCFullYear() + count, 0, 1);
+  else if (unit === "Month") date.setUTCMonth(date.getUTCMonth() + count, 1);
+  else date.setUTCDate(date.getUTCDate() + count * (unit === "Week" ? 7 : 1));
+  return date.toISOString().slice(0, 10);
+}
+export function periodStart(
+  day: string,
+  unit: string,
+  week: Preferences["weekStart"],
+) {
+  if (unit === "Month") return day.slice(0, 7) + "-01";
+  if (unit === "Year") return day.slice(0, 4) + "-01-01";
+  if (unit === "Week")
+    return shift(day, -((weekday(day) + (week === "Monday" ? 6 : 0)) % 7));
+  return day;
+}
+export function calendarDays(
+  day: string,
+  unit: string,
+  week: Preferences["weekStart"],
+) {
+  const start = periodStart(day, unit, week);
+  // Count valid days without constructing a five-digit year in a date input.
+  const length = unit === "Week" ? 7 : unit === "Month" ? 31 : 366;
+  return Array.from({ length }, (_, i) => shift(start, i)).filter(
+    (date) =>
+      date.length === 10 &&
+      !date.startsWith("+") &&
+      !date.startsWith("-") &&
+      (unit === "Week" ||
+        date.slice(0, unit === "Year" ? 4 : 7) ===
+          start.slice(0, unit === "Year" ? 4 : 7)),
+  );
+}
+export function activityStreak(
+  plays: Play[],
+  today: string,
+  unit: string,
+  week: Preferences["weekStart"],
+) {
+  const start = (day: string) => periodStart(day, unit, week);
+  const periods = groupBy(
+    plays.filter((p) => !p.ignored && p.date <= today),
+    (p) => start(p.date),
+  );
+  let last = "",
+    best: string[] = [],
+    run: string[] = [];
+  for (const key of [...periods.keys()].sort()) {
+    if (!last || shift(last, 1, unit) !== key) run = [];
+    run.push(key);
+    if (run.length >= best.length) best = run;
+    last = key;
+  }
+  const info = (keys: string[]) => ({
+    count: keys.length,
+    first: keys[0],
+    last: keys.at(-1),
+    plays: keys.flatMap((k) => periods.get(k)!),
+  });
+  return {
+    best: info(best),
+    current: info(last >= shift(start(today), -1, unit) ? run : []),
+  };
+}
+
+// Input is in chronological order. Ignore contests the player did not enter.
+// Count shared wins once and report how many starts lack eligible outcomes.
+export function winStreak(ordered: Play[], player: Player) {
+  let run: Play[] = [],
+    best: Play[] = [],
+    skipped = 0;
+  for (const p of ordered) {
+    if (p.ignored || !p.players.some((a) => keyFor(a) === keyFor(player)))
+      continue;
+    const result = appearances([contest(p)]).find(
+      (r) => keyFor(r.member.player) === keyFor(player),
+    );
+    if (!result || p.teams) {
+      skipped++;
+      continue;
+    }
+    if (!result.won) run = [];
+    else {
+      run.push(p);
+      if (run.length >= best.length) best = run;
+    }
+  }
+  return { current: run, best, skipped };
+}
+
+export function gamingGroups(plays: Play[], subset: string[] = []) {
+  const groups = new Map<string, { members: Player[]; plays: Play[] }>();
+  for (const play of plays) {
+    if (play.ignored) continue;
+    const known = people([play]);
+    const members = subset.length
+      ? known.filter((p) => subset.includes(keyFor(p)))
+      : known;
+    if (
+      members.length < 2 ||
+      (subset.length
+        ? members.length !== subset.length
+        : play.players.some((p) => p.anonymous))
+    )
+      continue;
+    const id = members.map(keyFor).sort().join("|");
+    if (!groups.has(id)) groups.set(id, { members, plays: [] });
+    groups.get(id)!.plays.push(play);
+  }
+  return [...groups.values()].sort((a, b) => b.plays.length - a.plays.length);
+}
+
+export function memories(plays: Play[], date: string) {
+  const past = plays.filter((p) => !p.ignored && p.date < date);
+  const first = new Map<string, Play>();
+  for (const p of past) {
+    const key = keyFor(p.game);
+    if (!first.has(key) || first.get(key)!.date > p.date) first.set(key, p);
+  }
+  const sameDay = (p: Play) => p.date.slice(5) === date.slice(5);
+  return {
+    anniversaries: [...first.values()].filter(sameDay),
+    plays: past.filter(sameDay).sort((a, b) => b.date.localeCompare(a.date)),
+  };
+}
+export function measure(rows: Play[], metric: string) {
+  if (metric === "Minutes") return rows.reduce((sum, p) => sum + p.minutes, 0);
+  if (metric === "Games") return new Set(rows.map((p) => keyFor(p.game))).size;
+  return rows.length;
+}

@@ -175,8 +175,11 @@ function sample(): Library {
         ).toISOString();
         const coop = game.name === "The Crew" || game.name === "Pandemic";
         plays.unshift({
-          date: date.slice(0, 10),
-          place: locations[n % locations.length],
+          // A few game nights include two consecutive titles at one venue.
+          date:
+            (n % 6 === 1 ? plays[0].date.slice(0, 10) : date.slice(0, 10)) +
+            (n % 6 === 1 ? " 20:30:00" : " 18:30:00"),
+          place: locations[(n % 6 === 1 ? n - 1 : n) % locations.length],
           game,
           players: group,
           winners: coop ? group : [group[Math.floor(random() * group.length)]],

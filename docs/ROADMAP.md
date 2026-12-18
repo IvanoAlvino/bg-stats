@@ -2,7 +2,7 @@
 
 [Product requirements and document index](PRODUCT_REQUIREMENTS.md) · [Architecture](ARCHITECTURE.md) · [Deployment](DEPLOYMENT.md)
 
-**Status** — milestones 1 through 7 and the local portion of milestone 8 are implemented. The [current release](../README.md#discover) adds play and purchase suggestions, random selection, a designer browser and manual BGG matching. Remote enrichment awaits [verification](BGG_INTEGRATION.md). Milestone 9, Activity, is next. The default layout shows frequent locations alongside personal highlights until challenge progress is available in milestone 10.
+**Status** — milestones 1 through 7, local discovery in milestone 8 and [Activity in milestone 9](../README.md#activity) are implemented. Remote BGG enrichment awaits [verification](BGG_INTEGRATION.md). Milestone 10, Goals, is next. The default layout shows frequent locations alongside personal highlights until challenge progress is available in milestone 10.
 
 ## Delivery sequence
 

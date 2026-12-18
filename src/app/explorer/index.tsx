@@ -24,6 +24,10 @@ import {
   type ExplorerProps,
 } from "./shared";
 
+const Activity = dynamic(() => import("../activity"), {
+  loading: () => <article role="status">Loading activity…</article>,
+});
+
 const Discover = dynamic(() => import("../discover"), {
   loading: () => <article role="status">Finding games…</article>,
 });
@@ -227,6 +231,8 @@ export function Explorer(props: ExplorerProps) {
           ) : (
             <Profile kind={target.kind} item={target.item} />
           )
+        ) : page === "Activity" ? (
+          <Activity />
         ) : page === "Discover" ? (
           <Discover />
         ) : page === "Collection" ? (
