@@ -29,6 +29,7 @@ import {
   usePage,
 } from "./shared";
 import type { View } from "../use-navigation";
+import { listOf, rememberSort } from "../sort-memory";
 
 export function ownership(game: Game) {
   const statuses = new Set(game.copies?.flatMap((c) => c.status));
@@ -326,7 +327,10 @@ export function LibraryView() {
           sort
           label="Sort by"
           value={sort}
-          set={(sort) => update({ sort })}
+          set={(sort) => {
+            rememberSort(listOf(view.page, view.section), sort);
+            update({ sort });
+          }}
           choices={[...sorts, ...(community.size ? ["BGG rank"] : [])].map(
             (s) => ({ value: s, label: s }),
           )}

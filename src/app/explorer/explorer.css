@@ -1671,12 +1671,12 @@ dialog.play-popup .identity {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
-  align-items: start;
+  /* The cards of a row have the height of the highest one. */
+  align-items: stretch;
 }
-.game-cols > div {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
+/* A last card that is alone on its row uses the full width. */
+.game-cols > :last-child:nth-child(odd) {
+  grid-column: 1 / -1;
 }
 .game-rows > div {
   display: flex;

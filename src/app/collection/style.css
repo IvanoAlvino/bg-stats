@@ -40,8 +40,9 @@
   gap: 16px;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
+/* Three cards, each one third of the width. */
 .collection-cards {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 /* Utilization, composition and the highly rated titles on one line. */
 .collection-grid {
@@ -62,9 +63,6 @@
 }
 .collection-cards button:nth-child(3) {
   --tint: var(--blue);
-}
-.collection-cards button:nth-child(4) {
-  --tint: var(--gold);
 }
 .collection-cards button > span {
   display: grid;
@@ -159,6 +157,28 @@
   margin: 0 0 10px;
   padding: 0;
   border: 0;
+}
+/* The total of a card, as its main figure. */
+.collection-total {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 40px;
+  margin: 4px 0 14px;
+}
+.collection-total > div {
+  display: flex;
+  flex-direction: column;
+}
+.collection-total strong {
+  font-size: 30px;
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.collection-total small {
+  color: var(--muted);
 }
 .collection-tags {
   gap: 7px;
@@ -286,9 +306,6 @@
 @media (max-width: 810px) {
   .collection-grid {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .collection-cards {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .collection-ring b {
     font-size: 20px;

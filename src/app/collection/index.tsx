@@ -5,7 +5,7 @@ import { rating } from "@/domain/game";
 import { useExplorer, NoRows } from "../explorer/shared";
 import { useFormat } from "../analytics/shared";
 import { Art } from "../art";
-import { Copies, Acquisitions, Spending } from "./purchases";
+import { Copies, Acquisitions } from "./purchases";
 import { useCollection, useCollectionNavigation } from "./navigation";
 
 type Props = { data: Collection };
@@ -160,7 +160,6 @@ function Overview({ data }: Props) {
           </button>
         </article>
       </div>
-      <Acquisitions data={data} />
     </>
   );
 }
@@ -181,7 +180,7 @@ export default function CollectionInsights() {
         <Overview data={data} />
       ) : (
         <>
-          <Spending data={data} />
+          <Acquisitions data={data} />
           <Copies data={data} />
         </>
       )}

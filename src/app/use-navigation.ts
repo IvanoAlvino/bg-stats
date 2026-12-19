@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Play, Player } from "@/domain/preview";
 import type { LibraryTab } from "@/domain/explorer";
 import { emptyFilters, type Dimension, type Filters } from "@/domain/workspace";
+import { listOf, storedSort } from "./sort-memory";
 
 export type Page =
   | "Home"
@@ -45,8 +46,11 @@ export function enter(page: Page, section?: string): Partial<View> {
       : page === "Plays" && first === "History"
         ? { mode: "Timeline", sort: "Newest" }
         : { mode: "Table", sort: "Most plays" };
+  // The order that the user selected last for this list wins.
+  const sort = storedSort(listOf(page, first)) ?? list.sort;
   return {
     ...list,
+    sort,
     section: first,
     status: "Active",
     query: "",
