@@ -13,7 +13,14 @@ import {
   winRates,
 } from "../src/domain/contests.ts";
 import { replay } from "../src/domain/ratings.ts";
-import { distribution, scoreGroups, scoring } from "../src/domain/scores.ts";
+import {
+  averageMinutes,
+  byPlayerCount,
+  distribution,
+  scoreGroups,
+  scoring,
+  scoreSummary,
+} from "../src/domain/scores.ts";
 import { measures } from "../src/domain/analytics.ts";
 import { localExplorer } from "../src/domain/explorer.ts";
 import { fixture } from "./backup.mjs";
@@ -306,4 +313,76 @@ test("win rates count a shared win once, exclude team, co-op and solo plays and 
     red.total.plays.map((p) => p.uuid),
     ["a", "b", "c"],
   );
+});
+
+function scored(uuid, values, options = {}) {
+  const top = Math.max(...values);
+  const p = play(
+    uuid,
+    values.map((v) => (v === top ? 1 : 2)),
+    { game: { id: 1, name: "Glass", highestWins: true }, ...options },
+  );
+  p.results.forEach((r, i) => (r.score = String(values[i])));
+  return p;
+}
+test("score summary separates winning and losing scores and counts a shared win as a win", () => {
+  const plays = [
+    scored("a", [50, 40, 30]),
+    scored("b", [70, 70, 10]),
+    scored("c", [20, 60]),
+  ];
+  const s = scoreSummary(scoring(plays, new Map()).scores);
+  assert.equal(s.count, 8);
+  assert.equal(s.top.value, 70);
+  assert.equal(s.top.play.uuid, "b");
+  assert.equal(s.highestLosing.value, 40);
+  assert.equal(s.lowestWinning.value, 50);
+  assert.equal(s.lowest.value, 10);
+  assert.equal(s.averageWinning, (50 + 70 + 70 + 60) / 4);
+  assert.equal(s.average, 350 / 8);
+});
+test("score summary of a game where the lowest score wins keeps literal labels", () => {
+  const p = play("low", [1, 2], { game: { id: 1, highestWins: false } });
+  p.results[0].score = "3";
+  p.results[1].score = "9";
+  const s = scoreSummary(scoring([p], new Map()).scores);
+  assert.equal(s.top.value, 9);
+  assert.equal(s.highestLosing.value, 9);
+  assert.equal(s.lowestWinning.value, 3);
+});
+test("a co-op play uses the winner flags and a play without a result has no winning figures", () => {
+  const coop = play("c", [1, 1], { coop: true });
+  coop.results[0].score = "12";
+  coop.results[1].score = "8";
+  const won = scoreSummary(scoring([coop], new Map()).scores);
+  assert.equal(won.averageWinning, 10);
+  assert.equal(won.highestLosing, undefined);
+  const open = play("o", [undefined, undefined]);
+  open.results[0].score = "5";
+  open.results[1].score = "6";
+  const unknown = scoreSummary(scoring([open], new Map()).scores);
+  assert.equal(unknown.top.value, 6);
+  assert.equal(unknown.averageWinning, undefined);
+  assert.equal(unknown.lowestWinning, undefined);
+  assert.equal(scoreSummary([]).top, undefined);
+});
+test("average time ignores plays without a duration and groups by player count", () => {
+  const plays = [
+    scored("a", [50, 40], { minutes: 30 }),
+    scored("b", [60, 20], { minutes: 0 }),
+    scored("c", [90, 80, 70], { minutes: 90 }),
+  ];
+  assert.deepEqual(averageMinutes(plays), { timed: 2, mean: 60 });
+  assert.deepEqual(averageMinutes([]), { timed: 0, mean: undefined });
+  const rows = byPlayerCount(plays, scoring(plays, new Map()).scores);
+  assert.deepEqual(
+    rows.map((r) => [r.players, r.plays.length, r.time.mean, r.time.timed]),
+    [
+      [2, 2, 30, 1],
+      [3, 1, 90, 1],
+    ],
+  );
+  assert.equal(rows[0].average, 170 / 4);
+  assert.equal(rows[0].averageWinning, 55);
+  assert.equal(rows[1].averageWinning, 90);
 });

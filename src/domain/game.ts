@@ -1,0 +1,139 @@
+import type { Game, Play, Player } from "./preview";
+import {
+  chronological,
+  contest,
+  cooperative,
+  groupBy,
+  individual,
+  tally,
+  winRates,
+} from "./contests.ts";
+import { averageMinutes, scoreSummary, scoring } from "./scores.ts";
+import { costs } from "./collection.ts";
+import { winStreak } from "./activity.ts";
+import { gamesIn } from "./explorer.ts";
+
+const mean = (values: number[]) =>
+  values.length ? values.reduce((n, v) => n + v, 0) / values.length : undefined;
+
+/**
+ * Everything the game page shows about one game. `all` is the lifetime
+ * history, `filtered` is the history in the global filters. Header figures
+ * are lifetime, so they agree with the Library.
+ */
+export function gameProfile(
+  game: Game,
+  all: Play[],
+  filtered: Play[],
+  me: Player | undefined,
+  timeZone: string,
+) {
+  const uses = (plays: Play[]) =>
+    plays.filter((p) => !p.ignored && gamesIn(p).some((g) => g.id === game.id));
+  const newest = (a: Play, b: Play) => b.date.localeCompare(a.date);
+  const lifetime = uses(all).sort(newest),
+    period = uses(filtered).sort(newest);
+  // Plays of the game itself. A play with this game as an expansion counts
+  // as a use, but its result and score belong to the base game.
+  const own = lifetime.filter((p) => p.game.id === game.id);
+  const ordered = chronological(own, timeZone).map((r) => r.play);
+
+  const rows = individual(own.map(contest));
+  const mission = game.cooperative ? cooperative(ordered) : undefined;
+  const decided = mission ? mission.wins + mission.losses : 0;
+  const mine = me
+    ? tally(rows.filter((r) => r.member.player.id === me.id))
+    : undefined;
+
+  const scores = game.noPoints ? [] : scoring(own, new Map()).scores;
+  const myScores = scores
+    .filter((s) => s.player.id === me?.id)
+    .map((s) => s.value);
+
+  const rates = winRates(rows, (r) => r.member.player.id);
+  const players = [
+    ...groupBy(
+      lifetime.flatMap((play) =>
+        play.players.map((player) => ({ play, player })),
+      ),
+      (r) => r.player.id,
+    ).values(),
+  ]
+    .map((group) => ({
+      player: group[0].player,
+      plays: group.map((r) => r.play),
+      tally: rates.get(group[0].player.id)?.total,
+    }))
+    .sort(
+      (a, b) =>
+        b.plays.length - a.plays.length ||
+        a.player.name.localeCompare(b.player.name, "en"),
+    );
+
+  const counts = [...groupBy(own, (p) => p.players.length)].sort(
+    ([a, x], [b, y]) => y.length - x.length || a - b,
+  );
+  const first = lifetime.at(-1),
+    last = lifetime[0];
+  const years: { year: string; plays: number }[] = [];
+  if (first && last)
+    for (
+      let y = Number(first.date.slice(0, 4));
+      y <= Number(last.date.slice(0, 4));
+      y++
+    )
+      years.push({
+        year: String(y),
+        plays: lifetime.filter((p) => p.date.startsWith(String(y))).length,
+      });
+
+  return {
+    lifetime,
+    period,
+    own,
+    // The global filters hide a part of the lifetime history.
+    narrowed: period.length !== lifetime.length,
+    minutes: lifetime.reduce((n, p) => n + p.minutes, 0),
+    first,
+    last,
+    years,
+    mine: mine?.resolved ? mine : undefined,
+    mission: mission && {
+      ...mission,
+      rate: decided ? mission.wins / decided : undefined,
+      decided,
+    },
+    streak: me && !game.cooperative ? winStreak(ordered, me) : undefined,
+    scores: scoreSummary(scores),
+    myBest: myScores.length
+      ? game.highestWins === false
+        ? Math.min(...myScores)
+        : Math.max(...myScores)
+      : undefined,
+    myAverage: mean(myScores),
+    time: averageMinutes(own),
+    longest: own.reduce<Play | undefined>(
+      (best, p) => (p.minutes > (best?.minutes ?? 0) ? p : best),
+      undefined,
+    ),
+    players,
+    // The player with the most wins, for a library without an owner.
+    champion: players
+      .filter((p) => p.tally?.wins)
+      .sort((a, b) => b.tally!.wins - a.tally!.wins)[0],
+    commonCount: counts[0]?.[0],
+    copies: (game.copies ?? []).map((copy, index) => ({
+      copy,
+      index: index + 1,
+      ...costs(
+        copy,
+        lifetime.filter(
+          (p) => p.copyUuid === copy.uuid && p.game.id === game.id,
+        ),
+      ),
+    })),
+    // Plays where this game was added to another game.
+    asExpansion: lifetime.filter((p) => p.game.id !== game.id),
+  };
+}
+export type GameProfile = ReturnType<typeof gameProfile>;
