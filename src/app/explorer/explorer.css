@@ -853,10 +853,10 @@ dialog.play-popup .identity {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.rating-change-value {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
+.rating-change .arrow {
+  margin-right: 4px;
+  font-size: 0.7em;
+  vertical-align: 0.1em;
 }
 .rating-change.up {
   color: #3fc46f;
