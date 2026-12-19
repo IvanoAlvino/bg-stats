@@ -1,20 +1,33 @@
 import type { Game, Play, Player } from "./preview";
-import {
-  chronological,
-  contest,
-  cooperative,
-  groupBy,
-  individual,
-  tally,
-  winRates,
-} from "./contests.ts";
+import { chronological, contest, cooperative, groupBy } from "./contests.ts";
 import { averageMinutes, scoreSummary, scoring } from "./scores.ts";
 import { costs } from "./collection.ts";
-import { winStreak } from "./activity.ts";
 import { gamesIn } from "./explorer.ts";
 
 const mean = (values: number[]) =>
   values.length ? values.reduce((n, v) => n + v, 0) / values.length : undefined;
+
+/**
+ * The known result of each human in each play. A competitive play gives the
+ * result of the side, so a team play counts for each teammate. A play
+ * without sides (solo, or against an NPC) uses the recorded winner flags,
+ * but only when the play has a winner. A play without a winner is unknown.
+ */
+export function outcomes(plays: Play[]) {
+  return plays.flatMap((play) => {
+    if (play.ignored || play.coop) return [];
+    const { sides } = contest(play);
+    if (sides.length)
+      return sides.flatMap((side) =>
+        side.members.map((m) => ({ play, player: m.player, won: side.won })),
+      );
+    const rows = play.results ?? [];
+    if (!rows.some((r) => r.winner)) return [];
+    return rows
+      .filter((r) => !r.npc && !r.player.anonymous)
+      .map((r) => ({ play, player: r.player, won: !!r.winner }));
+  });
+}
 
 /**
  * Everything the game page shows about one game. `all` is the lifetime
@@ -38,19 +51,33 @@ export function gameProfile(
   const own = lifetime.filter((p) => p.game.id === game.id);
   const ordered = chronological(own, timeZone).map((r) => r.play);
 
-  const rows = individual(own.map(contest));
+  const results = groupBy(outcomes(ordered), (r) => r.player.id);
+  const record = (id: number) => {
+    const rows = results.get(id) ?? [];
+    const wins = rows.filter((r) => r.won).length;
+    return {
+      wins,
+      resolved: rows.length,
+      rate: rows.length ? wins / rows.length : undefined,
+      rows,
+    };
+  };
   const mission = game.cooperative ? cooperative(ordered) : undefined;
   const decided = mission ? mission.wins + mission.losses : 0;
-  const mine = me
-    ? tally(rows.filter((r) => r.member.player.id === me.id))
-    : undefined;
+  const mine = me ? record(me.id) : undefined;
+  // Runs of wins in my plays with a known result, oldest first.
+  let current = 0,
+    best = 0;
+  for (const r of mine?.rows ?? []) {
+    current = r.won ? current + 1 : 0;
+    best = Math.max(best, current);
+  }
 
   const scores = game.noPoints ? [] : scoring(own, new Map()).scores;
   const myScores = scores
     .filter((s) => s.player.id === me?.id)
     .map((s) => s.value);
 
-  const rates = winRates(rows, (r) => r.member.player.id);
   const players = [
     ...groupBy(
       lifetime.flatMap((play) =>
@@ -62,7 +89,7 @@ export function gameProfile(
     .map((group) => ({
       player: group[0].player,
       plays: group.map((r) => r.play),
-      tally: rates.get(group[0].player.id)?.total,
+      tally: record(group[0].player.id),
     }))
     .sort(
       (a, b) =>
@@ -103,7 +130,8 @@ export function gameProfile(
       rate: decided ? mission.wins / decided : undefined,
       decided,
     },
-    streak: me && !game.cooperative ? winStreak(ordered, me) : undefined,
+    streak: mine?.resolved && !mission ? { current, best } : undefined,
+    lastWin: mine?.rows.findLast((r) => r.won)?.play,
     scores: scoreSummary(scores),
     myBest: myScores.length
       ? game.highestWins === false
@@ -119,8 +147,8 @@ export function gameProfile(
     players,
     // The player with the most wins, for a library without an owner.
     champion: players
-      .filter((p) => p.tally?.wins)
-      .sort((a, b) => b.tally!.wins - a.tally!.wins)[0],
+      .filter((p) => p.tally.wins)
+      .sort((a, b) => b.tally.wins - a.tally.wins)[0],
     commonCount: counts[0]?.[0],
     copies: (game.copies ?? []).map((copy, index) => ({
       copy,
