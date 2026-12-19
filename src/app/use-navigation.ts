@@ -8,27 +8,13 @@ import { emptyFilters, type Dimension, type Filters } from "@/domain/workspace";
 import { listOf, storedSort } from "./sort-memory";
 
 export type Page =
-  | "Home"
-  | "Plays"
-  | "Games"
-  | "Players"
-  | "Insights"
-  | "Goals"
-  | "Discover"
-  | "Reports";
+  "Home" | "Plays" | "Games" | "Players" | "Insights" | "Discover" | "Reports";
 // One list of tabs for each page. Pages without an entry have no tabs.
 export const sections: Partial<Record<Page, readonly string[]>> = {
   Plays: ["History", "Calendar", "Sessions", "Locations"],
   Games: ["Library", "Library statistics", "Cost statistics"],
   Players: ["Directory", "Rankings", "Groups"],
-  Insights: [
-    "Win rates",
-    "Head-to-head",
-    "Scores & records",
-    "Co-op",
-    "Conditions",
-  ],
-  Goals: ["Challenges", "Achievements", "Streaks"],
+  Insights: ["Head-to-head", "Co-op", "Conditions"],
   Discover: ["Play", "Buy", "Designers"],
 };
 export const profileSections: Record<Dimension, readonly string[]> = {
@@ -93,8 +79,6 @@ export type View = {
   report?: Options;
   reportPage?: number;
   reportTable?: ReportSection;
-  goalId?: string;
-  goalDate?: string;
   activityDate?: string;
   activityMetric?: string;
   calendar?: string;
@@ -125,8 +109,6 @@ export type View = {
   overall?: boolean;
   ratingPlayer?: number;
   trendPlayer?: number;
-  transpose?: boolean;
-  limit?: number;
   expandedCopy?: string;
   columns: string[];
   status: string;

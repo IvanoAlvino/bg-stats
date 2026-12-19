@@ -17,7 +17,6 @@ import {
   useExplorer,
 } from "../explorer/shared";
 import { Table2 } from "lucide-react";
-import { EmptyState } from "../ui";
 import { DataTable, type Column } from "../ui/table";
 import { Modal } from "../workspace-dialogs";
 import Trend from "../trend";
@@ -191,26 +190,6 @@ export function ScoreFilters({ scope }: { scope: ScoreScope }) {
         </p>
       </div>
     </article>
-  );
-}
-
-// Insights › Scores: the filters, then the statistics of the plays in them.
-export default function Scores({ plays }: { plays: Play[] }) {
-  const scope = useScoreScope(plays);
-  return (
-    <>
-      <ScoreFilters scope={scope} />
-      {scope.scoped.length ? (
-        <>
-          <ScoreSummary scope={scope} />
-          <ScoreHistory plays={scope.scoped} />
-        </>
-      ) : (
-        <EmptyState title="No plays match these filters">
-          Change the number of players, the board, the variant or the expansion.
-        </EmptyState>
-      )}
-    </>
   );
 }
 

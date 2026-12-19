@@ -17,16 +17,15 @@ The server stores normalized game, copy, player, location, play, expansion, resu
 
 ## Find your way
 
-The sidebar has seven main pages. Each page has tabs below its title.
+The sidebar has six main pages. Each page has tabs below its title.
 
 | Page         | Tabs                                                                | Use it to                                               |
 | ------------ | ------------------------------------------------------------------- | ------------------------------------------------------- |
 | **Home**     | —                                                                   | See your customizable dashboard.                        |
 | **Plays**    | History · Calendar · Sessions · Locations                           | Find plays by list, by date, by game night or by place. |
-| **Games**    | Library · Utilization · Copies & costs · Acquisitions · BGG matches | Browse the collection and see how much you use it.      |
+| **Games**    | Library · Library statistics · Cost statistics                      | Browse the collection and see how much you use it.      |
 | **Players**  | Directory · Rankings · Groups                                       | Find people, ratings and regular groups.                |
-| **Insights** | Win rates · Head-to-head · Scores & records · Co-op · Conditions    | Compare results across players and games.               |
-| **Goals**    | Challenges · Achievements · Streaks                                 | Follow your targets.                                    |
+| **Insights** | Head-to-head · Co-op · Conditions                                   | Compare results across players and games.               |
 | **Discover** | Play · Buy · Designers                                              | Choose what to play or buy.                             |
 
 **Reports** and **Settings** are at the bottom of the sidebar.
@@ -93,21 +92,9 @@ bg-stats does not need a BGG API key for covers, ranks and ratings.
 - **Plays › Sessions** suggests game nights, including those that cross midnight. It groups consecutive plays at a known common location with a shared identified player and at most 90 minutes between plays. Search and filters select whole sessions. **View session** in play details opens the corresponding game night.
 - **Split here**, **Join previous** and **Exclude** correct a suggestion. Excluding a play affects only sessions. Use **Reset correction** to return to automatic grouping. Server corrections follow the source play IDs across replacements. **Corrections needing review** lists inactive corrections when a play disappears or a joined pair stops being consecutive. Sample and browser-only changes are temporary.
 - **Players › Groups** shows exact lineups, attendance, individual results, cooperative outcomes and monthly trends. To follow a regular group with guests, select the core players in Filters and check **Include other players**. This switches player matching to All.
-- **Goals › Streaks** shows current and longest runs of active days, weeks, months and personal wins. Select a count for the supporting plays. The weekday and month charts summarize the filtered history.
 - **On this day**, below the calendar, shows earlier plays and first recorded game anniversaries for the same month and day across years. Use the date picker to look back on a birthday or game night. The non-date filters still apply.
 
 See the [activity rules](docs/ANALYTICS.md#activity) for how missing times, daylight saving and uncertain outcomes are handled.
-
-## Goals
-
-1. Open **Goals → New challenge**. Choose a fixed grid to select specific games, or a dynamic grid to let your most played games fill the rows. For example, a 10 × 10 requires ten games with ten plays each. You can also target total plays, distinct games, active days or minutes.
-2. Set a date range with **Once**, or repeat **Monthly** or **Yearly**. The first period starts on your chosen date. Subsequent periods follow calendar months or years. Use **Play conditions** for players, venues, play mode, player count or duration.
-3. Save the challenge. Earlier plays count automatically, including plays from before you created it. Use the date arrows to review earlier periods and **View credited plays** to inspect the evidence. Editing recalculates past periods too. Deleting a challenge leaves the plays intact.
-4. Open **Achievements** for automatic Bronze, Silver and Gold awards. Choose an unlock date to see the plays that earned that tier. Personal achievements use the player profile from the export.
-
-Each challenge uses its own conditions independently of the dashboard filters. **Challenge pace** appears in the default dashboard. For a saved layout, choose **Edit dashboard → Add widget → Personal → Challenge pace**. Discover gives extra weight to unfinished games in active grids.
-
-Web challenges persist on the server through replacement imports. Missing titles keep their fixed slots until the matching game UUID returns or you edit the selection. Progress and awards recalculate from the available history. Sample and browser-only changes are temporary. Android challenge data remains separate until its format is verified. See the [scoring rules](docs/ANALYTICS.md#goals-and-achievements).
 
 ## Reports
 
@@ -155,7 +142,7 @@ Docker publishes the app on **all host interfaces**. There is **no login**. Rest
 
 ## Upgrade an existing stack
 
-Use **Pull and redeploy** with a fresh build of `main`. Keep the same stack, database volume and password. Pending database migrations run at startup. Goals and Reports can use an existing server import immediately. Existing server imports, favorites, presets and your theme remain in place. No new environment variables are required.
+Use **Pull and redeploy** with a fresh build of `main`. Keep the same stack, database volume and password. Pending database migrations run at startup. Reports can use an existing server import immediately. Existing server imports, favorites, presets and your theme remain in place. No new environment variables are required.
 
 If upgrading directly from the foundation release, open the backup again to persist it. The previous browser-only preview cannot be recovered from the server.
 

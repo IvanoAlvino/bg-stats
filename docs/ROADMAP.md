@@ -2,7 +2,7 @@
 
 [Product requirements and document index](PRODUCT_REQUIREMENTS.md) · [Architecture](ARCHITECTURE.md) · [Deployment](DEPLOYMENT.md)
 
-**Status** — milestones 1 through 7, local discovery in milestone 8, Activity in milestone 9, [Goals in milestone 10](../README.md#goals) and [Reports in milestone 11](../README.md#reports) are implemented. Remote BGG enrichment awaits [verification](BGG_INTEGRATION.md). Milestone 12, Release review, is next.
+**Status** — milestones 1 through 7, local discovery in milestone 8, Activity in milestone 9, and [Reports in milestone 11](../README.md#reports) are implemented. Goals (milestone 10) were implemented and then removed from the application. Remote BGG enrichment awaits [verification](BGG_INTEGRATION.md). Milestone 12, Release review, is next.
 
 ## Delivery sequence
 
@@ -17,7 +17,7 @@
 | 7 · Collection | Purchase analytics, ownership coverage, acquisitions, utilization and inactive titles | Verify multiple copies, missing prices, mixed currencies, incomplete history and expansion-only use. |
 | 8 · Enrichment and discovery | [BGG adapter](BGG_INTEGRATION.md), local caching, refresh controls, rank observations, recommendations and random selection | Pass fake-provider tests with partial and unavailable data. Verify current terms, access and a live permitted lookup before enabling remote features. |
 | 9 · Activity | Calendar, heatmaps, session suggestions and corrections, gaming groups, streaks and memories | Verify daylight-saving boundaries, overnight play, repeated timestamps, absent durations and replacement with orphaned overrides. |
-| 10 · Goals | Challenge builder, fixed and dynamic grids, recurrence, progress, retrospective achievements and tiers | Validate caps, period rollover, evidence links and recalculation after a removed play. Preserve definitions. |
+| 10 · Goals (removed) | Challenges, achievements and streaks were removed from the application. The `GoalState` table stays in the database, unused. | — |
 | 11 · Reports | Custom templates, period comparisons, annual Wrapped, posters, collages, yearbooks and downloads | Reconcile exports with UI filters, test redaction and formula safety, omit restricted media and handle partial years. |
 | 12 · Release review | Accessibility, performance, data protection, deployment and recovery evidence | Exercise both themes and narrow layouts, profile a large synthetic dataset, redeploy from Git, verify network isolation and restore to a fresh database. |
 

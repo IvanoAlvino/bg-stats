@@ -159,7 +159,6 @@ export function Missions({ plays }: { plays: Play[] }) {
   const { percent } = useFormat();
   if (!plays.length)
     return <article>No cooperative plays in this selection.</article>;
-  const s = cooperative(plays);
   const keys = [
     ["Game", (p: Play) => String(p.game.id), (p: Play) => p.game.name],
     [
@@ -179,26 +178,7 @@ export function Missions({ plays }: { plays: Play[] }) {
               .sort()
               .join(" + "),
     ],
-    [
-      "Board",
-      (p: Play) => JSON.stringify([p.game.id, p.board]),
-      (p: Play) => p.game.name + " · " + (p.board ?? "Unknown"),
-    ],
-    [
-      "Roles",
-      (p: Play) => JSON.stringify([p.game.id, roles(p)]),
-      (p: Play) => p.game.name + " · " + roles(p),
-    ],
   ] as const;
-  function roles(p: Play) {
-    return (
-      p.results
-        ?.filter((r) => !r.npc)
-        .map((r) => r.role ?? r.teamRole ?? "Unknown")
-        .sort()
-        .join(" + ") || "Unknown"
-    );
-  }
   return (
     <>
       <StatRow
@@ -214,17 +194,6 @@ export function Missions({ plays }: { plays: Play[] }) {
           value: <Evidence rows={rows} title={label} />,
         }))}
       />
-      <article>
-        <h2>Mission streaks</h2>
-        <b>
-          {s.streak} current · {s.best} longest
-        </b>
-        <p>
-          Each play counts once. A loss requires a recorded NPC victory over the
-          human party. Unknown outcomes break streaks and stay outside success
-          rates.
-        </p>
-      </article>
       {keys.map(([title, key, label]) => (
         <article key={title}>
           <h2>By {title.toLowerCase()}</h2>

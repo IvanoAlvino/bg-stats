@@ -380,7 +380,7 @@ export function Editor({
                 onChange={(e) => patch(active.id, { title: e.target.value })}
               />
             </label>
-            {["recent", "top", "strip", "people", "places", "goals"].includes(
+            {["recent", "top", "strip", "people", "places"].includes(
               active.kind,
             ) && (
               <label>
@@ -397,39 +397,33 @@ export function Editor({
                 </select>
               </label>
             )}
-            {active.kind === "goals" ? (
-              <p>Uses each challenge’s own dates and conditions.</p>
-            ) : (
-              <>
-                <p>
-                  {active.pin
-                    ? [
-                        "Pinned",
-                        active.pin.period !== "All time"
-                          ? active.pin.period
-                          : "",
-                        ...chips(active.pin, items, prefs).map((c) => c.label),
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")
-                    : "Follows the dashboard filters."}
-                </p>
+            <>
+              <p>
+                {active.pin
+                  ? [
+                      "Pinned",
+                      active.pin.period !== "All time" ? active.pin.period : "",
+                      ...chips(active.pin, items, prefs).map((c) => c.label),
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")
+                  : "Follows the dashboard filters."}
+              </p>
+              <button
+                className="filter-button"
+                onClick={() => setPinning(true)}
+              >
+                Choose filters
+              </button>
+              {active.pin && (
                 <button
-                  className="filter-button"
-                  onClick={() => setPinning(true)}
+                  className="link ml-3"
+                  onClick={() => patch(active.id, { pin: undefined })}
                 >
-                  Choose filters
+                  Unpin
                 </button>
-                {active.pin && (
-                  <button
-                    className="link ml-3"
-                    onClick={() => patch(active.id, { pin: undefined })}
-                  >
-                    Unpin
-                  </button>
-                )}
-              </>
-            )}
+              )}
+            </>
           </div>
           <div className="actions">
             <button className="primary" onClick={() => setConfig(undefined)}>

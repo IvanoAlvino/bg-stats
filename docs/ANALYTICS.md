@@ -95,24 +95,6 @@ Ownership is a property of a copy. Count a title once if any copy is owned. Offe
 - Keep prices in millionths of a currency unit through aggregation, matching the database precision. Only nonnegative numeric prices are eligible. Trim currency labels and normalize case. Missing currency labels exclude amounts from sums and price comparisons, while preserving the original values in the copy list. An explicitly linked play counts for the primary copy only. An expansion association cannot identify an edition.
 - Acquisition dates are calendar dates. The period applies inclusively to both endpoints. Count distinct titles within each bucket, so a title bought in two different years contributes once to each year. Totals across copies stay independent of how those purchases are grouped.
 
-## Goals and achievements
-
-- Evaluate active plays through today in the configured timezone, or 31 December 2025 for the sample. Use inclusive dates, saved conditions and primary games only. Ignore unrelated dashboard filters. One-off goals use a custom interval. The first monthly or yearly interval can be partial. Calendar boundaries start new independent periods. Earlier periods with matching activity appear in history. Date arrows also reach empty periods.
-- Fixed grids count only the chosen UUIDs, including missing titles as empty slots. Dynamic grids sort eligible titles by credited plays descending, then game UUID ascending. Both cap each game's contribution before summing. An extra play of a completed game never fills another row. A 10 × 10 needs 100 credits. For distinct games or active days keep one supporting play per game or day. Duration goals use positive recorded minutes. Simple totals can exceed their targets.
-- Expected progress is the target times the fraction of days elapsed through today, rounded up for display. A positive pace projects the finish from elapsed days and credits earned. Flag projections beyond the deadline. The required weekly rate uses the remaining target divided by days after today times seven. On the final day show the remaining amount due today. Discovery adds five points to a game in an unfinished grid row, once per game across active challenges. Future, complete and expired challenges give no bonus.
-- Achievements use active history independently of custom challenges. Process the plays in session chronology, record the first qualifying local date for each tier and link the contributing plays through that point. Recompute after replacement. Missing history can move or revoke an unlock. Never infer historical ownership.
-
-| Achievement | Evidence | Bronze | Silver | Gold |
-| --- | --- | ---: | ---: | ---: |
-| At the table | Plays | 10 | 100 | 500 |
-| Regular player | Distinct active days | 7 | 30 | 100 |
-| Time well spent | Minutes | 600 | 3,000 | 12,000 |
-| Game explorer | Distinct primary games | 5 | 25 | 100 |
-| Change of scenery | Distinct known locations | 2 | 5 | 10 |
-| Better together | Confirmed cooperative victories | 1 | 10 | 50 |
-| Good company | Identified companions of the profile player | 3 | 10 | 25 |
-| Victory lap | Eligible individual wins by the profile player, including shared wins | 1 | 25 | 100 |
-
 ## Reports
 
 Reports use active plays with the workspace period, timezone, week start and play filters. Comparisons keep the same non-date filters. The summary shows absolute changes. All time has no comparison. Monthly rows cover active months. Games count primary titles. Collection rows count currently owned copies within the game selection, including unused titles. Each matching play credits a title at most once as a primary game or expansion. Missing durations are blank in the log and add zero minutes to totals. Timed plays show coverage.
