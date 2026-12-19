@@ -12,6 +12,7 @@ import { gameProfile, type GameProfile as Data } from "@/domain/game";
 import { appearances, chronological, contest } from "@/domain/contests";
 import { winsText } from "@/domain/analytics";
 import { categoryLabel, type Community } from "@/domain/rankings";
+import { validId } from "@/domain/catalog";
 import { Results } from "../analytics";
 import Scores from "../analytics/scores";
 import { Evidence, Meter, useFormat } from "../analytics/shared";
@@ -264,25 +265,28 @@ function Record({ game, data }: { game: Game; data: Data }) {
   return (
     <article>
       <h2>{me && !mission ? "Your record" : "Record"}</h2>
-      {data.years.length > 1 && (
-        <div
-          className="year-bars"
-          role="img"
-          aria-label={
-            "Plays per year: " +
-            data.years.map((y) => y.year + " " + y.plays).join(", ")
-          }
-        >
-          {data.years.map((y) => (
-            <div key={y.year}>
-              <b>{y.plays || ""}</b>
-              <span>
-                <i style={{ height: (y.plays / max) * 100 + "%" }} />
-              </span>
-              <small>{y.year}</small>
-            </div>
-          ))}
-        </div>
+      {!!data.years.length && (
+        <>
+          <h3 className="sub">Plays per year</h3>
+          <div
+            className="year-bars"
+            role="img"
+            aria-label={
+              "Plays per year: " +
+              data.years.map((y) => y.year + " " + y.plays).join(", ")
+            }
+          >
+            {data.years.map((y) => (
+              <div key={y.year}>
+                <span>{y.year}</span>
+                <i>
+                  <b style={{ width: (y.plays / max) * 100 + "%" }} />
+                </i>
+                <strong>{plural(y.plays, "play")}</strong>
+              </div>
+            ))}
+          </div>
+        </>
       )}
       <Rows
         rows={[
@@ -530,56 +534,72 @@ function Copies({ data, game }: { data: Data; game: Game }) {
 
 // From the uploaded BGG rank file. Kept apart from your own rating. The
 // correction table is a tool, so it stays closed until the user needs it.
-function BoardGameGeek({ game, bgg }: { game: Game; bgg?: Community }) {
+function BoardGameGeek({ game }: { game: Game }) {
   const { prefs } = useExplorer(),
     { num } = useFormat();
   const catalog = useCatalog();
+  const record = catalog.data.records.find((r) => r.uuid === game.uuid);
+  const bgg = record?.community,
+    facts = record?.facts;
+  // A local match replaces the ID from the import.
+  const id = record ? record.id : game.bggId;
   const ranked = bgg?.history.filter((h) => h.rank) ?? [];
   const first = ranked[0],
     last = ranked.at(-1);
   // A lower rank number is a better rank.
   const moved = first && last && first !== last ? first.rank! - last.rank! : 0;
   const rank = (n: number) => "#" + numberText(n, prefs);
-  const rows: [string, React.ReactNode][] = bgg
-    ? [
-        ["Overall rank", bgg.rank ? rank(bgg.rank) : "Not ranked"],
-        ...Object.entries(bgg.categories).map(
-          ([key, r]) =>
-            [categoryLabel(key) + " rank", rank(r)] as [
-              string,
-              React.ReactNode,
-            ],
-        ),
-        ["Average rating", bgg.average ? num(bgg.average) : "—"],
-        ["Geek rating", bgg.bayesAverage ? num(bgg.bayesAverage) : "—"],
-        ["Number of ratings", numberText(bgg.usersRated, prefs)],
-        ...(first && last && first !== last
-          ? ([
-              [
-                "Rank change",
-                (moved > 0
-                  ? "Up " + moved + " places"
-                  : moved < 0
-                    ? "Down " + -moved + " places"
-                    : "No change") +
-                  " from " +
-                  rank(first.rank!) +
-                  " on " +
-                  dateText(first.observedOn, prefs),
-              ],
-            ] as [string, React.ReactNode][])
-          : []),
-        ["Data of", dateText(bgg.observedOn, prefs)],
-      ]
-    : [];
+  // Without a rank file, use the newest rank of each category from BGG.
+  const live = new Map<string, { rank: number; observedAt: string }>();
+  for (const r of bgg ? [] : (record?.ranks ?? []))
+    if (
+      !live.has(r.category) ||
+      live.get(r.category)!.observedAt < r.observedAt
+    )
+      live.set(r.category, r);
+  const average = bgg?.average ?? facts?.rating;
+  type Row = [string, React.ReactNode];
+  const rows = (
+    [
+      ["Overall rank", bgg && (bgg.rank ? rank(bgg.rank) : "Not ranked")],
+      ...Object.entries(bgg?.categories ?? {}).map(
+        ([key, r]) => [categoryLabel(key) + " rank", rank(r)] as Row,
+      ),
+      ...[...live].map(
+        ([category, r]) => [category + " rank", rank(r.rank)] as Row,
+      ),
+      ["Average rating", average && num(average)],
+      ["Geek rating", bgg?.bayesAverage && num(bgg.bayesAverage)],
+      ["Number of ratings", bgg && numberText(bgg.usersRated, prefs)],
+      ["Complexity", facts?.weight && num(facts.weight) + " of 5"],
+      [
+        "Rank change",
+        first &&
+          last &&
+          first !== last &&
+          (moved > 0
+            ? "Up " + moved + " places"
+            : moved < 0
+              ? "Down " + -moved + " places"
+              : "No change") +
+            " from " +
+            rank(first.rank!) +
+            " on " +
+            dateText(first.observedOn, prefs),
+      ],
+      ["Categories", facts?.categories.join(", ")],
+      ["Mechanics", facts?.mechanics.join(", ")],
+      ["Rank data of", bgg && dateText(bgg.observedOn, prefs)],
+    ] as Row[]
+  ).filter(([, value]) => value);
   return (
     <article className="bgg">
       <div className="heading">
         <h2>BoardGameGeek</h2>
-        {game.bggId && (
+        {validId(id) && (
           <a
             className="link"
-            href={"https://boardgamegeek.com/boardgame/" + game.bggId}
+            href={"https://boardgamegeek.com/boardgame/" + id}
             target="_blank"
             rel="noreferrer noopener"
           >
@@ -587,19 +607,18 @@ function BoardGameGeek({ game, bgg }: { game: Game; bgg?: Community }) {
           </a>
         )}
       </div>
-      {bgg ? (
-        <Rows
-          rows={[
-            ...(game.bggId
-              ? ([["BGG ID", game.bggId]] as [string, React.ReactNode][])
-              : []),
-            ...rows,
-          ]}
-        />
-      ) : (
-        <p>
-          {game.bggId ? "BGG ID " + game.bggId + ". " : "No BGG ID. "}
-          Rank and ratings show after you upload a BGG rank file in Settings.
+      <Rows
+        rows={[
+          ["BGG ID", validId(id) ? id : "No match"],
+          ...(record?.manual ? ([["Match", "Set by you"]] as Row[]) : []),
+          ...rows,
+        ]}
+      />
+      {!bgg && (
+        <p className="table-notes">
+          {catalog.data.rankFile
+            ? "This game is not in the BGG rank file."
+            : "Ranks and the number of ratings show after you upload a BGG rank file in Settings."}
         </p>
       )}
       <details>
@@ -648,7 +667,7 @@ export function GameProfile({ game }: { game: Game }) {
         </EmptyState>
         <div className="game-grid">
           <Copies game={game} data={data} />
-          <BoardGameGeek game={game} bgg={bgg} />
+          <BoardGameGeek game={game} />
         </div>
       </div>
     );
@@ -705,18 +724,14 @@ export function GameProfile({ game }: { game: Game }) {
           </div>
           <div className="game-grid">
             <Copies game={game} data={data} />
-            <BoardGameGeek game={game} bgg={bgg} />
+            <BoardGameGeek game={game} />
+            {!!used.length && (
+              <Ranking title="Expansions used" kind="games" items={used} />
+            )}
+            {!!hosts.length && (
+              <Ranking title="Used with" kind="games" items={hosts} />
+            )}
           </div>
-          {(!!used.length || !!hosts.length) && (
-            <div className="profile-pair">
-              {!!used.length && (
-                <Ranking title="Expansions used" kind="games" items={used} />
-              )}
-              {!!hosts.length && (
-                <Ranking title="Used with" kind="games" items={hosts} />
-              )}
-            </div>
-          )}
         </>
       )}
       {section === "Plays" && (

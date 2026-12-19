@@ -1477,38 +1477,47 @@ dialog.play-popup .identity {
 .table-notes .link {
   display: inline;
 }
+.game-page h3.sub {
+  margin: 4px 0 8px;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--muted);
+}
 .year-bars {
-  display: flex;
-  gap: 6px;
-  margin: 4px 0 12px;
+  display: grid;
+  gap: 8px;
+  margin-bottom: 14px;
 }
 .year-bars > div {
-  flex: 1;
-  min-width: 0;
-  max-width: 64px;
-  text-align: center;
-  font-size: 12px;
-}
-.year-bars b {
-  display: block;
-  height: 16px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) 72px;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
 }
 .year-bars span {
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  height: 64px;
-  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 .year-bars i {
   display: block;
-  width: 70%;
-  max-width: 28px;
-  min-height: 2px;
-  border-radius: 4px 4px 0 0;
-  background: linear-gradient(var(--accent), #8064ff80);
+  height: 14px;
+  border-radius: 7px;
+  background: var(--bg);
+  overflow: hidden;
+}
+.year-bars b {
+  display: block;
+  height: 100%;
+  min-width: 3px;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #7761ed, #aa9eff);
+}
+.year-bars strong {
+  text-align: right;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 .game-page .copies .copy {
   padding: 14px 0 0;
@@ -1597,4 +1606,7 @@ dialog.play-popup .identity {
 .explorer .game-hero .facts span {
   flex-wrap: nowrap;
   gap: 6px;
+}
+.game-page .bgg .game-rows dt {
+  flex: none;
 }
