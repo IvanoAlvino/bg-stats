@@ -190,8 +190,7 @@ export function playResult(play: Play, me?: number) {
   return (winners.length > 1 ? "Shared win: " : "Winner: ") + names;
 }
 // The calendar view that best shows a period. Named periods map by name, so
-// "This month" stays a month on its first days. A custom range uses the
-// smallest view that holds it.
+// A custom range uses the smallest view that holds it.
 export function calendarMode(
   period: string,
   bounds: { start: string; end: string },
@@ -200,13 +199,9 @@ export function calendarMode(
   const named: Record<string, string> = {
     "All time": "Lifetime",
     Today: "Week",
-    "This week": "Week",
     "Last 7 days": "Week",
-    "This month": "Month",
     "Last 30 days": "Month",
     "Previous month": "Month",
-    "This quarter": "Year",
-    "This year": "Year",
     "Last 90 days": "Year",
     "Last 365 days": "Year",
     "Previous year": "Year",

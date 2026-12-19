@@ -30,12 +30,7 @@ import {
   type Compare,
   type Size,
 } from "@/domain/layout";
-import {
-  comparisonBounds,
-  firstPlays,
-  measures,
-  partialPeriod,
-} from "@/domain/analytics";
+import { comparisonBounds, firstPlays, measures } from "@/domain/analytics";
 import { Editor } from "./editor";
 import { Tile } from "./tiles";
 
@@ -174,7 +169,6 @@ export function Board(props: BoardProps) {
     return cache.get(key)!;
   }
   const current = getPopulation(filters);
-  const partial = partialPeriod(filters.period, current.bounds, today);
   const locked = saving || !state;
   // All time has no dates to compare with, so the Compare control is hidden.
   const comparable = !!(current.bounds.start && current.bounds.end);
@@ -265,11 +259,6 @@ export function Board(props: BoardProps) {
             Cards that have no comparison are hidden until you turn Compare off.
           </small>
         </div>
-      )}
-      {partial && (
-        <p className="board-note">
-          {current.names.now} is in progress, through {dateText(today, prefs)}.
-        </p>
       )}
       {!current.rows.length && (
         <p className="board-note">

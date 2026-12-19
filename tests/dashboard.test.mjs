@@ -6,7 +6,6 @@ import {
   firstPlays,
   measures,
   hIndex,
-  partialPeriod,
   utilization,
 } from "../src/domain/analytics.ts";
 import {
@@ -147,20 +146,6 @@ test("comparisons clamp leap days, keep custom periods inclusive and mark partia
     { start: "2023-02-28", end: "2023-03-01" },
   );
   assert.equal(prior("All time", "2025-01-01"), undefined);
-  assert.ok(
-    partialPeriod(
-      "This month",
-      bounds("This month", "2024-02-28"),
-      "2024-02-28",
-    ),
-  );
-  assert.ok(
-    !partialPeriod(
-      "This month",
-      bounds("This month", "2024-02-29"),
-      "2024-02-29",
-    ),
-  );
 });
 test("layout edits are immutable, independent per screen, and require valid references and visible widgets", () => {
   const d = initialDashboard().data;
@@ -218,10 +203,15 @@ test("pins override only selected dimensions and sample identities cannot enter 
 });
 
 test("compare labels follow the period and hide duplicate yearly options", () => {
-  assert.deepEqual(compareOptions("This year"), ["Off", "Previous period"]);
   assert.deepEqual(compareOptions("2024"), ["Off", "Previous period"]);
-  assert.equal(compareLabel("This year", "Previous period"), "Previous year");
-  assert.equal(compareLabel("This month", "Last year"), "Same month last year");
+  assert.equal(
+    compareLabel("Previous year", "Previous period"),
+    "Previous year",
+  );
+  assert.equal(
+    compareLabel("Previous month", "Last year"),
+    "Same month last year",
+  );
   assert.equal(
     compareLabel("Last 30 days", "Previous period"),
     "Previous 30 days",
@@ -302,24 +292,10 @@ test("period names use year numbers, name custom ranges and follow the compare m
     ),
     { now: "November 2026", then: "October 2026" },
   );
-  assert.deepEqual(
-    periodNames(
-      "This month",
-      "Last year",
-      { start: "2026-12-01", end: "2026-12-18" },
-      { start: "2025-12-01", end: "2025-12-18" },
-    ),
-    { now: "December 2026", then: "December 2025" },
-  );
-  assert.deepEqual(periodNames("This week", "Last year", {}), {
-    now: "This week",
-    then: "Same week last year",
-  });
 });
 
 test("period phrases read as plain words", () => {
   const date = (d) => d;
-  assert.equal(periodPhrase("This month", {}, date), "this month");
   assert.equal(periodPhrase("All time", {}, date), "at least once");
   assert.equal(periodPhrase("2025", {}, date), "in 2025");
   assert.equal(periodPhrase("Last 30 days", {}, date), "in the last 30 days");

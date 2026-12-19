@@ -4,10 +4,6 @@ import type { Library, Play, Player } from "./preview";
 export const periods = [
   "All time",
   "Today",
-  "This week",
-  "This month",
-  "This quarter",
-  "This year",
   "Last 7 days",
   "Last 30 days",
   "Last 90 days",
@@ -215,16 +211,6 @@ export function dateBounds(
       return { start: f.start, end: f.end };
     case "Today":
       return current(today);
-    case "This week":
-      return current(
-        at(m, d - ((date.getUTCDay() + (weekStart === "Monday" ? 6 : 0)) % 7)),
-      );
-    case "This month":
-      return current(at(m));
-    case "This quarter":
-      return current(at(m - (m % 3)));
-    case "This year":
-      return current(at(0));
     case "Previous month":
       return { start: at(m - 1), end: at(m, 0) };
     case "Previous year":

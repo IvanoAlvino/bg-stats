@@ -22,17 +22,11 @@ import {
 test("inclusive calendar ranges handle leap days, week starts and year boundaries", () => {
   const bounds = (period, day = "2024-03-03", week = "Monday") =>
     dateBounds(emptyFilters(period), day, week);
-  assert.deepEqual(bounds("This week"), {
-    start: "2024-02-26",
-    end: "2024-03-03",
-  });
-  assert.equal(bounds("This week", undefined, "Sunday").start, "2024-03-03");
   assert.deepEqual(bounds("Previous month"), {
     start: "2024-02-01",
     end: "2024-02-29",
   });
   assert.equal(bounds("Last 7 days", "2025-01-02").start, "2024-12-27");
-  assert.equal(bounds("This quarter", "2025-11-03").start, "2025-10-01");
   assert.deepEqual(bounds("Previous year", "2025-01-01"), {
     start: "2024-01-01",
     end: "2024-12-31",
