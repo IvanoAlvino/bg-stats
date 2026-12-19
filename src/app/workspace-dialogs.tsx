@@ -456,7 +456,7 @@ function CatalogRefresh({
       <h3>BoardGameGeek catalog</h3>
       <p>
         {status?.enabled
-          ? "Gets ratings, complexity, mechanics, descriptions and player count advice for all matched games, and for the top ranked games of the rank file that are not in your library. Only public game IDs are sent to BGG."
+          ? "Gets ratings, complexity, mechanics, descriptions and player count advice for all matched games, and for the BGG hot list and the top ranked games of the rank file that are not in your library. Only public game IDs are sent to BGG."
           : "Live access is disabled. Set BGG_ENABLED and BGG_API_TOKEN on the server to get complexity, mechanics and descriptions."}{" "}
         {status?.enabled && (
           <a

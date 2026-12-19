@@ -27,7 +27,10 @@ export type DiscoveryInput = {
   // Top ranked BGG games outside the library, for Buy ideas.
   candidates?: Candidate[];
 };
-export const external = "BGG top ranked";
+export const external = "BGG top ranked",
+  hot = "BGG hot games";
+export const outsideLibrary = (scope?: string) =>
+  scope === external || scope === hot;
 const owned = (g: Game) => g.copies?.some((c) => c.status.includes("Owned"));
 const marked = (g: Game, status: string) =>
   g.copies?.some((c) => c.status.includes(status));
@@ -117,7 +120,11 @@ export function discover(input: DiscoveryInput) {
   );
   // A game outside the library gets a negative ID, away from the local IDs.
   const outside = (
-    buy && choices.scope === external ? (input.candidates ?? []) : []
+    buy && outsideLibrary(choices.scope)
+      ? (input.candidates ?? []).filter((c) =>
+          choices.scope === hot ? c.hot : c.top,
+        )
+      : []
   ).map((c) =>
     describe(
       {
@@ -152,7 +159,7 @@ export function discover(input: DiscoveryInput) {
   const ownedIds = new Set(library.map((i) => i.id).filter(validId));
   const query = normalizeSearch(input.query);
   const pool =
-    buy && choices.scope === external
+    buy && outsideLibrary(choices.scope)
       ? outside
       : items.filter(({ game, id }) =>
           buy
@@ -215,7 +222,7 @@ export function discover(input: DiscoveryInput) {
       add(2, "Best with " + choices.players + " players");
     if (wish && buy) add(6, "On your wishlist");
     if (item.candidate) {
-      const { rank } = item.candidate;
+      const { rank, hot: position } = item.candidate;
       const known = designers.filter((d) => favorites.has(d));
       if (known.length) add(3, "By " + known[0] + ", a designer you play");
       const shared = item.mechanics.filter((m) => usual.has(m));
@@ -224,10 +231,19 @@ export function discover(input: DiscoveryInput) {
           Math.min(4, shared.length),
           "Mechanics you play: " + shared.slice(0, 3).join(", "),
         );
-      add(
-        Math.max(0, 3 - Math.floor((rank - 1) / 100)),
-        "Not in your library · BGG rank #" + rank,
-      );
+      if (choices.scope === hot && position) {
+        add(
+          Math.max(1, 3 - Math.floor((position - 1) / 17)),
+          "Not in your library · #" + position + " on the BGG hot list",
+        );
+        if (rank) reasons.push("BGG rank #" + rank);
+      } else if (rank) {
+        add(
+          Math.max(0, 3 - Math.floor((rank - 1) / 100)),
+          "Not in your library · BGG rank #" + rank,
+        );
+        if (position) add(1, "On the BGG hot list");
+      }
     }
     if (marked(game, "Want to play") && !buy) add(4, "Marked want to play");
     if (gap && !unknown.length && !expansionOnly)

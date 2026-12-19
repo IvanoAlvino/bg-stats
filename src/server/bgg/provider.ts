@@ -270,38 +270,27 @@ function retry(response: Response, now: number) {
   if (Number.isFinite(ms) && ms > 0) return Math.min(ms, 365 * 86400000);
 }
 
-export async function lookupMany(
-  ids: number[],
+// One fixed GET to the BGG XML API. Returns the XML text or the failure.
+async function request(
+  path: string,
   access: Access,
   transport: typeof fetch,
-  now = Date.now(),
-): Promise<Batch> {
+  now: number,
+): Promise<{ state: "ready"; xml: string } | Failure> {
   if (!allowed(access)) return { state: "disabled" };
-  if (
-    !ids.length ||
-    ids.length > batchSize ||
-    !ids.every(validId) ||
-    new Set(ids).size !== ids.length
-  )
-    return { state: "unavailable" };
   let res: Response;
   try {
-    res = await transport(
-      "https://boardgamegeek.com/xmlapi2/thing?id=" +
-        ids.join(",") +
-        "&stats=1",
-      {
-        method: "GET",
-        redirect: "error",
-        credentials: "omit",
-        cache: "no-store",
-        signal: AbortSignal.timeout(20000),
-        headers: {
-          Accept: "application/xml",
-          Authorization: "Bearer " + access.token,
-        },
+    res = await transport("https://boardgamegeek.com/xmlapi2/" + path, {
+      method: "GET",
+      redirect: "error",
+      credentials: "omit",
+      cache: "no-store",
+      signal: AbortSignal.timeout(20000),
+      headers: {
+        Accept: "application/xml",
+        Authorization: "Bearer " + access.token,
       },
-    );
+    });
   } catch {
     return { state: "offline" };
   }
@@ -328,11 +317,97 @@ export async function lookupMany(
       Number(res.headers.get("content-length")) > limit
     )
       return { state: "invalid" };
-    return { state: "ready", entries: parse(await read(res), ids) };
+    return { state: "ready", xml: await read(res) };
   } catch {
     return { state: "invalid" };
   } finally {
     if (!res.bodyUsed) await res.body?.cancel().catch(() => {});
+  }
+}
+export async function lookupMany(
+  ids: number[],
+  access: Access,
+  transport: typeof fetch,
+  now = Date.now(),
+): Promise<Batch> {
+  if (!allowed(access)) return { state: "disabled" };
+  if (
+    !ids.length ||
+    ids.length > batchSize ||
+    !ids.every(validId) ||
+    new Set(ids).size !== ids.length
+  )
+    return { state: "unavailable" };
+  const reply = await request(
+    "thing?id=" + ids.join(",") + "&stats=1",
+    access,
+    transport,
+    now,
+  );
+  if (reply.state !== "ready") return reply;
+  try {
+    return { state: "ready", entries: parse(reply.xml, ids) };
+  } catch {
+    return { state: "invalid" };
+  }
+}
+
+export type HotGame = {
+  id: number;
+  position: number;
+  name: string;
+  year?: number;
+};
+export type HotList = { state: "ready"; games: HotGame[] } | Failure;
+// The games that are popular on BGG now. The request carries no parameter
+// from the library. Thumbnails are ignored.
+export async function hotList(
+  access: Access,
+  transport: typeof fetch,
+  now = Date.now(),
+): Promise<HotList> {
+  const reply = await request("hot?type=boardgame", access, transport, now);
+  if (reply.state !== "ready") return reply;
+  try {
+    const parser = new SaxesParser({ xmlns: false });
+    const path: string[] = [];
+    const games = new Map<number, HotGame>();
+    let game: HotGame | undefined;
+    const reject = () => {
+      throw Error("Invalid hot list");
+    };
+    parser.on("doctype", reject);
+    parser.on("opentag", (tag) => {
+      path.push(tag.name);
+      if (path.length > 32 || path[0] !== "items") reject();
+      const key = path.join("/"),
+        a = tag.attributes;
+      if (key === "items/item") {
+        const id = Number(a.id),
+          position = Number(a.rank);
+        if (!validId(id) || !validId(position) || games.has(id)) reject();
+        game = { id, position, name: "" };
+      }
+      if (!game) return;
+      if (key === "items/item/name" && a.value)
+        game.name = a.value.trim().slice(0, 512);
+      if (key === "items/item/yearpublished" && validId(Number(a.value)))
+        game.year = Number(a.value);
+    });
+    parser.on("closetag", () => {
+      if (path.length === 2 && game) {
+        if (game.name && games.size < 100) games.set(game.id, game);
+        game = undefined;
+      }
+      path.pop();
+    });
+    parser.write(reply.xml).close();
+    return {
+      state: "ready",
+      games: [...games.values()].sort((a, b) => a.position - b.position),
+    };
+  } catch {
+    return { state: "invalid" };
   }
 }
 export async function lookup(

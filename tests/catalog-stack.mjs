@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { CatalogQueue, catalogRecords } from "../src/server/bgg/cache.ts";
+import {
+  CatalogQueue,
+  catalogRecords,
+  candidates,
+} from "../src/server/bgg/cache.ts";
 import { config, response } from "./catalog-fixture.mjs";
 
 // Called only from the isolated import test with two mapped games.
@@ -11,11 +15,18 @@ export async function checkQueue(connectionString, replace) {
   try {
     const seen = [];
     let respond = () => response();
+    let hot = 0;
     const queue = new CatalogQueue(db, {
       access: config,
       ttlMs: 60000,
       spacingMs: 1,
       transport: async (url) => {
+        if (new URL(url).pathname.endsWith("/hot")) {
+          hot++;
+          return response(
+            '<items><item id="77" rank="1"><name value="Hot one"/><yearpublished value="2026"/></item></items>',
+          );
+        }
         seen.push(new URL(url).searchParams.get("id"));
         return respond();
       },
@@ -28,7 +39,15 @@ export async function checkQueue(connectionString, replace) {
     assert.equal(await queue.enqueue([42]), 0);
     await Promise.all([queue.drain(1), queue.drain(1)]);
     // One request for both IDs. The reply holds 42 only.
-    assert.deepEqual(seen, ["42,43"]);
+    // The hot list is read one time and its game is queued behind them.
+    assert.deepEqual(seen, ["42,43", "77"]);
+    assert.equal(hot, 1);
+    assert.deepEqual(
+      (await db.$transaction((tx) => candidates(tx, true, new Date()))).map(
+        (c) => [c.id, c.name, c.hot],
+      ),
+      [[77, "Hot one", 1]],
+    );
     const good = await first();
     assert.equal(good.facts.rating, 7.5);
     assert.equal(good.ranks[0].observedAt, good.observedAt);
@@ -60,7 +79,8 @@ export async function checkQueue(connectionString, replace) {
     await queue.enqueue([43], true);
     await queue.drain(2);
     assert.equal((await first()).state, "authorization");
-    assert.deepEqual(seen, ["42,43", "42", "42", "42,43"]);
+    assert.deepEqual(seen, ["42,43", "77", "42", "42", "42,43"]);
+    assert.equal(hot, 1);
     return outcomes;
   } finally {
     await db.$disconnect();

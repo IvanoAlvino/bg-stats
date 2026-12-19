@@ -50,12 +50,18 @@ export type CatalogRecord = {
   // From the uploaded BGG rank data dump. Independent of live access.
   community?: Community;
 };
-// A top ranked game from the rank file that is not in the library.
+// A game that is not in the library: a top ranked game of the rank file,
+// a game of the BGG hot list, or both.
 export type Candidate = {
   id: number;
   name: string;
   year?: number;
-  rank: number;
+  // Overall BGG rank from the rank file, when the file has the game.
+  rank?: number;
+  // One of the best ranked games of the rank file.
+  top?: boolean;
+  // Position in the BGG hot list.
+  hot?: number;
   average?: number;
   facts?: Facts;
 };

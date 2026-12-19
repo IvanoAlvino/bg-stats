@@ -14,6 +14,8 @@ import {
   discover,
   draw,
   external,
+  hot,
+  outsideLibrary,
   type Choices,
   type Pick,
 } from "@/domain/discovery";
@@ -86,7 +88,9 @@ function Controls({
           <Select
             name="Candidate pool"
             choices={
-              buy ? ["Unowned", "Wishlist", external] : ["Owned", "All games"]
+              buy
+                ? ["Unowned", "Wishlist", external, hot]
+                : ["Owned", "All games"]
             }
             value={choices.scope ?? (buy ? "Unowned" : "Owned")}
             set={(scope) => change({ scope })}
@@ -275,17 +279,20 @@ function Recommendations({
   uncertain,
   buy,
   ranked,
+  live,
 }: {
   matches: Pick[];
   pool: number;
   uncertain: number;
   buy: boolean;
   ranked: boolean;
+  live: boolean;
 }) {
   const { view, update, open } = useExplorer();
   const selected = matches.find((m) => m.game.id === view.picked);
   const featured = selected ?? matches[0];
-  const outside = buy && view.discovery?.scope === external;
+  const outside = buy && outsideLibrary(view.discovery?.scope),
+    trending = view.discovery?.scope === hot;
   const { rows, pager } = usePage(
     matches.filter((m) => m !== featured),
     12,
@@ -324,9 +331,13 @@ function Recommendations({
           </h2>
           <p>
             {outside && !pool
-              ? ranked
-                ? "All top ranked games in the BGG rank file are in your library."
-                : "Upload a BGG rank file in Settings to get ideas from outside your library."
+              ? trending
+                ? live
+                  ? "The BGG hot list is not here yet. Select Settings › Refresh catalog and look again after one minute."
+                  : "The BGG hot list needs live BGG access."
+                : ranked
+                  ? "All top ranked games in the BGG rank file are in your library."
+                  : "Upload a BGG rank file in Settings to get ideas from outside your library, or select BGG hot games."
               : uncertain
                 ? "Try including unknown details or relaxing a constraint."
                 : "Try a different group size, time limit or game filter."}
@@ -372,8 +383,11 @@ function Recommendations({
         <p>
           {buy
             ? outside
-              ? "Candidates are the top 300 ranked base games in your BGG rank file that are not in your library. Designers and mechanics that you play, a fit for your table and the BGG rank add weight. Details show after the catalog refresh gets them from BGG. Only public game IDs go to BGG."
-              : "Candidates come from unowned titles in this backup. Wishlist entries and gaps in your collection earn extra weight. Select BGG top ranked for ideas from outside your library."
+              ? (trending
+                  ? "Candidates are the games of the BGG hot list that are not in your library. The list comes with the catalog refresh, at most one time in 12 hours. "
+                  : "Candidates are the top 300 ranked base games in your BGG rank file that are not in your library. ") +
+                "Designers and mechanics that you play, a fit for your table and the BGG rank add weight. Details show after the catalog refresh gets them from BGG. Only public game IDs go to BGG."
+              : "Candidates come from unowned titles in this backup. Wishlist entries and gaps in your collection earn extra weight. Select BGG top ranked or BGG hot games for ideas from outside your library."
             : "The default favors owned games with few plays. Choose Group history to favor games you’ve played with the selected people."}
         </p>
         <p>
@@ -518,6 +532,7 @@ export default function Discover() {
             {...results}
             buy={buy}
             ranked={!!catalogData.data.rankFile}
+            live={catalogData.data.enabled}
           />
         </>
       )}
