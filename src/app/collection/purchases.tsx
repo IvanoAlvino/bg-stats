@@ -85,9 +85,6 @@ export function Spending({ data }: Props) {
           </button>
         ))}
       </div>
-      <button className="collection-action" onClick={() => copies()}>
-        View costs by copy <ArrowUpRight size={16} />
-      </button>
     </article>
   );
 }

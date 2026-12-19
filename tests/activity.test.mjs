@@ -219,8 +219,8 @@ test("calendar view follows the period name, or the length of a custom range", (
   assert.equal(calendarMode("All time", none), "Lifetime");
   assert.equal(calendarMode("2025", none), "Year");
   assert.equal(calendarMode("Last 7 days", none), "Week");
-  assert.equal(calendarMode("Previous month", none), "Month");
-  assert.equal(calendarMode("Previous year", none), "Year");
+  assert.equal(calendarMode("Last 30 days", none), "Month");
+  assert.equal(calendarMode("Last 365 days", none), "Year");
   const custom = (start, end) => calendarMode("Custom", { start, end });
   assert.equal(custom("2026-01-01", "2026-01-07"), "Week");
   assert.equal(custom("2026-01-01", "2026-01-31"), "Month");

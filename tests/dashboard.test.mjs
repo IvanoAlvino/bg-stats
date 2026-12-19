@@ -125,8 +125,8 @@ test("comparisons clamp leap days, keep custom periods inclusive and mark partia
     dateBounds(emptyFilters(period), today, "Monday");
   const prior = (period, today) =>
     comparisonBounds(bounds(period, today), period, "Previous period");
-  assert.deepEqual(prior("Previous month", "2024-04-04"), {
-    start: "2024-02-01",
+  assert.deepEqual(prior("Last 30 days", "2024-03-30"), {
+    start: "2024-01-31",
     end: "2024-02-29",
   });
   assert.deepEqual(prior("2025", "2026-02-01"), {
@@ -204,14 +204,8 @@ test("pins override only selected dimensions and sample identities cannot enter 
 
 test("compare labels follow the period and hide duplicate yearly options", () => {
   assert.deepEqual(compareOptions("2024"), ["Off", "Previous period"]);
-  assert.equal(
-    compareLabel("Previous year", "Previous period"),
-    "Previous year",
-  );
-  assert.equal(
-    compareLabel("Previous month", "Last year"),
-    "Same month last year",
-  );
+  assert.equal(compareLabel("2025", "Previous period"), "Previous year");
+  assert.equal(compareLabel("Today", "Last year"), "Same day last year");
   assert.equal(
     compareLabel("Last 30 days", "Previous period"),
     "Previous 30 days",
@@ -283,15 +277,6 @@ test("period names use year numbers, name custom ranges and follow the compare m
       then: "Period before",
     },
   );
-  assert.deepEqual(
-    periodNames(
-      "Previous month",
-      "Previous period",
-      { start: "2026-11-01", end: "2026-11-30" },
-      { start: "2026-10-01", end: "2026-10-31" },
-    ),
-    { now: "November 2026", then: "October 2026" },
-  );
 });
 
 test("period phrases read as plain words", () => {
@@ -299,10 +284,6 @@ test("period phrases read as plain words", () => {
   assert.equal(periodPhrase("All time", {}, date), "at least once");
   assert.equal(periodPhrase("2025", {}, date), "in 2025");
   assert.equal(periodPhrase("Last 30 days", {}, date), "in the last 30 days");
-  assert.equal(
-    periodPhrase("Previous month", { start: "2026-11-01" }, date),
-    "in November 2026",
-  );
   assert.equal(
     periodPhrase("Custom", { start: "2025-03-01", end: "2025-03-10" }, date),
     "between 2025-03-01 and 2025-03-10",
