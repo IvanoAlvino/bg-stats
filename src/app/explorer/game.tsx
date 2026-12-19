@@ -694,7 +694,8 @@ const resultTabs = ["Player", "Role", "Player + Role"] as const;
 
 /** Wins, win rate and scores, for each player, each role, or both. */
 function ResultsCard({ plays, game }: { plays: Play[]; game: Game }) {
-  const { num, percent } = useFormat();
+  const { num, percent } = useFormat(),
+    { open } = useExplorer();
   const results = useMemo(() => gameResults(plays, game), [plays, game]);
   const [tab, setTab] = useState<(typeof resultTabs)[number]>("Player");
   const shown = results.roles.length ? tab : "Player";
@@ -706,10 +707,14 @@ function ResultsCard({ plays, game }: { plays: Play[]; game: Game }) {
       .map((role, i) => [role, i % tones]),
   );
   type Figures = Omit<RoleRow, "role">;
-  const wins = (f: Figures) =>
+  // The number of wins opens the list of the plays won.
+  const wins = (f: Figures, title: string) =>
     f.resolved ? (
       <>
-        {f.wins} <small>of {f.resolved}</small>
+        <Evidence title={title + " · wins"} rows={f.won}>
+          {f.wins}
+        </Evidence>{" "}
+        <small>of {f.resolved}</small>
       </>
     ) : (
       "—"
@@ -739,7 +744,7 @@ function ResultsCard({ plays, game }: { plays: Play[]; game: Game }) {
       {
         label: "Wins",
         sort: (r) => (of(r).resolved ? of(r).wins : undefined),
-        cell: (r) => wins(of(r)),
+        cell: (r) => wins(of(r), title(r)),
       },
       {
         label: names.rate,
@@ -764,7 +769,20 @@ function ResultsCard({ plays, game }: { plays: Play[]; game: Game }) {
       {
         label: names.best,
         sort: (r) => of(r).best,
-        cell: (r) => num(of(r).best),
+        cell: (r) => {
+          const { best, bestPlay } = of(r);
+          return bestPlay ? (
+            <button
+              className="link"
+              title="Open the play of this score"
+              onClick={() => open({ kind: "play", play: bestPlay })}
+            >
+              {num(best)}
+            </button>
+          ) : (
+            num(best)
+          );
+        },
       },
     ];
   }
