@@ -1,12 +1,11 @@
 import { useMemo } from "react";
-import { ArrowDown, ArrowUp } from "lucide-react";
 import { replay } from "@/domain/ratings";
 import type { Play } from "@/domain/preview";
 import { dateText } from "@/domain/workspace";
 import { useExplorer, Switch } from "../explorer/shared";
 import { Evidence, Exclusions, Table, useFormat } from "./shared";
 
-/** A rating change: green with an up arrow for a gain, red with a down arrow for a loss. */
+/** A rating change: green with ▲ for a gain, red with ▼ for a loss. */
 function RatingChange({
   value,
   text,
@@ -19,13 +18,13 @@ function RatingChange({
   if (Math.round(Math.abs(value) * 100) === 0)
     return <td className="rating-change">No change</td>;
   const up = value > 0;
-  const Arrow = up ? ArrowUp : ArrowDown;
   return (
     <td className={"rating-change " + (up ? "up" : "down")}>
-      <span className="rating-change-value">
-        <Arrow size={12} strokeWidth={2.75} aria-hidden />
-        {(up ? "+" : "−") + shown}
+      <span className="arrow" aria-hidden>
+        {up ? "▲" : "▼"}
       </span>
+      {up ? "+" : "−"}
+      {shown}
     </td>
   );
 }
