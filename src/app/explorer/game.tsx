@@ -683,34 +683,38 @@ export function GameProfile({ game }: { game: Game }) {
       </SectionTabs>
       {section === "Overview" && (
         <>
-          <div className="game-grid">
-            <Record game={game} data={data} />
-            <AtTheTable data={data} />
-            <Records data={data} />
-            <article>
-              <div className="heading">
-                <h2>Recent plays</h2>
-                {data.lifetime.length > 5 && (
-                  <button
-                    className="link"
-                    onClick={() => update({ section: "Plays" })}
-                  >
-                    View all
-                  </button>
-                )}
-              </div>
-              <HistoryList items={data.lifetime.slice(0, 5)} />
-            </article>
-          </div>
-          <div className="game-grid">
-            <Copies game={game} data={data} />
-            <BoardGameGeek game={game} />
-            {!!used.length && (
-              <Ranking title="Expansions used" kind="games" items={used} />
-            )}
-            {!!hosts.length && (
-              <Ranking title="Used with" kind="games" items={hosts} />
-            )}
+          {/* Two columns that stack on their own, so a short card leaves
+              no hole next to a long one. */}
+          <div className="game-cols">
+            <div>
+              <Record game={game} data={data} />
+              <Records data={data} />
+              <Copies game={game} data={data} />
+            </div>
+            <div>
+              <AtTheTable data={data} />
+              <article>
+                <div className="heading">
+                  <h2>Recent plays</h2>
+                  {data.lifetime.length > 5 && (
+                    <button
+                      className="link"
+                      onClick={() => update({ section: "Plays" })}
+                    >
+                      View all
+                    </button>
+                  )}
+                </div>
+                <HistoryList items={data.lifetime.slice(0, 5)} />
+              </article>
+              <BoardGameGeek game={game} />
+              {!!used.length && (
+                <Ranking title="Expansions used" kind="games" items={used} />
+              )}
+              {!!hosts.length && (
+                <Ranking title="Used with" kind="games" items={hosts} />
+              )}
+            </div>
           </div>
         </>
       )}
