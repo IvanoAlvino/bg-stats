@@ -34,9 +34,6 @@ const loading = (text: string) => () => <article role="status">{text}</article>;
 const Reports = dynamic(() => import("../reports"), {
   loading: loading("Preparing report…"),
 });
-const Goals = dynamic(() => import("../goals"), {
-  loading: loading("Loading goals…"),
-});
 const Calendar = dynamic(
   () => import("../activity/calendar").then((m) => m.Calendar),
   { loading: loading("Loading calendar…") },
@@ -279,8 +276,6 @@ function Page() {
       );
     case "Insights":
       return <Insights />;
-    case "Goals":
-      return <Goals />;
     case "Discover":
       return <Discover />;
     case "Reports":

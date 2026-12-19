@@ -1,15 +1,7 @@
 import type { Play } from "@/domain/preview";
 import { groupBy, appearances, contest, cooperative } from "@/domain/contests";
-import {
-  days,
-  months,
-  weekday,
-  measure,
-  activityStreak,
-  gamingGroups,
-  winStreak,
-} from "@/domain/activity";
-import { timeline, people } from "@/domain/sessions";
+import { measure, gamingGroups } from "@/domain/activity";
+import { people } from "@/domain/sessions";
 import { dateText, keyFor, normalizeSearch } from "@/domain/workspace";
 import { Evidence } from "../analytics/shared";
 import {
@@ -19,7 +11,6 @@ import {
   usePage,
   LinkTo,
 } from "../explorer/shared";
-import { useMemo } from "react";
 
 export function Outcomes({ rows }: { rows: Play[] }) {
   const results = groupBy(
@@ -170,100 +161,6 @@ export function Groups() {
         })}
       </div>
       {pager}
-    </>
-  );
-}
-export function Streaks() {
-  const { library, prefs, plays, today, bounds } = useExplorer();
-  const reference = library.sample ? "2025-12-31" : today;
-  const asOf = bounds.end && bounds.end < reference ? bounds.end : reference;
-  const win = useMemo(
-    () =>
-      library.me
-        ? winStreak(
-            timeline(
-              plays.filter((p) => p.date <= asOf),
-              prefs.timeZone,
-            ).map((e) => e.play),
-            library.me,
-          )
-        : undefined,
-    [plays, asOf, prefs.timeZone, library.me],
-  );
-  return (
-    <>
-      <article>
-        <h2>Activity streaks</h2>
-        <p>
-          As of {dateText(asOf, prefs)} · Current runs include the previous
-          period while this one is still open. Weeks start on {prefs.weekStart}.
-        </p>
-        <div className="act-runs">
-          {["Day", "Week", "Month"].map((unit) => {
-            const { best, current } = activityStreak(
-              plays,
-              asOf,
-              unit,
-              prefs.weekStart,
-            );
-            return (
-              <div key={unit}>
-                <small>Consecutive {unit.toLowerCase()}s</small>
-                <strong>
-                  <Evidence title={"Current · " + unit} rows={current.plays}>
-                    {current.count}
-                  </Evidence>
-                </strong>
-                Best{" "}
-                <Evidence title={"Longest · " + unit} rows={best.plays}>
-                  {best.count}
-                </Evidence>
-              </div>
-            );
-          })}
-          {win && (
-            <div>
-              <small>Wins · {library.me!.name}</small>
-              <strong>
-                <Evidence title="Current wins" rows={win.current}>
-                  {win.current.length}
-                </Evidence>
-              </strong>
-              Best{" "}
-              <Evidence title="Longest winning run" rows={win.best}>
-                {win.best.length}
-              </Evidence>
-            </div>
-          )}
-        </div>
-        {win && (
-          <small>
-            Shared wins count once. Skipped {win.skipped} team, cooperative,
-            solo or unresolved plays. Simultaneous starts use play ID order.
-          </small>
-        )}
-      </article>
-      <div className="act-pair">
-        <article>
-          <h2>Plays by weekday</h2>
-          <Bars
-            labels={
-              prefs.weekStart === "Sunday" ? days : [...days.slice(1), days[0]]
-            }
-            groups={groupBy(plays, (p) => days[weekday(p.date)])}
-          />
-        </article>
-        <article>
-          <h2>Plays by month</h2>
-          <Bars
-            labels={months}
-            groups={groupBy(
-              plays,
-              (p) => months[Number(p.date.slice(5, 7)) - 1],
-            )}
-          />
-        </article>
-      </div>
     </>
   );
 }

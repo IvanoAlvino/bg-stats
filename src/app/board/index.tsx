@@ -1,4 +1,3 @@
-import type { Goals } from "../goals/use-goals";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { LayoutGrid, Pencil, Pin, ArrowLeftRight } from "lucide-react";
@@ -49,8 +48,6 @@ export type BoardProps = {
   open: (target: Target, filters?: Filters) => void;
   collection: (filters: Filters) => void;
   insights: (filters: Filters) => void;
-  goals: Goals;
-  showGoals: (goalId?: string) => void;
   inspect: (title: string, rows: Play[], filters: Filters) => void;
   /** Opens a page with these filters, e.g. a tab of the game library. */
   show: (

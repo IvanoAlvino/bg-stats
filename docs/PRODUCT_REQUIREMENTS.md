@@ -54,8 +54,6 @@ Future web editing, play logging and collection management require an explicit r
 | Rankings and comparisons | Traditional and adjusted metrics, per-game TrueSkill, team results, experimental overall ratings, comparison charts, pairwise matrix and sample thresholds. |
 | Statistics | Cross-game trends, activity, scoring variation, records, player counts, cooperative outcomes, expansion and starting-position comparisons. |
 | Calendar | Week, month, year, heatmap and lifetime views. Include streaks, anniversaries, seasonal patterns and On This Day. |
-| Challenges | Fixed or dynamic goals, classic grids, conditions, custom periods, recurring goals, retrospective progress, expected pace and history. |
-| Achievements | Automatic retrospective unlocks, category and tier, progress, unlock dates and evidence. Keep distinct from self-defined goals. |
 | Reports | Weekly through lifetime periods, games, players, groups, collections and custom templates. Include annual Wrapped slides, posters, collages and printable yearbooks. Export PDF, CSV, Excel, PNG and SVG where appropriate. |
 | Discover | Explainable play and purchase suggestions, weighted random picker, designer exploration and community comparisons subject to available data. |
 | Import and settings | File preview, current import status, data quality, enrichment controls, theme, regional formats and saved preferences. |

@@ -4,7 +4,6 @@ import { useState, useEffect, useMemo } from "react";
 import {
   ChartNoAxesCombined,
   LayoutDashboard,
-  Trophy,
   NotepadText,
   LibraryBig,
   Compass,
@@ -25,8 +24,6 @@ import {
   ArrowLeft,
 } from "lucide-react";
 import type { Correction } from "@/domain/sessions";
-import { useGoals } from "./goals/use-goals";
-import type { GoalState } from "@/domain/goals";
 import { annual, type ReportState } from "@/domain/templates";
 import { demo } from "@/domain/sample";
 import { type Library, type Game, type Player } from "@/domain/preview";
@@ -63,7 +60,6 @@ const pages = [
   ["Games", LibraryBig],
   ["Players", UsersRound],
   ["Insights", ChartNoAxesCombined],
-  ["Goals", Trophy],
   ["Discover", Compass],
 ] as const;
 const pageNotes: Partial<Record<Page, string>> = {
@@ -71,21 +67,18 @@ const pageNotes: Partial<Record<Page, string>> = {
   Games: "Your library, how much you use it and what it cost.",
   Players: "Everyone you play with, their ratings and regular groups.",
   Insights:
-    "Win rates, rivalries, scores and results across games and players.",
-  Goals: "Challenges, achievements and streaks.",
+    "Rivalries, co-op results and playing conditions across games and players.",
   Discover: "What to play next and what to buy.",
 };
 export default function Dashboard({
   initialBoard,
   initialReports,
-  initialGoals,
   initialPrefs,
   initialNow,
   connected,
   saved,
 }: {
   saved: { library: Library; info: LastImport } | null;
-  initialGoals: GoalState | null;
   initialReports: ReportState | null;
   initialBoard: Snapshot | null;
   initialPrefs: Preferences;
@@ -166,13 +159,6 @@ export default function Dashboard({
         .sort((a, b) => b.date.localeCompare(a.date)),
     [library, prefs.timeZone],
   );
-  const goals = useGoals(
-    initialGoals,
-    library,
-    all,
-    today,
-    temp ? undefined : saved?.info.revision,
-  );
   const years = [
     ...new Set([
       ...all.map((p) => p.date.slice(0, 4)),
@@ -245,7 +231,6 @@ export default function Dashboard({
   }
   const editor = { prefs, save, saving, close };
   const explorerProps: ExplorerProps = {
-    goals: goals,
     reports: temp ? previewReports : library.sample ? demoReports : reports,
     storeReports: temp
       ? setPreviewReports
@@ -430,7 +415,7 @@ export default function Dashboard({
                       : (pageNotes[page] ?? null)}
                 </p>
               </div>
-              {page !== "Goals" && target?.kind !== "play" && (
+              {target?.kind !== "play" && (
                 // A page can add its own buttons here (see the Board).
                 <div id="page-actions" className="flex items-center gap-2">
                   <label className="period">
@@ -476,7 +461,7 @@ export default function Dashboard({
                 </button>
               </div>
             )}
-            {page !== "Goals" && target?.kind !== "play" && !!active.length && (
+            {target?.kind !== "play" && !!active.length && (
               <div className="chips active-filters">
                 {page === "Reports" ? (
                   <small>
@@ -512,12 +497,6 @@ export default function Dashboard({
               </article>
             ) : (
               <Board
-                goals={goals}
-                showGoals={(goalId) =>
-                  navigate("Goals", undefined, "All", undefined, filters, {
-                    goalId,
-                  })
-                }
                 state={temp ? previewBoard : board}
                 commit={temp ? setPreviewBoard : setBoard}
                 scope={temp ? "local" : library.sample ? "sample" : "saved"}
@@ -548,11 +527,16 @@ export default function Dashboard({
                     section: "Library statistics",
                   })
                 }
-                insights={(selection) =>
-                  navigate("Insights", undefined, "All", undefined, selection, {
-                    section: "Win rates",
-                  })
-                }
+                // The win rate of each game is on the player page of the
+                // owner of the library.
+                insights={(selection) => {
+                  if (library.me)
+                    open(
+                      { kind: "players", item: library.me },
+                      selection,
+                      "Games",
+                    );
+                }}
                 clear={() => apply(emptyFilters())}
               />
             )}
@@ -590,7 +574,6 @@ export default function Dashboard({
             onClose={() => setModal(undefined)}
             onLocal={(lib) => {
               setLocalCorrections([]);
-              goals.resetPreview();
               setPreviewReports({ revision: 0, templates: [] });
               setTemp(lib);
               setPreviewBoard(initialDashboard());

@@ -212,6 +212,27 @@ test("compare labels follow the period and hide duplicate yearly options", () =>
   );
   assert.equal(compareLabel("Custom", "Previous period"), "Period before");
 });
+test("saved layouts drop the retired challenge pace widget", () => {
+  const data = initialDashboard().data;
+  const layout = data.layouts[0];
+  const old = {
+    ...data,
+    layouts: [
+      {
+        ...layout,
+        widgets: [
+          ...layout.widgets,
+          { id: "pace", kind: "goals", title: "", hidden: false, limit: 5 },
+        ],
+        desktop: [...layout.desktop, { id: "pace", span: 6 }],
+      },
+    ],
+  };
+  const parsed = dashboardSchema.parse(old);
+  assert.ok(!parsed.layouts[0].widgets.some((w) => w.kind === "goals"));
+  assert.ok(!parsed.layouts[0].desktop.some((w) => w.id === "pace"));
+  assert.equal(parsed.layouts[0].widgets.length, layout.widgets.length);
+});
 test("saved layouts drop retired companions widgets", () => {
   const data = initialDashboard().data;
   const layout = data.layouts[0];

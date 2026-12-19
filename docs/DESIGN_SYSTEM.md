@@ -27,7 +27,7 @@ Use locally served Geist Sans, with tabular figures and selective Geist Mono for
 
 ## Shell and navigation
 
-- Collapsible sidebar with seven main pages: **Home**, **Plays** (history, calendar, sessions, locations), **Games** (library, utilization, copies and costs, acquisitions, BGG matches), **Players** (directory, rankings, groups), **Insights** (win rates, head-to-head, scores and records, co-op, conditions), **Goals** (challenges, achievements, streaks) and **Discover** (play, buy, designers). **Reports** and **Settings** sit in the bottom group. The tab list for each page is in `sections` in `src/app/use-navigation.ts`.
+- Collapsible sidebar with six main pages: **Home**, **Plays** (history, calendar, sessions, locations), **Games** (library, library statistics, cost statistics), **Players** (directory, rankings, groups), **Insights** (head-to-head, co-op, conditions) and **Discover** (play, buy, designers). **Reports** and **Settings** sit in the bottom group. The tab list for each page is in `sections` in `src/app/use-navigation.ts`.
 - One place for each question. An entity page (game, player, location) answers questions about that entity. **Insights** answers questions across entities. Do not add a top-level page for a new feature: add a tab to the page that owns the data.
 - Entity pages belong to their list page in the sidebar. A game page highlights **Games**. A player page highlights **Players**. A location or play page highlights **Plays**.
 - Use the shared components in `src/app/ui`: `SectionTabs`, `StatRow`, `EmptyState` and `Crumbs`. Use `Table` from `src/app/analytics/shared.tsx` for data tables.
@@ -47,7 +47,7 @@ Proposed desktop grid has 12 columns, reducing to six and then one. Save respons
 | 4 | Calendar heatmap | 12 |
 | 5 | Frequent players and collection utilization | 6 + 6 |
 | 6 | Recently played cover strip | 12 |
-| 7 | Challenge pace and personal highlights | 6 + 6 |
+| 7 | Personal highlights and On this day | 6 + 6 |
 | 8 | Recent plays table | 12 |
 
 **View mode** supports filtering and drill-down. Selecting a metric opens its exact supporting population. A pinned widget filter overrides the corresponding global dimension and visibly labels the exception. A current collection metric should explicitly indicate when a historical period does not apply.

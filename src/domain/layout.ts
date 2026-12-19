@@ -24,7 +24,6 @@ export const titles = {
   highlights: "My highlights",
   recent: "Recent plays",
   places: "Locations",
-  goals: "Challenge pace",
   today: "On this day",
 };
 export type Metric = keyof typeof metrics;
@@ -40,7 +39,7 @@ export const categories: Record<string, Kind[]> = {
     "expansions",
     "hIndex",
   ],
-  Personal: ["winRate", "first", "highlights", "goals"],
+  Personal: ["winRate", "first", "highlights"],
   Activity: ["trend", "calendar", "recent", "today", "places", "people"],
   Library: ["top", "usage", "strip"],
 };
@@ -123,23 +122,21 @@ export const comparedKinds: Kind[] = [
   "usage",
 ];
 // Widget kinds that were removed. Saved layouts drop them on load.
-const retired = new Set(["companions"]);
+const retired = new Set(["companions", "goals"]);
 const id = z.string().regex(/^[a-zA-Z0-9_-]{1,48}$/);
 const text = z
   .string()
   .trim()
   .max(48)
   .regex(/^[^\x00-\x1f]*$/);
-const widgetSchema = z
-  .strictObject({
-    id,
-    kind: z.enum(Object.keys(titles) as [Kind, ...Kind[]]),
-    title: text,
-    hidden: z.boolean(),
-    limit: z.int().min(1).max(12),
-    pin: filtersSchema.optional(),
-  })
-  .refine((w) => w.kind !== "goals" || !w.pin);
+const widgetSchema = z.strictObject({
+  id,
+  kind: z.enum(Object.keys(titles) as [Kind, ...Kind[]]),
+  title: text,
+  hidden: z.boolean(),
+  limit: z.int().min(1).max(12),
+  pin: filtersSchema.optional(),
+});
 const placements = (max: number) =>
   z
     .array(z.strictObject({ id, span: z.int().min(Math.min(3, max)).max(max) }))
@@ -244,10 +241,10 @@ export const initialKinds: Kind[] = [
   "people",
   "usage",
   "strip",
-  "goals",
+  // Two half-width cards on one row, then the full-width list.
   "highlights",
-  "recent",
   "today",
+  "recent",
 ];
 
 export function addWidget(layout: Layout, kind: Kind, id: string): Layout {

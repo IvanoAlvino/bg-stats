@@ -674,47 +674,6 @@ export function Tile(props: TileProps) {
   const { rows } = s;
   if (w.kind in metrics)
     return <Figure {...props} keyName={w.kind as Metric} />;
-  if (w.kind === "goals") {
-    const current = board.goals.current.filter(
-      (g) => g.end >= board.goals.asOf,
-    );
-    return (
-      <>
-        <div className="heading">
-          <h2>{name}</h2>
-          <button className="link" onClick={() => board.showGoals()}>
-            View goals <ArrowRight />
-          </button>
-        </div>
-        {!board.goals.state ? (
-          <p>Goals unavailable. Reload to try again.</p>
-        ) : !current.length ? (
-          <p>Create a challenge in Goals to track your progress here.</p>
-        ) : (
-          <>
-            <div className="pace-list">
-              {current.slice(0, w.limit).map((g) => (
-                <button
-                  key={g.goal.id}
-                  onClick={() => board.showGoals(g.goal.id)}
-                >
-                  <span>{g.goal.name}</span>
-                  <small>
-                    {g.status} · {g.percent}%
-                  </small>
-                  <progress
-                    max={g.target}
-                    value={Math.min(g.count, g.target)}
-                    aria-label={g.goal.name}
-                  />
-                </button>
-              ))}
-            </div>
-          </>
-        )}
-      </>
-    );
-  }
   if (w.kind === "trend") return <Activity {...props} />;
   if (w.kind === "calendar") return <Calendar {...props} />;
   if (w.kind === "usage") return <Collection {...props} />;

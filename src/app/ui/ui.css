@@ -106,46 +106,6 @@
 .table-box th[aria-sort] .sort svg {
   opacity: 1;
 }
-.matrix-toolbar {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin: 8px 0;
-}
-.win-matrix td,
-.win-matrix th {
-  text-align: center;
-  white-space: nowrap;
-}
-.win-matrix th[scope="row"] {
-  text-align: left;
-}
-.win-matrix td button {
-  width: 100%;
-  min-width: 64px;
-  border-radius: 7px;
-  padding: 6px 8px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  line-height: 1.15;
-}
-.win-matrix td button small {
-  color: var(--muted);
-  font-size: 11px;
-}
-.win-matrix td button.thin {
-  opacity: 0.55;
-}
-.win-matrix .total {
-  font-weight: 650;
-  border-left: 1px solid var(--border);
-}
-.win-matrix tr.total-row th,
-.win-matrix tr.total-row td {
-  border-top: 1px solid var(--border);
-}
 .field-inline {
   display: inline-flex;
   align-items: center;
