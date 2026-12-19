@@ -142,3 +142,31 @@
 .a-history button {
   overflow-wrap: normal;
 }
+
+/* Scores: filters, the summary tiles and the table by number of players. */
+.analytics .score-filters .toolbar {
+  margin-bottom: 0;
+}
+.analytics .filter-label {
+  color: var(--muted);
+}
+.analytics .stat-row {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  margin: 14px 0 4px;
+}
+.analytics .stat-row .stat {
+  background: var(--bg);
+}
+.analytics .stat-row .stat b,
+.analytics .stat-row .stat b .link {
+  font-size: 22px;
+}
+.analytics article h3 {
+  margin: 22px 0 4px;
+  font-size: 15px;
+  letter-spacing: 0;
+}
+.analytics tr.picked th,
+.analytics tr.picked td {
+  background: var(--active);
+}
