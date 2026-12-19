@@ -1434,6 +1434,17 @@ dialog.play-popup .identity {
   gap: 16px;
   align-items: start;
 }
+.game-cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.game-cols > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
 .game-rows > div,
 .table-players > div {
   display: flex;
@@ -1581,7 +1592,8 @@ dialog.play-popup .identity {
   display: none;
 }
 @media (max-width: 900px) {
-  .game-grid {
+  .game-grid,
+  .game-cols {
     grid-template-columns: minmax(0, 1fr);
   }
 }
@@ -1608,4 +1620,32 @@ dialog.play-popup .identity {
 }
 .game-page .bgg .game-rows dt {
   flex: none;
+}
+/* Recent plays on the game page: the page names the game, so the row
+   shows the date, the result, the players and the time. */
+@media (min-width: 901px) {
+  .game-cols .history-list .play-row {
+    grid-template-columns: minmax(0, 1fr) auto 64px 16px;
+    gap: 2px 12px;
+  }
+  .game-cols .play-row > .art,
+  .game-cols .play-row-title strong {
+    display: none;
+  }
+  .game-cols .play-row .play-row-main {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .game-cols .play-row .play-row-result {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .game-cols .play-row > :not(.play-row-main):not(.play-row-result) {
+    grid-row: 1 / span 2;
+  }
+  /* The date shows in full. The place gets the space that is left. */
+  .game-cols .play-row .play-meta > :first-child {
+    flex: none;
+    overflow: visible;
+  }
 }
