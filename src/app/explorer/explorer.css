@@ -796,34 +796,55 @@ dialog.play-popup .identity {
   color: var(--muted);
   font-weight: 450;
 }
-/* Standings: a team is one block with a color bar on the left. */
-.play-card .team-row > * {
-  background: color-mix(in srgb, var(--team) 6%, var(--surface));
-}
-.play-card .team-row > :first-child {
-  box-shadow: inset 4px 0 var(--team);
-}
-.play-card .team-row.team-start > * {
-  border-top: 2px solid var(--surface);
-}
-.play-card .team-cell {
-  vertical-align: middle;
-}
-/* Score sheet: a team column has a color bar on top and a light tint. */
+/* Score sheet: a team column header holds the team label and the member names. */
 .play-card .score-sheet thead th.team-col {
-  border-top: 3px solid var(--team);
+  min-width: 132px;
+  max-width: 200px;
+  padding: 10px 16px;
   white-space: normal;
+  vertical-align: bottom;
+}
+.play-card .score-sheet thead th.team-col .team-chip {
+  white-space: normal;
+  text-align: left;
 }
 .play-card .score-sheet thead th.team-col small {
   display: block;
-  margin-top: 4px;
+  margin-top: 6px;
   color: var(--muted);
   font-weight: 400;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .play-card .score-sheet td.team-col {
-  background: color-mix(in srgb, var(--team) 5%, var(--surface));
+  min-width: 132px;
+}
+
+/* Standings: the winner row stands out. */
+.play-card tr.winner-row > * {
+  background: color-mix(in srgb, #f0b350 12%, var(--surface));
+}
+.play-card tr.winner-row > th {
+  font-weight: 650;
+}
+.play-card tr.winner-row > th a {
+  font-weight: 650;
+}
+.play-card .winner-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, #f0b350 24%, transparent);
+  color: #f0b350;
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.light .play-card .winner-badge {
+  color: #8a5a00;
+}
+.play-card .muted {
+  color: var(--muted);
 }
 
 /* Rating changes: green for a gain, red for a loss. */
