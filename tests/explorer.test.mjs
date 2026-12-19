@@ -5,6 +5,7 @@ import { normalize } from "../src/domain/import.ts";
 import {
   explore,
   localExplorer,
+  assignCells,
   gameHistory,
   inTab,
 } from "../src/domain/explorer.ts";
@@ -111,4 +112,37 @@ test("initial library omits private notes, sheet data, external URLs and image p
   const local = localExplorer(normalized);
   assert.equal(local.plays[0].extras.notes, "private-note");
   assert.equal(local.plays[0].extras.photoCount, 1);
+});
+
+test("team score sheet cells go to every member of the team", () => {
+  const row = (a, b, c) => ({
+    section: "Group 1",
+    label: "Row",
+    cells: [
+      { position: null, key: "0", value: a },
+      { position: null, key: "1", value: b },
+      { position: null, key: "2", value: c },
+    ],
+  });
+  const out = assignCells(
+    [row("89", "69", "75")],
+    [
+      { position: 0, team: "0" },
+      { position: 1, team: "0" },
+      { position: 2, team: "1" },
+      { position: 3, team: "2" },
+    ],
+  );
+  assert.deepEqual(
+    [0, 1, 2, 3].map((p) =>
+      out[0].cells.filter((c) => c.position === p).map((c) => c.value),
+    ),
+    [["89"], ["89"], ["69"], ["75"]],
+  );
+  assert.equal(out[0].cells.filter((c) => c.position === null).length, 0);
+  // Without teams the cells stay as they are.
+  assert.equal(
+    assignCells([row("1", "2", "3")], [{ position: 0 }])[0].cells[0].position,
+    null,
+  );
 });

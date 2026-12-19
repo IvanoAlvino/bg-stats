@@ -98,7 +98,7 @@ export type SheetRow = {
   round?: boolean;
   section: string;
   label: string;
-  cells: { position: number | null; value: string | null }[];
+  cells: { position: number | null; key?: string; value: string | null }[];
 };
 export type PlayExtras = {
   notes?: string;

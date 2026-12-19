@@ -7,6 +7,7 @@ import type {
   Play,
   Player,
   PlayExtras,
+  SheetRow,
   Standing,
 } from "./preview";
 
@@ -290,6 +291,7 @@ type Row = {
 };
 type Cell = {
   rowIndex: number;
+  sourceKey?: string;
   resultPosition?: number | null;
   rawScore?: string | null;
 };
@@ -323,6 +325,7 @@ export function playExtras(
           label: label(r.label) ?? "Row " + (r.position + 1),
           cells: (scores.get(r.position) ?? []).map((c) => ({
             position: c.resultPosition ?? null,
+            key: c.sourceKey,
             value: label(c.rawScore) ?? null,
           })),
         }))
@@ -414,4 +417,26 @@ export function inTab(
     default:
       return !!game.copies?.some((copy) => copy.status.includes(tab));
   }
+}
+
+/**
+ * In team plays the score sheet keeps one column per team. The key of
+ * such a cell is the team value of the results (for example "0"), not a
+ * player key. Each member of that team shows the team's values.
+ */
+export function assignCells(
+  rows: SheetRow[],
+  results: { position: number; team?: string }[],
+): SheetRow[] {
+  const teams = new Map<string, number[]>();
+  for (const r of results)
+    if (r.team) teams.set(r.team, [...(teams.get(r.team) ?? []), r.position]);
+  if (!teams.size) return rows;
+  return rows.map((r) => ({
+    ...r,
+    cells: r.cells.flatMap((c) => {
+      const members = c.position === null && c.key && teams.get(c.key);
+      return members ? members.map((position) => ({ ...c, position })) : [c];
+    }),
+  }));
 }

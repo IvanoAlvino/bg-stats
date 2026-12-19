@@ -2,6 +2,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { ImageOff, MapPin, CalendarDays, Clock3, X } from "lucide-react";
 import { timestamp } from "@/domain/workspace";
+import { assignCells } from "@/domain/explorer";
 import type { Play, PlayExtras, Standing } from "@/domain/preview";
 import { Art } from "../art";
 import { duration, LinkTo, useExplorer } from "./shared";
@@ -17,7 +18,7 @@ function Breakdown({
   data: PlayExtras;
   results: Standing[];
 }) {
-  const rows = data.rows;
+  const rows = data.rows && assignCells(data.rows, results);
   const unresolved = rows?.some((row) =>
     row.cells.some((c) => c.position === null),
   );

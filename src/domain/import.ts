@@ -468,7 +468,10 @@ export function normalize(text: string) {
               for (const [sourceKey, v] of Object.entries(r.scores)) {
                 const resultPosition =
                   matches.get(sourceKey.toLowerCase()) ?? null;
-                if (resultPosition === null) warn("Unmatched score sheet cell");
+                // In team plays a cell key can be a team value, such as "0".
+                const team = p.playerScores.some((r) => r.team === sourceKey);
+                if (resultPosition === null && !team)
+                  warn("Unmatched score sheet cell");
                 cells.push({
                   playUuid,
                   rowIndex,
