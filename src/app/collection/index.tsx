@@ -170,12 +170,9 @@ export default function CollectionInsights() {
   const { data, asOf } = useCollection();
   return (
     <div className="detail-stack collection">
-      <small>
-        The period applies to usage and acquisition dates. Costs use all linked
-        plays.{" "}
-        {library.sample &&
-          "Sample activity through " + dateText(asOf, prefs) + "."}
-      </small>
+      {library.sample && (
+        <small>Sample activity through {dateText(asOf, prefs)}.</small>
+      )}
       {!data.titles.length ? (
         <article>
           <NoRows>No owned games match these filters.</NoRows>
