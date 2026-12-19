@@ -61,8 +61,6 @@ function ago(day: string, today: string) {
   if (days < 730) return some(Math.round(days / 30.44), "month");
   return some(Math.floor(days / 365.25), "year");
 }
-const ratingHelp =
-  "Your rating of this game, on the BGG scale from 1 to 10. It comes from your import.";
 // The six tones of the application, for players, roles and chart slices.
 const tones = 6;
 const plural = (n: number, unit: string) =>
@@ -154,20 +152,7 @@ function Hero({
             <dl>
               {ratings.map((r) => (
                 <div key={r.label}>
-                  <dt>
-                    {r.label}
-                    {r.label === "BGG rating" && (
-                      <span
-                        className="info"
-                        tabIndex={0}
-                        role="img"
-                        aria-label={ratingHelp}
-                        title={ratingHelp}
-                      >
-                        <Info size={13} aria-hidden="true" />
-                      </span>
-                    )}
-                  </dt>
+                  <dt>{r.label}</dt>
                   <dd>{r.value}</dd>
                 </div>
               ))}
@@ -272,7 +257,7 @@ function Expansions({ items }: { items: { item: Game; count: number }[] }) {
 /** Plays for each number of players. A slice selects that number. */
 function Counts({ data }: { data: Data }) {
   const { view, update } = useExplorer();
-  const total = data.own.length;
+  const total = data.counts.reduce((n, c) => n + c.plays, 0);
   const picked = data.counts.some((c) => c.players === view.scorePlayers)
     ? view.scorePlayers
     : undefined;
@@ -873,21 +858,39 @@ export function GameProfile({ game }: { game: Game }) {
   const tabs = profileSections.games;
   // A stored view can name a tab that no longer exists.
   const section = tabs.includes(view.section) ? view.section : "Overview";
-  // The statistics use the plays of the game itself in the global filters,
-  // oldest first. The score filters narrow them more.
+  const hosts = byFrequency(data.asExpansion, (p) => [p.game]);
+  // For a pure expansion, the statistics are the plays of its base game.
+  const { host } = data;
+  const subject = host ?? game;
+  // The statistics use these plays in the global filters, oldest first.
+  // The score filters narrow them more.
   const own = useMemo(
     () =>
       chronological(
-        data.period.filter((p) => p.game.id === game.id),
+        data.period.filter((p) => p.game.id === subject.id),
         prefs.timeZone,
       ).map((r) => r.play),
-    [data.period, game.id, prefs.timeZone],
+    [data.period, subject.id, prefs.timeZone],
   );
   const scope = useScoreScope(own);
   const scored =
-    !game.noPoints &&
+    !subject.noPoints &&
     scoring(scope.scoped, new Map()).scores.some((s) => !s.player.anonymous);
-  const hosts = byFrequency(data.asExpansion, (p) => [p.game]);
+  // The newest plays of the lifetime history. They show next to the score
+  // summary, or with the history cards when no play is in the filters.
+  const recent = (
+    <article>
+      <div className="heading">
+        <h2>Recent plays</h2>
+        {data.lifetime.length > 5 && (
+          <button className="link" onClick={() => update({ section: "Plays" })}>
+            View all
+          </button>
+        )}
+      </div>
+      <HistoryList items={data.lifetime.slice(0, 5)} />
+    </article>
+  );
   if (!data.lifetime.length)
     return (
       <div className="detail-stack game-page">
@@ -936,14 +939,25 @@ export function GameProfile({ game }: { game: Game }) {
         <>
           {/* Statistics first: they obey the filters above them. */}
           <div className="detail-stack analytics game-stats">
+            {host && (
+              <p className="filter-note">
+                Results and scores of the plays of{" "}
+                <LinkTo kind="games" item={host} /> with this expansion.
+                {hosts.length > 1 &&
+                  " Plays of other games with this expansion do not count here."}
+              </p>
+            )}
             <ScoreFilters scope={scope} />
             {scope.scoped.length ? (
               <>
-                <ResultsCard plays={scope.scoped} game={game} />
-                <div className={scored ? "game-cols" : undefined}>
+                {/* The summary first, with the newest plays next to it.
+                    Then who wins, then the scores of one player in time. */}
+                <div className="game-cols">
                   <ScoreSummary scope={scope} />
-                  {scored && <ScoreHistory plays={scope.scoped} />}
+                  {recent}
                 </div>
+                <ResultsCard plays={scope.scoped} game={subject} />
+                {scored && <ScoreHistory plays={scope.scoped} />}
               </>
             ) : (
               <EmptyState
@@ -968,20 +982,7 @@ export function GameProfile({ game }: { game: Game }) {
             </div>
             <div>
               <AtTheTable data={data} />
-              <article>
-                <div className="heading">
-                  <h2>Recent plays</h2>
-                  {data.lifetime.length > 5 && (
-                    <button
-                      className="link"
-                      onClick={() => update({ section: "Plays" })}
-                    >
-                      View all
-                    </button>
-                  )}
-                </div>
-                <HistoryList items={data.lifetime.slice(0, 5)} />
-              </article>
+              {!scope.scoped.length && recent}
               {!!hosts.length && (
                 <Ranking title="Used with" kind="games" items={hosts} />
               )}
