@@ -1,5 +1,11 @@
 import { useEffect, useMemo, useRef } from "react";
-import { CalendarDays, Clock3, UsersRound } from "lucide-react";
+import {
+  CalendarDays,
+  Clock3,
+  ExternalLink,
+  Info,
+  UsersRound,
+} from "lucide-react";
 import { dateText, emptyFilters, numberText } from "@/domain/workspace";
 import { byFrequency, type Game, type Play } from "@/domain/preview";
 import { gameProfile, type GameProfile as Data } from "@/domain/game";
@@ -32,6 +38,8 @@ function ago(day: string, today: string) {
   if (days < 730) return some(Math.round(days / 30.44), "month");
   return some(Math.floor(days / 365.25), "year");
 }
+const ratingHelp =
+  "The rating that you gave this game in the BG Stats app. It comes from your import and is not the BGG rating.";
 const plural = (n: number, unit: string) =>
   n + " " + unit + (n === 1 ? "" : "s");
 
@@ -114,7 +122,20 @@ function Hero({
           <dl className="game-ratings">
             {ratings.map((r) => (
               <div key={r.label}>
-                <dt>{r.label}</dt>
+                <dt>
+                  {r.label}
+                  {r.label === "My rating" && (
+                    <span
+                      className="info"
+                      tabIndex={0}
+                      role="img"
+                      aria-label={ratingHelp}
+                      title={ratingHelp}
+                    >
+                      <Info size={13} aria-hidden="true" />
+                    </span>
+                  )}
+                </dt>
                 <dd>{r.value}</dd>
               </div>
             ))}
@@ -451,6 +472,35 @@ function Copies({ data, game }: { data: Data; game: Game }) {
       {data.copies.map((c) => {
         const { copy } = c;
         const on = view.expandedCopy === copy.uuid;
+        const rows = (
+          [
+            ["Acquired", copy.acquired && dateText(copy.acquired, prefs)],
+            ["Price paid", c.price !== undefined && money(c.price, c.currency)],
+            [
+              "Cost per play",
+              c.perPlay !== undefined && money(c.perPlay, c.currency, true),
+            ],
+            [
+              "Cost per hour",
+              c.perHour !== undefined && money(c.perHour, c.currency, true),
+            ],
+            [
+              "Linked plays",
+              !!c.linked.length && (
+                <Evidence
+                  full
+                  title={game.name + " · plays with this copy"}
+                  rows={c.linked}
+                />
+              ),
+            ],
+            ["Publishers", copy.publishers],
+            ["Languages", copy.languages],
+            ["BGG version", copy.versionId],
+          ] as [string, React.ReactNode][]
+        )
+          // A field without a value does not show.
+          .filter(([, value]) => value);
         return (
           <section
             key={copy.uuid}
@@ -470,48 +520,7 @@ function Copies({ data, game }: { data: Data; game: Game }) {
                 </span>
               ))}
             </h3>
-            <dl>
-              {(
-                [
-                  ["Acquired", copy.acquired && dateText(copy.acquired, prefs)],
-                  [
-                    "Price paid",
-                    c.price !== undefined && money(c.price, c.currency),
-                  ],
-                  [
-                    "Cost per play",
-                    c.perPlay !== undefined &&
-                      money(c.perPlay, c.currency, true),
-                  ],
-                  [
-                    "Cost per hour",
-                    c.perHour !== undefined &&
-                      money(c.perHour, c.currency, true),
-                  ],
-                  [
-                    "Linked plays",
-                    !!c.linked.length && (
-                      <Evidence
-                        full
-                        title={game.name + " · plays with this copy"}
-                        rows={c.linked}
-                      />
-                    ),
-                  ],
-                  ["Publishers", copy.publishers],
-                  ["Languages", copy.languages],
-                  ["BGG version", copy.versionId],
-                ] as [string, React.ReactNode][]
-              )
-                // A field without a value does not show.
-                .filter(([, value]) => value)
-                .map(([key, value]) => (
-                  <div key={key}>
-                    <dt>{key}</dt>
-                    <dd>{value}</dd>
-                  </div>
-                ))}
-            </dl>
+            {rows.length ? <Rows rows={rows} /> : <p>No details recorded.</p>}
           </section>
         );
       })}
@@ -522,36 +531,75 @@ function Copies({ data, game }: { data: Data; game: Game }) {
 // From the uploaded BGG rank file. Kept apart from your own rating. The
 // correction table is a tool, so it stays closed until the user needs it.
 function BoardGameGeek({ game, bgg }: { game: Game; bgg?: Community }) {
-  const { prefs } = useExplorer();
+  const { prefs } = useExplorer(),
+    { num } = useFormat();
   const catalog = useCatalog();
   const ranked = bgg?.history.filter((h) => h.rank) ?? [];
   const first = ranked[0],
     last = ranked.at(-1);
+  // A lower rank number is a better rank.
+  const moved = first && last && first !== last ? first.rank! - last.rank! : 0;
+  const rank = (n: number) => "#" + numberText(n, prefs);
+  const rows: [string, React.ReactNode][] = bgg
+    ? [
+        ["Overall rank", bgg.rank ? rank(bgg.rank) : "Not ranked"],
+        ...Object.entries(bgg.categories).map(
+          ([key, r]) =>
+            [categoryLabel(key) + " rank", rank(r)] as [
+              string,
+              React.ReactNode,
+            ],
+        ),
+        ["Average rating", bgg.average ? num(bgg.average) : "—"],
+        ["Geek rating", bgg.bayesAverage ? num(bgg.bayesAverage) : "—"],
+        ["Number of ratings", numberText(bgg.usersRated, prefs)],
+        ...(first && last && first !== last
+          ? ([
+              [
+                "Rank change",
+                (moved > 0
+                  ? "Up " + moved + " places"
+                  : moved < 0
+                    ? "Down " + -moved + " places"
+                    : "No change") +
+                  " from " +
+                  rank(first.rank!) +
+                  " on " +
+                  dateText(first.observedOn, prefs),
+              ],
+            ] as [string, React.ReactNode][])
+          : []),
+        ["Data of", dateText(bgg.observedOn, prefs)],
+      ]
+    : [];
   return (
     <article className="bgg">
-      <h2>BoardGameGeek</h2>
+      <div className="heading">
+        <h2>BoardGameGeek</h2>
+        {game.bggId && (
+          <a
+            className="link"
+            href={"https://boardgamegeek.com/boardgame/" + game.bggId}
+            target="_blank"
+            rel="noreferrer noopener"
+          >
+            Open on BGG <ExternalLink size={14} aria-hidden="true" />
+          </a>
+        )}
+      </div>
       {bgg ? (
-        <p>
-          {[
-            bgg.rank ? "Rank #" + numberText(bgg.rank, prefs) : "Not ranked",
-            numberText(bgg.usersRated, prefs) + " ratings",
-            game.bggId && "BGG ID " + game.bggId,
-            "data of " + dateText(bgg.observedOn, prefs),
-            first &&
-              last &&
-              first !== last &&
-              "was #" +
-                numberText(first.rank!, prefs) +
-                " on " +
-                dateText(first.observedOn, prefs),
-          ]
-            .filter(Boolean)
-            .join(" · ")}
-        </p>
+        <Rows
+          rows={[
+            ...(game.bggId
+              ? ([["BGG ID", game.bggId]] as [string, React.ReactNode][])
+              : []),
+            ...rows,
+          ]}
+        />
       ) : (
         <p>
-          {game.bggId ? "BGG ID " + game.bggId + " · " : ""}No community data
-          for this game. Upload a BGG rank file in Settings.
+          {game.bggId ? "BGG ID " + game.bggId + ". " : "No BGG ID. "}
+          Rank and ratings show after you upload a BGG rank file in Settings.
         </p>
       )}
       <details>
@@ -571,12 +619,7 @@ function Players({ plays }: { plays: Play[] }) {
         winner or ranking. Co-op results are in Insights › Co-op.
       </EmptyState>
     );
-  return (
-    <>
-      <Results rows={rows.filter((r) => !r.play.teams)} teams={false} />
-      <Results rows={rows.filter((r) => r.play.teams)} teams />
-    </>
-  );
+  return <Results rows={rows} teams={false} merged />;
 }
 
 export function GameProfile({ game }: { game: Game }) {
@@ -603,8 +646,10 @@ export function GameProfile({ game }: { game: Game }) {
         <EmptyState title="No plays recorded">
           Statistics show here after the first play of this game.
         </EmptyState>
-        <Copies game={game} data={data} />
-        <BoardGameGeek game={game} bgg={bgg} />
+        <div className="game-grid">
+          <Copies game={game} data={data} />
+          <BoardGameGeek game={game} bgg={bgg} />
+        </div>
       </div>
     );
   return (
@@ -658,7 +703,10 @@ export function GameProfile({ game }: { game: Game }) {
               <HistoryList items={data.lifetime.slice(0, 5)} />
             </article>
           </div>
-          <Copies game={game} data={data} />
+          <div className="game-grid">
+            <Copies game={game} data={data} />
+            <BoardGameGeek game={game} bgg={bgg} />
+          </div>
           {(!!used.length || !!hosts.length) && (
             <div className="profile-pair">
               {!!used.length && (
@@ -669,7 +717,6 @@ export function GameProfile({ game }: { game: Game }) {
               )}
             </div>
           )}
-          <BoardGameGeek game={game} bgg={bgg} />
         </>
       )}
       {section === "Plays" && (

@@ -100,31 +100,6 @@
   min-width: 90px;
   background: var(--surface);
 }
-.a-history {
-  display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  padding: 12px 4px;
-}
-.a-history button {
-  flex-direction: column;
-  flex: 1;
-  min-width: 85px;
-}
-.a-history span {
-  display: flex;
-  align-items: end;
-  height: 90px;
-}
-.a-history i {
-  display: block;
-  width: 28px;
-  border-radius: 5px 5px 0 0;
-  background: linear-gradient(var(--accent), #8064ff80);
-}
-.a-history button:hover i {
-  background: var(--accent);
-}
 @media (max-width: 780px) {
   .analytics .a-controls select {
     max-width: 100%;
@@ -139,9 +114,6 @@
   width: max-content;
   white-space: nowrap;
 }
-.a-history button {
-  overflow-wrap: normal;
-}
 
 /* Scores: filters, the summary tiles and the table by number of players. */
 .analytics .score-filters .toolbar {
@@ -150,16 +122,61 @@
 .analytics .filter-label {
   color: var(--muted);
 }
-.analytics .stat-row {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
-  margin: 14px 0 4px;
+.score-bars {
+  display: grid;
+  gap: 10px;
+  margin: 14px 0 6px;
 }
-.analytics .stat-row .stat {
+.score-bars > div {
+  display: grid;
+  grid-template-columns: 130px minmax(60px, 1fr) 64px minmax(0, 190px);
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+}
+.score-bars span {
+  color: var(--muted);
+}
+.score-bars i {
+  display: block;
+  height: 14px;
+  border-radius: 7px;
   background: var(--bg);
+  overflow: hidden;
 }
-.analytics .stat-row .stat b,
-.analytics .stat-row .stat b .link {
-  font-size: 22px;
+.score-bars b {
+  display: block;
+  height: 100%;
+  min-width: 3px;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #7761ed, #aa9eff);
+}
+.score-bars strong,
+.score-bars strong .link {
+  font-size: 15px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.score-bars small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.analytics .score-time {
+  margin-top: 12px;
+}
+.analytics .score-time strong {
+  color: var(--text);
+}
+@media (max-width: 640px) {
+  .score-bars > div {
+    grid-template-columns: 104px minmax(40px, 1fr) 52px;
+  }
+  .score-bars small {
+    grid-column: 1 / -1;
+    margin-top: -8px;
+  }
 }
 .analytics article h3 {
   margin: 22px 0 4px;
@@ -169,4 +186,9 @@
 .analytics tr.picked th,
 .analytics tr.picked td {
   background: var(--active);
+}
+/* The chart has a table for screen readers. Keep it inside the card. */
+.score-line {
+  position: relative;
+  overflow: hidden;
 }

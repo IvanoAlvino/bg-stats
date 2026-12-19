@@ -112,7 +112,6 @@ export type View = {
   focusPlayer?: number;
   opponent?: number;
   minimum?: number;
-  scoreGroup?: string;
   /** Scores filters: number of players, board, variant, expansion key. */
   scorePlayers?: number;
   scoreBoard?: string;

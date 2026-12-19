@@ -1,23 +1,23 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   averageMinutes,
   byPlayerCount,
   distribution,
-  scoreGroups,
   scoreSummary,
   scoring,
   type Score,
 } from "@/domain/scores";
-import { groupBy, cooperative } from "@/domain/contests";
+import { groupBy } from "@/domain/contests";
 import { byFrequency, type Play, type SheetRow } from "@/domain/preview";
-import { keyFor } from "@/domain/workspace";
+import { dateText, keyFor } from "@/domain/workspace";
 import {
   LabeledSelect,
   Switch,
   duration,
   useExplorer,
 } from "../explorer/shared";
-import { EmptyState, StatRow, type Stat } from "../ui";
+import { EmptyState } from "../ui";
+import Trend from "../trend";
 import { Evidence, Person, Table, useFormat } from "./shared";
 
 const mean = (rows: { value: number }[]) =>
@@ -57,27 +57,6 @@ function useSheets(game: number) {
     loading: revision && !data,
     retry: () => setAttempt((n) => n + 1),
   };
-}
-
-function description(play: Play) {
-  return [
-    play.coop
-      ? "Co-op"
-      : play.teams
-        ? "Teams"
-        : play.players.length === 1
-          ? "Solo"
-          : "Individual",
-    play.variant,
-    play.board,
-    play.scoring && "Mode " + play.scoring,
-    play.template
-      ? "Score sheet" + (play.sheetVersion ? " v" + play.sheetVersion : "")
-      : undefined,
-    play.scoreType && "Type " + play.scoreType,
-  ]
-    .filter(Boolean)
-    .join(" · ");
 }
 
 const distinct = (values: (string | undefined)[]) =>
@@ -210,25 +189,11 @@ function Summary({
   others: Play[];
   count?: number;
 }) {
-  const { view, update, open, library } = useExplorer(),
+  const { view, update, open, library, prefs } = useExplorer(),
     { num, date } = useFormat();
   const game = plays[0].game;
   const { data, loading, error, retry } = useSheets(game.id);
-  const groups = scoreGroups(plays),
-    key =
-      view.scoreGroup && groups.has(view.scoreGroup)
-        ? view.scoreGroup
-        : [...groups.keys()][0];
-  const rows = groups.get(key)!;
-  const { scores, total, margins, categories } = scoring(
-    rows,
-    data ?? new Map(),
-  );
-  const solo =
-    rows[0].players.length === 1 && !rows[0].coop
-      ? cooperative(rows)
-      : undefined;
-  const dist = distribution(scores.map((s) => s.value));
+  const { scores, categories } = scoring(plays, data ?? new Map());
   const records = [
     ...groupBy(
       scores.filter((s) => !s.player.anonymous),
@@ -245,77 +210,83 @@ function Summary({
       {text}
     </button>
   );
-  const maxMargin = margins.reduce(
-    (best, row) => (row.value > best.value ? row : best),
-    margins[0],
-  );
   const summary = scoreSummary(scores),
-    time = averageMinutes(rows);
-  const extreme = (label: string, s?: Score): Stat => ({
-    label,
-    value: s ? playLink(s.play, num(s.value)) : "—",
-    note: s ? s.player.name + " · " + date(s.play) : undefined,
-  });
+    time = averageMinutes(plays);
+  const bars: { label: string; value?: number; from?: Score }[] = [
+    { label: "Top score", from: summary.top },
+    { label: "Highest losing", from: summary.highestLosing },
+    { label: "Average winning", value: summary.averageWinning },
+    { label: "Average score", value: summary.average },
+    { label: "Lowest winning", from: summary.lowestWinning },
+    { label: "Lowest score", from: summary.lowest },
+  ];
+  const longest = Math.max(summary.top?.value ?? 0, 0);
   const byCount = byPlayerCount(others, scoring(others, new Map()).scores);
   const points = byCount.some((r) => r.average !== undefined);
+  // The chart starts again only when the scores change.
+  const signature = history.map((h) => h.play.uuid + ":" + h.value).join();
+  const line = useMemo(() => {
+    const seen = new Map<string, number>();
+    return {
+      // Two plays on one day need different labels.
+      labels: history.map((h) => {
+        const day = dateText(h.play.date, prefs);
+        const n = (seen.get(day) ?? 0) + 1;
+        seen.set(day, n);
+        return n > 1 ? day + " (" + n + ")" : day;
+      }),
+      points: history.map((h) => h.value),
+      pick: (index: number) =>
+        open({ kind: "play", play: history[index].play }),
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [signature, prefs.dateFormat]);
   return (
     <>
       <article>
-        <div className="a-controls">
-          <h2>Score summary</h2>
-          {groups.size > 1 && (
-            <select
-              aria-label="Scoring format"
-              value={key}
-              onChange={(e) => update({ scoreGroup: e.target.value })}
-            >
-              {[...groups].map(([id, list], i) => (
-                <option key={id} value={id}>
-                  {i + 1}. {description(list[0])} ({list.length})
-                </option>
-              ))}
-            </select>
-          )}
-        </div>
-        <p>
-          {description(rows[0])} ·{" "}
-          <Evidence title="Scoring format" rows={rows} />{" "}
-          {rows.length === 1 ? "play" : "plays"} · {scores.length} scores.
-          {groups.size > 1 &&
-            " Formats separate game modes, boards, variants and sheet versions."}
+        <h2>Score summary</h2>
+        {scores.length ? (
+          <div className="score-bars">
+            {bars.map(({ label, value, from }) => {
+              const v = from?.value ?? value;
+              return (
+                <div key={label}>
+                  <span>{label}</span>
+                  <i>
+                    {v !== undefined && (
+                      <b
+                        style={{
+                          width:
+                            (longest ? Math.max(v, 0) / longest : 0) * 100 +
+                            "%",
+                        }}
+                      />
+                    )}
+                  </i>
+                  <strong>
+                    {from ? playLink(from.play, num(from.value)) : num(v)}
+                  </strong>
+                  <small>
+                    {from && from.player.name + " · " + date(from.play)}
+                  </small>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <p>No numeric scores in these plays.</p>
+        )}
+        <p className="score-time">
+          Average time{" "}
+          <strong>
+            {time.mean === undefined ? "—" : duration(Math.round(time.mean))}
+          </strong>{" "}
+          · {time.timed} {time.timed === 1 ? "timed play" : "timed plays"}
         </p>
-        <StatRow
-          stats={[
-            ...(scores.length
-              ? [
-                  extreme("Top score", summary.top),
-                  extreme("Highest losing", summary.highestLosing),
-                  {
-                    label: "Average winning",
-                    value: num(summary.averageWinning),
-                  },
-                  { label: "Average score", value: num(summary.average) },
-                  extreme("Lowest winning", summary.lowestWinning),
-                  extreme("Lowest score", summary.lowest),
-                ]
-              : []),
-            {
-              label: "Average time",
-              value:
-                time.mean === undefined ? "—" : duration(Math.round(time.mean)),
-              note:
-                time.timed +
-                (time.timed === 1 ? " timed play" : " timed plays"),
-            },
-          ]}
-        />
         {byCount.length > 1 && (
           <>
             <h3>By number of players</h3>
-            <p>
-              All scoring formats in the filters. Select a number to filter the
-              statistics.
-            </p>
+            <p>Select a number to filter the statistics.</p>
             <Table
               name="By number of players"
               labels={[
@@ -367,55 +338,40 @@ function Summary({
           </>
         )}
       </article>
-      <article>
-        <h2>Final scores</h2>
-        <p>
-          {scores.length} of {total} human results have numeric scores across{" "}
-          <Evidence title="Scoring format" rows={rows} /> plays.
-        </p>
-        {solo && (
+      {!!records.length && (
+        <article>
+          <h2>Player records</h2>
           <p>
-            Solo · {solo.wins} wins · {solo.losses} losses against an NPC ·{" "}
-            {solo.unknown} unknown outcomes
+            Select a score to open its play.{" "}
+            {game.highestWins === undefined || game.noPoints
+              ? "Scoring direction unavailable."
+              : game.highestWins
+                ? "High scores win."
+                : "Low scores win."}
           </p>
-        )}
-        {dist && (
           <Table
-            name="Score distribution"
-            labels={["Mean", "Low", "Q1", "Median", "Q3", "High", "Sample SD"]}
+            name="Records"
+            labels={["Player", "Low", "High", "Mean", "Scores"]}
           >
-            <tr>
-              {[
-                dist.mean,
-                dist.min,
-                dist.q1,
-                dist.median,
-                dist.q3,
-                dist.max,
-                dist.sd,
-              ].map((v, i) => (
-                <td key={i}>{num(v)}</td>
-              ))}
-            </tr>
+            {records.map((list) => {
+              const sorted = [...list].sort((a, b) => a.value - b.value);
+              return (
+                <tr key={list[0].player.id}>
+                  <th>{list[0].player.name}</th>
+                  {[sorted[0], sorted.at(-1)!].map((s, i) => (
+                    <td key={i}>
+                      {playLink(s.play, num(s.value))}
+                      <small>{date(s.play)}</small>
+                    </td>
+                  ))}
+                  <td>{num(mean(list))}</td>
+                  <td>{list.length}</td>
+                </tr>
+              );
+            })}
           </Table>
-        )}
-        {maxMargin ? (
-          <p>
-            Average winning margin <strong>{num(mean(margins))}</strong> over{" "}
-            <Evidence
-              title="Comparable margins"
-              rows={margins.map((m) => m.play)}
-            />{" "}
-            plays · Largest{" "}
-            {playLink(
-              maxMargin.play,
-              num(maxMargin.value) + " on " + date(maxMargin.play),
-            )}
-          </p>
-        ) : (
-          <p>No verified numerical margins.</p>
-        )}
-      </article>
+        </article>
+      )}
       {person && (
         <article>
           <div className="a-controls">
@@ -429,28 +385,16 @@ function Summary({
           </div>
           <p>
             {person.name} · {history.length} scores · Mean {num(mean(history))}{" "}
-            · Oldest to newest
+            · Oldest to newest. Select a point to open its play.
           </p>
-          <div className="a-history">
-            {history.map(({ value, play }) => {
-              const height =
-                dist!.max === dist!.min
-                  ? 50
-                  : 10 + (90 * (value - dist!.min)) / (dist!.max - dist!.min);
-              return (
-                <button
-                  key={play.uuid}
-                  title={date(play)}
-                  onClick={() => open({ kind: "play", play })}
-                >
-                  <b>{num(value)}</b>
-                  <span>
-                    <i style={{ height: height + "%" }} />
-                  </span>
-                  <small>{date(play)}</small>
-                </button>
-              );
-            })}
+          <div className="score-line">
+            <Trend
+              labels={line.labels}
+              points={line.points}
+              unit="Score"
+              light={prefs.theme === "light"}
+              pick={line.pick}
+            />
           </div>
         </article>
       )}
@@ -515,40 +459,6 @@ function Summary({
           <p>No matched numeric categories in these plays.</p>
         )}
       </article>
-      {!!records.length && (
-        <article>
-          <h2>Player records</h2>
-          <p>
-            Select a score to open its play.{" "}
-            {game.highestWins === undefined || game.noPoints
-              ? "Scoring direction unavailable."
-              : game.highestWins
-                ? "High scores win."
-                : "Low scores win."}
-          </p>
-          <Table
-            name="Records"
-            labels={["Player", "Low", "High", "Mean", "Scores"]}
-          >
-            {records.map((list) => {
-              const sorted = [...list].sort((a, b) => a.value - b.value);
-              return (
-                <tr key={list[0].player.id}>
-                  <th>{list[0].player.name}</th>
-                  {[sorted[0], sorted.at(-1)!].map((s, i) => (
-                    <td key={i}>
-                      {playLink(s.play, num(s.value))}
-                      <small>{date(s.play)}</small>
-                    </td>
-                  ))}
-                  <td>{num(mean(list))}</td>
-                  <td>{list.length}</td>
-                </tr>
-              );
-            })}
-          </Table>
-        </article>
-      )}
     </>
   );
 }

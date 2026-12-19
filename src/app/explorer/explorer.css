@@ -859,8 +859,7 @@ h1:focus {
   overflow: auto;
   padding: 5px;
 }
-.ranking > div,
-.copy dl > div {
+.ranking > div {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -876,12 +875,6 @@ h1:focus {
 .copy {
   border-top: 1px solid var(--border);
   padding: 16px 0;
-}
-.copy dl {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
-  gap: 0 25px;
-  margin: 12px 0;
 }
 .won {
   color: #43cebf;
@@ -1541,8 +1534,25 @@ dialog.play-popup .identity {
   border-radius: 10px;
   background: color-mix(in srgb, var(--accent) 6%, transparent);
 }
-.game-page .copy dl {
-  margin: 8px 0 0;
+.game-page .copy .game-rows {
+  margin-top: 6px;
+}
+.game-ratings .info {
+  display: inline-flex;
+  margin-left: 5px;
+  vertical-align: -2px;
+  color: var(--muted);
+  cursor: help;
+  border-radius: 50%;
+}
+.game-ratings .info:hover,
+.game-ratings .info:focus-visible {
+  color: var(--accent);
+}
+.game-page .bgg .heading a {
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
 }
 .game-page .bgg details {
   margin-top: 12px;
