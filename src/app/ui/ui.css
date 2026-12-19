@@ -189,13 +189,6 @@
 .rank-source:hover {
   background: var(--hover);
 }
-.community {
-  margin-top: 8px;
-  font-size: 13px;
-}
-.community small {
-  color: var(--muted);
-}
 .field-wide {
   grid-column: 1 / -1;
   display: grid;
