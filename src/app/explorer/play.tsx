@@ -11,6 +11,56 @@ const Changes = dynamic(
   () => import("../analytics/rankings").then((m) => m.Changes),
   { loading: () => <p>Calculating ratings…</p> },
 );
+/** A team of the play, with a color tone that the standings and the score sheet share. */
+type Team = {
+  id: string;
+  /** "Team 1", from the team value "0". */
+  number: string;
+  /** The shared team role (for example a faction), else the number. */
+  name: string;
+  members: Standing[];
+  tone: number;
+};
+const tones = 6;
+/** Highest score first. The recorded rank only breaks ties and fills gaps. */
+function byScore(a: Standing, b: Standing) {
+  const points = (r: Standing) =>
+    r.score?.trim() && Number.isFinite(Number(r.score))
+      ? Number(r.score)
+      : null;
+  const pa = points(a),
+    pb = points(b);
+  if (pa !== pb) return pa === null ? 1 : pb === null ? -1 : pb - pa;
+  return (a.rank ?? Number.MAX_VALUE) - (b.rank ?? Number.MAX_VALUE);
+}
+function teamsOf(results: Standing[]): Team[] {
+  const found = new Map<string, Standing[]>();
+  for (const r of results)
+    if (r.team) found.set(r.team, [...(found.get(r.team) ?? []), r]);
+  return [...found]
+    .map(([id, members], i) => {
+      const number = /^\d+$/.test(id) ? "Team " + (Number(id) + 1) : id;
+      const roles = new Set(members.map((m) => m.teamRole).filter(Boolean));
+      return {
+        id,
+        number,
+        name: roles.size === 1 ? [...roles][0]! : number,
+        members,
+        tone: i % tones,
+      };
+    })
+    .sort((a, b) => byScore(a.members[0], b.members[0]));
+}
+function TeamChip({ team }: { team: Team }) {
+  return (
+    <span className={"team-chip tone-" + team.tone}>
+      <i aria-hidden />
+      {team.name}
+      {team.name !== team.number && <small>{team.number}</small>}
+    </span>
+  );
+}
+
 function Breakdown({
   data,
   results,
@@ -22,6 +72,34 @@ function Breakdown({
   const unresolved = rows?.some((row) =>
     row.cells.some((c) => c.position === null),
   );
+  // Team members share their values, so a team play shows one column per team.
+  const teams = teamsOf(results);
+  const columns = teams.length
+    ? teams.map((t) => ({
+        id: "team " + t.id,
+        position: t.members[0].position,
+        total: t.members[0].score,
+        winner: t.members.some((m) => m.winner),
+        tone: t.tone as number | undefined,
+        title: t.name + ": " + t.members.map((m) => m.player.name).join(", "),
+        head: (
+          <>
+            <TeamChip team={t} />
+            <small>{t.members.map((m) => m.player.name).join(", ")}</small>
+          </>
+        ),
+      }))
+    : [...results].sort(byScore).map((r) => ({
+        id: "player " + r.position,
+        position: r.position,
+        total: r.score,
+        winner: r.winner,
+        tone: undefined as number | undefined,
+        title: r.player.name,
+        head: <>{r.player.name}</>,
+      }));
+  const toneOf = (tone?: number) =>
+    tone === undefined ? undefined : "team-col tone-" + tone;
   return (
     <>
       <article>
@@ -44,9 +122,9 @@ function Breakdown({
               <thead>
                 <tr>
                   <th>Category</th>
-                  {results.map((r) => (
-                    <th key={r.position} title={r.player.name}>
-                      {r.player.name}
+                  {columns.map((c) => (
+                    <th key={c.id} title={c.title} className={toneOf(c.tone)}>
+                      {c.head}
                     </th>
                   ))}
                   {unresolved && <th>Unassigned</th>}
@@ -55,7 +133,7 @@ function Breakdown({
               <tbody>
                 {rows.map((row, i) => {
                   const cells = [
-                    ...results.map((r) => r.position),
+                    ...columns.map((c) => c.position),
                     ...(unresolved ? [null] : []),
                   ].map(
                     (position) =>
@@ -76,7 +154,14 @@ function Breakdown({
                       {cells.map((text, j) => (
                         <td
                           key={j}
-                          className={Number(text) === best ? "best" : undefined}
+                          className={
+                            [
+                              toneOf(columns[j]?.tone),
+                              Number(text) === best ? "best" : "",
+                            ]
+                              .filter(Boolean)
+                              .join(" ") || undefined
+                          }
                         >
                           {text}
                         </td>
@@ -88,12 +173,16 @@ function Breakdown({
               <tfoot>
                 <tr>
                   <th>Total</th>
-                  {results.map((r) => (
+                  {columns.map((c) => (
                     <td
-                      key={r.position}
-                      className={r.winner ? "best" : undefined}
+                      key={c.id}
+                      className={
+                        [toneOf(c.tone), c.winner ? "best" : ""]
+                          .filter(Boolean)
+                          .join(" ") || undefined
+                      }
                     >
-                      {r.score ?? "—"}
+                      {c.total ?? "—"}
                     </td>
                   ))}
                   {unresolved && <td>—</td>}
@@ -204,7 +293,17 @@ export function PlayDetails({
     }));
   // Columns that nobody in this play has stay hidden.
   const roles = results.some((r) => r.role);
-  const teams = results.some((r) => r.team || r.teamRole);
+  // In team plays, members of a team stay together and share the team color.
+  const teams = teamsOf(results);
+  const teamOf = new Map(
+    teams.flatMap((t) => t.members.map((m) => [m.position, t] as const)),
+  );
+  const ordered = teams.length
+    ? [
+        ...teams.flatMap((t) => t.members),
+        ...results.filter((r) => !teamOf.has(r.position)).sort(byScore),
+      ]
+    : [...results].sort(byScore);
   return (
     <div className="detail-stack play-card">
       {close && (
@@ -283,55 +382,79 @@ export function PlayDetails({
               <thead>
                 <tr>
                   {[
+                    ...(teams.length ? ["Team"] : []),
                     "Participant",
-                    "Rank",
                     "Score",
                     "Winner",
                     ...(roles ? ["Role"] : []),
-                    ...(teams ? ["Team"] : []),
                   ].map((t) => (
                     <th key={t}>{t}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
-                {results.map((r) => (
-                  <tr key={r.position}>
-                    <th>
-                      {r.npc ? (
-                        r.player.name + " · NPC"
-                      ) : (
-                        <LinkTo kind="players" item={r.player} />
-                      )}
-                      <small>
-                        {[
-                          r.starting ? "Started" : "",
-                          r.first ? "First play" : "",
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </small>
-                    </th>
-                    <td>{r.rank ?? "—"}</td>
-                    <td>{r.score ?? "—"}</td>
-                    <td>
-                      {r.winner === undefined ? (
-                        "—"
-                      ) : r.winner ? (
-                        <b className="won">Yes</b>
-                      ) : (
-                        "No"
-                      )}
-                    </td>
-                    {roles && <td>{r.role ?? "—"}</td>}
-                    {teams && (
+                {ordered.map((r) => {
+                  const team = teamOf.get(r.position);
+                  const lead = team?.members[0] === r;
+                  // A member's own team role shows only if the team name does not.
+                  const own =
+                    team && r.teamRole && team.name !== r.teamRole
+                      ? r.teamRole
+                      : "";
+                  return (
+                    <tr
+                      key={r.position}
+                      className={
+                        team
+                          ? "team-row tone-" +
+                            team.tone +
+                            (lead ? " team-start" : "")
+                          : undefined
+                      }
+                    >
+                      {teams.length > 0 &&
+                        (team ? (
+                          lead && (
+                            <td
+                              rowSpan={team.members.length}
+                              className="team-cell"
+                            >
+                              <TeamChip team={team} />
+                            </td>
+                          )
+                        ) : (
+                          <td>—</td>
+                        ))}
+                      <th>
+                        {r.npc ? (
+                          r.player.name + " · NPC"
+                        ) : (
+                          <LinkTo kind="players" item={r.player} />
+                        )}
+                        <small>
+                          {[
+                            own,
+                            r.starting ? "Started" : "",
+                            r.first ? "First play" : "",
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </small>
+                      </th>
+                      <td>{r.score ?? "—"}</td>
                       <td>
-                        {[r.team, r.teamRole].filter(Boolean).join(" · ") ||
-                          "—"}
+                        {r.winner === undefined ? (
+                          "—"
+                        ) : r.winner ? (
+                          <b className="won">Yes</b>
+                        ) : (
+                          "No"
+                        )}
                       </td>
-                    )}
-                  </tr>
-                ))}
+                      {roles && <td>{r.role ?? "—"}</td>}
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
