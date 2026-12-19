@@ -20,7 +20,10 @@ function RatingChange({
   const up = value > 0;
   return (
     <td className={"rating-change " + (up ? "up" : "down")}>
-      {up ? "▲ +" : "▼ −"}
+      <span className="arrow" aria-hidden>
+        {up ? "▲" : "▼"}
+      </span>
+      {up ? "+" : "−"}
       {shown}
     </td>
   );
