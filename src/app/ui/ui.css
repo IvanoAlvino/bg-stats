@@ -6,6 +6,11 @@
   flex-wrap: wrap;
   gap: 10px;
 }
+/* The tabs of a page (History, Calendar, …): a bit of space before the
+   content below them. */
+.explorer > .section-bar {
+  margin-bottom: 12px;
+}
 .section-actions {
   display: flex;
   align-items: center;

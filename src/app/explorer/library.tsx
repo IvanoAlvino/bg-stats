@@ -61,6 +61,7 @@ const sorts = [
   "Fewest played",
   "Last played",
   "Longest since played",
+  "Newest acquisition",
   "Year",
   "Rating",
 ];
@@ -194,6 +195,15 @@ export function LibraryView() {
         const last = lifetime.get(g.id)?.[0];
         return last ? -day(last) : -Infinity;
       }
+      // The newest acquisition date of the copies. A title without a date
+      // goes last.
+      case "Newest acquisition":
+        return Math.max(
+          0,
+          ...(g.copies ?? []).map((c) =>
+            Number(c.acquired?.slice(0, 10).replaceAll("-", "") ?? 0),
+          ),
+        );
       case "Year":
         return Number(g.year ?? 0);
       case "Rating":

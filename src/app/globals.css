@@ -777,6 +777,12 @@ dialog p {
 .filter-button {
   font-weight: 550;
 }
+/* A button with only an icon: a square of the same height. */
+.filter-button.icon-only {
+  width: 40px;
+  padding: 0;
+  flex: none;
+}
 .period {
   width: 176px;
 }

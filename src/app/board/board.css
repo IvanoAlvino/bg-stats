@@ -462,9 +462,6 @@
   .board-bar label span {
     display: none;
   }
-  .board-bar .filter-button {
-    margin-left: 0;
-  }
   .layout-editor .layout-names {
     gap: 6px;
   }
@@ -504,9 +501,6 @@
   }
 }
 @media (max-width: 590px) {
-  .board-bar .filter-button {
-    width: 100%;
-  }
   .figure .number b {
     font-size: 27px;
   }

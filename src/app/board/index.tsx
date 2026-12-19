@@ -1,5 +1,6 @@
 import type { Goals } from "../goals/use-goals";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { LayoutGrid, Pencil, Pin, ArrowLeftRight } from "lucide-react";
 import type { Page, Target, View } from "../use-navigation";
 import type { LibraryTab } from "@/domain/explorer";
@@ -122,6 +123,10 @@ export function Board(props: BoardProps) {
   const layout = currentLayout(data);
   const size = useSize();
   const [editing, setEditing] = useState(false);
+  // The place for buttons in the page header. It exists after the first
+  // render in the browser.
+  const [actions, setActions] = useState<HTMLElement | null>(null);
+  useEffect(() => setActions(document.getElementById("page-actions")), []);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   async function save(next: DashboardData) {
@@ -175,60 +180,68 @@ export function Board(props: BoardProps) {
   const comparing = comparable && data.comparison !== "Off";
   return (
     <div className="board">
-      <div className="board-bar">
-        {data.layouts.length > 1 && (
-          <label>
-            <LayoutGrid />
-            <select
-              aria-label="Dashboard layout"
-              value={layout.id}
-              disabled={locked}
-              onChange={(e) => void save({ ...data, active: e.target.value })}
-            >
-              {data.layouts.map((l) => (
-                <option key={l.id} value={l.id}>
-                  {l.name}
-                </option>
-              ))}
-            </select>
-          </label>
+      {(data.layouts.length > 1 || comparable) && (
+        <div className="board-bar">
+          {data.layouts.length > 1 && (
+            <label>
+              <LayoutGrid />
+              <select
+                aria-label="Dashboard layout"
+                value={layout.id}
+                disabled={locked}
+                onChange={(e) => void save({ ...data, active: e.target.value })}
+              >
+                {data.layouts.map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {l.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {comparable && (
+            <label>
+              <ArrowLeftRight />
+              <span>Compare</span>
+              <select
+                aria-label="Compare"
+                disabled={locked}
+                value={
+                  compareOptions(filters.period).includes(data.comparison)
+                    ? data.comparison
+                    : "Previous period"
+                }
+                onChange={(e) =>
+                  void save({ ...data, comparison: e.target.value as Compare })
+                }
+              >
+                {compareOptions(filters.period).map((c) => (
+                  <option key={c} value={c}>
+                    {compareLabel(filters.period, c)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </div>
+      )}
+      {/* The edit button is in the page header, next to Period and Filters. */}
+      {actions &&
+        createPortal(
+          <button
+            className="filter-button icon-only"
+            aria-label="Edit dashboard"
+            title="Edit dashboard"
+            disabled={locked}
+            onClick={() => {
+              setError("");
+              setEditing(true);
+            }}
+          >
+            <Pencil size={16} />
+          </button>,
+          actions,
         )}
-        {comparable && (
-          <label>
-            <ArrowLeftRight />
-            <span>Compare</span>
-            <select
-              aria-label="Compare"
-              disabled={locked}
-              value={
-                compareOptions(filters.period).includes(data.comparison)
-                  ? data.comparison
-                  : "Previous period"
-              }
-              onChange={(e) =>
-                void save({ ...data, comparison: e.target.value as Compare })
-              }
-            >
-              {compareOptions(filters.period).map((c) => (
-                <option key={c} value={c}>
-                  {compareLabel(filters.period, c)}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        <button
-          className="filter-button ml-auto"
-          disabled={locked}
-          onClick={() => {
-            setError("");
-            setEditing(true);
-          }}
-        >
-          <Pencil size={15} />
-          Edit dashboard
-        </button>
-      </div>
       {!state && (
         <p role="alert">
           Saved layouts are unavailable. Showing the default dashboard.{" "}
