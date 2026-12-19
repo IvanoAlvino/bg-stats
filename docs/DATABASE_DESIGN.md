@@ -59,7 +59,6 @@ An explicit copy association must belong to the played game. A sheet result must
 | --- | --- |
 | Preferences | Singleton Settings, named DashboardLayout with version and breakpoint positions, SavedFilter, Favorite, ReportState. Validate versioned JSON configuration with Zod. |
 | Personal corrections | SessionOverride with split, join or exclusion by play UUID and a previous play UUID for joins. BggMatch by game UUID. Keep unresolved links visible. |
-| Challenges | GoalState is no longer used. Goals were removed from the application. The table and its rows stay until a migration drops them. |
 | Catalog | BggGame, contributor and taxonomy link tables, related games, images and refresh state. RankObservation unique by catalog ID, ranking category and observation time. |
 | Computations | Session, SessionPlay, RatingHistory, RatingSummary, AchievementProgress and metric aggregates. Include revision, applicable rules version and subject. One inferred session per play per rules run. |
 | Operations | PreviewToken with expiry, digest and expected revision. Job with state, lease, retry count and error code. LastImportSummary with aggregate counts and timestamps only. |
