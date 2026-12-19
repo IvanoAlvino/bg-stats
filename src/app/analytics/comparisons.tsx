@@ -7,7 +7,7 @@ import {
   type Contest,
 } from "@/domain/contests";
 import type { Play, Player } from "@/domain/preview";
-import { useExplorer } from "../explorer/shared";
+import { LinkTo, useExplorer } from "../explorer/shared";
 import { StatRow } from "../ui";
 import { DataTable } from "../ui/table";
 import { Evidence, Person, Table, useFormat } from "./shared";
@@ -212,7 +212,26 @@ export function Missions({ plays }: { plays: Play[] }) {
             })}
             rowKey={(x) => x.id}
             columns={[
-              { label: title, sort: (x) => x.name, cell: (x) => x.name },
+              {
+                label: title,
+                sort: (x) => x.name,
+                // The game, or each player of the party, opens its page.
+                cell: (x) =>
+                  title === "Game" ? (
+                    <LinkTo kind="games" item={x.rows[0].game} />
+                  ) : x.id === "?" ? (
+                    x.name
+                  ) : (
+                    [...x.rows[0].players]
+                      .sort((a, b) => (a.name < b.name ? -1 : 1))
+                      .map((player, i) => (
+                        <span key={player.id}>
+                          {i > 0 && " + "}
+                          <LinkTo kind="players" item={player} />
+                        </span>
+                      ))
+                  ),
+              },
               {
                 label: "Success rate",
                 sort: (x) => x.rate,
