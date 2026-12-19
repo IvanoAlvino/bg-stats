@@ -1470,8 +1470,12 @@ dialog.play-popup .identity {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 76px 160px;
 }
+/* All bars start at one line and all percentages end at one line. */
 .table-players .a-meter {
-  justify-self: end;
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  width: 100%;
+  text-align: right;
 }
 .table-players .a-meter span {
   width: 84px;
@@ -1609,6 +1613,9 @@ dialog.play-popup .identity {
   }
   .table-players > div {
     grid-template-columns: minmax(0, 1fr) 64px 136px;
+  }
+  .table-players .a-meter {
+    grid-template-columns: 60px minmax(0, 1fr);
   }
   .table-players .a-meter span {
     width: 60px;
