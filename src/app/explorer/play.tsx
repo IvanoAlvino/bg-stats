@@ -58,12 +58,18 @@ function teamsOf(results: Standing[]): Team[] {
     })
     .sort((a, b) => byScore(a.members[0], b.members[0]));
 }
-function TeamChip({ team }: { team: Team }) {
+/** compact: only the team name, for narrow places such as a column header. */
+function TeamChip({ team, compact }: { team: Team; compact?: boolean }) {
   return (
-    <span className={"team-chip tone-" + team.tone}>
+    <span
+      className={"team-chip tone-" + team.tone}
+      title={
+        team.name !== team.number ? team.name + " · " + team.number : undefined
+      }
+    >
       <i aria-hidden />
       {team.name}
-      {team.name !== team.number && <small>{team.number}</small>}
+      {!compact && team.name !== team.number && <small>{team.number}</small>}
     </span>
   );
 }
@@ -91,7 +97,7 @@ function Breakdown({
         title: t.name + ": " + t.members.map((m) => m.player.name).join(", "),
         head: (
           <>
-            <TeamChip team={t} />
+            <TeamChip team={t} compact />
             <small>{t.members.map((m) => m.player.name).join(", ")}</small>
           </>
         ),

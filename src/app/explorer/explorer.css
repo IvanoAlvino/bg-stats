@@ -799,17 +799,15 @@ dialog.play-popup .identity {
 /* Score sheet: a team column header holds the team label and the member names. */
 .play-card .score-sheet thead th.team-col {
   min-width: 132px;
-  max-width: 200px;
+  max-width: none;
   padding: 10px 16px;
-  white-space: normal;
+  overflow: visible;
+  white-space: nowrap;
   vertical-align: bottom;
-}
-.play-card .score-sheet thead th.team-col .team-chip {
-  white-space: normal;
-  text-align: left;
 }
 .play-card .score-sheet thead th.team-col small {
   display: block;
+  white-space: normal;
   margin-top: 6px;
   color: var(--muted);
   font-weight: 400;
