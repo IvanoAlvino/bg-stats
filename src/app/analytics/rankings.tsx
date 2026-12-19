@@ -47,20 +47,16 @@ export function Changes({ play }: { play: Play }) {
     );
   return (
     <>
-      <p>Per-game TrueSkill · mean ± uncertainty</p>
+      <p>Per-game TrueSkill rating</p>
       <Table
         name="Rating changes"
-        labels={["Player", "Before", "After", "Change in mean"]}
+        labels={["Player", "Before", "After", "Change"]}
       >
         {changes.map(({ player, before, after }) => (
           <tr key={player.id}>
             <th>{player.name}</th>
-            <td>
-              {num(before.mu)} ± {num(before.sigma)}
-            </td>
-            <td>
-              {num(after.mu)} ± {num(after.sigma)}
-            </td>
+            <td>{num(before.mu)}</td>
+            <td>{num(after.mu)}</td>
             <RatingChange value={after.mu - before.mu} text={num} />
           </tr>
         ))}
