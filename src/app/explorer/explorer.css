@@ -825,3 +825,24 @@ dialog.play-popup .identity {
 .play-card .score-sheet td.team-col {
   background: color-mix(in srgb, var(--team) 5%, var(--surface));
 }
+
+/* Rating changes: green for a gain, red for a loss. */
+.rating-change {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.rating-change.up {
+  color: #3fc46f;
+  font-weight: 600;
+}
+.rating-change.down {
+  color: #ff6b6b;
+  font-weight: 600;
+}
+.light .rating-change.up {
+  color: #19803d;
+}
+.light .rating-change.down {
+  color: #c23030;
+}
