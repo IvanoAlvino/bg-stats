@@ -318,14 +318,11 @@ a.pick-name {
 a.pick-name:hover {
   text-decoration: underline;
 }
-/* The form fields show focus on the control only, as a border. The general
-   outline around the full label stayed after each value. */
-.discovery .pick-fields label:focus-within,
-.discovery .pick-options label:focus-within {
+/* The fields of Discover show no focus outline and no focus border. */
+.discovery label:focus-within,
+.discovery input:focus,
+.discovery input:focus-visible,
+.discovery select:focus,
+.discovery select:focus-visible {
   outline: none;
-}
-.discovery .pick-fields input:focus-visible,
-.discovery .pick-fields select:focus-visible {
-  outline: none;
-  border-color: var(--accent);
 }
