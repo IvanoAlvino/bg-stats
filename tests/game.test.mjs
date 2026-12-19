@@ -56,8 +56,9 @@ test("my record has win rate, scores, streak and average time", () => {
   assert.equal(p.mine.resolved, 3);
   assert.equal(p.myBest, 80);
   assert.equal(p.myAverage, 170 / 3);
-  assert.equal(p.streak.best.length, 2);
-  assert.equal(p.streak.current.length, 0);
+  assert.equal(p.streak.best, 2);
+  assert.equal(p.streak.current, 0);
+  assert.equal(p.lastWin.uuid, "b");
   assert.deepEqual(p.time, { timed: 2, mean: 45 });
   assert.equal(p.longest.uuid, "c");
   assert.equal(p.scores.top.value, 80);
@@ -70,6 +71,40 @@ test("my record has win rate, scores, streak and average time", () => {
       ["Green", 1, 0],
     ],
   );
+});
+test("my win rate counts solo plays, plays against an NPC and team plays", () => {
+  const solo = (uuid, date, winner, npcWins) => {
+    const p = play(uuid, date, [10]);
+    p.results[0].winner = winner;
+    if (npcWins !== undefined)
+      p.results.push({
+        player: { id: 9, name: "Bot" },
+        position: 1,
+        npc: true,
+        winner: npcWins,
+      });
+    return p;
+  };
+  const team = play("t", "2024-01-01", [5, 5, 3], { teams: true });
+  team.results.forEach((r, i) => (r.team = i < 2 ? "A" : "B"));
+  const plays = [
+    ...history,
+    solo("s1", "2025-04-01", true),
+    solo("s2", "2025-04-02", false, true),
+    // No winner recorded: the result is unknown and does not count.
+    solo("s3", "2025-04-03", false),
+    team,
+  ];
+  const p = profile(glass, plays);
+  // 2 of 3 competitive, 1 of 2 solo, and the team win.
+  assert.equal(p.mine.wins, 4);
+  assert.equal(p.mine.resolved, 6);
+  assert.equal(p.lifetime.length, 7);
+  assert.equal(p.streak.current, 0);
+  assert.equal(p.lastWin.uuid, "s1");
+  const blue = p.players.find((r) => r.player.name === "Blue");
+  assert.equal(blue.tally.wins, 2);
+  assert.equal(blue.tally.resolved, 4);
 });
 test("the lowest score is my best score when low scores win", () => {
   const low = { ...glass, highestWins: false };

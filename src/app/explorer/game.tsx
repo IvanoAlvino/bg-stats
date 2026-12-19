@@ -185,7 +185,7 @@ function useStats(game: Game, data: Data): Stat[] {
           ? {
               label: "Most wins",
               value: champion.player.name,
-              note: winsText(champion.tally!.wins, champion.tally!.resolved),
+              note: winsText(champion.tally.wins, champion.tally.resolved),
             }
           : { label: "My win rate", value: "—", note: "No ranked plays" },
     data.myBest !== undefined
@@ -246,17 +246,9 @@ function Rows({ rows }: { rows: [string, React.ReactNode][] }) {
 
 function Record({ game, data }: { game: Game; data: Data }) {
   const { prefs, library, open } = useExplorer();
-  const { mine, mission, streak } = data;
+  const { mine, mission, streak, lastWin } = data;
   const max = Math.max(...data.years.map((y) => y.plays), 1);
   const me = library.me;
-  // The newest play that I won, alone or shared.
-  const lastWin =
-    me &&
-    data.own.find((p) =>
-      appearances([contest(p)]).some(
-        (r) => r.won && r.member.player.id === me.id,
-      ),
-    );
   const playLink = (p: Play) => (
     <button className="link" onClick={() => open({ kind: "play", play: p })}>
       {dateText(p.date, prefs)}
@@ -306,20 +298,8 @@ function Record({ game, data }: { game: Game; data: Data }) {
             : mine
               ? ([
                   ["Wins", winsText(mine.wins, mine.resolved)],
-                  ...(mine.shared
-                    ? ([["Shared wins", mine.shared]] as [
-                        string,
-                        React.ReactNode,
-                      ][])
-                    : []),
-                  [
-                    "Current win streak",
-                    plural(streak?.current.length ?? 0, "play"),
-                  ],
-                  [
-                    "Longest win streak",
-                    plural(streak?.best.length ?? 0, "play"),
-                  ],
+                  ["Current win streak", plural(streak?.current ?? 0, "play")],
+                  ["Longest win streak", plural(streak?.best ?? 0, "play")],
                   ["Last win", lastWin ? playLink(lastWin) : "—"],
                 ] as [string, React.ReactNode][])
               : []),
@@ -367,7 +347,7 @@ function AtTheTable({ data }: { data: Data }) {
               {library.me?.id === player.id ? " · You" : ""}
             </LinkTo>
             <span>{plural(plays.length, "play")}</span>
-            {tally ? <Meter rate={tally.rate} /> : <span>—</span>}
+            {tally.resolved ? <Meter rate={tally.rate} /> : <span>—</span>}
           </div>
         ))}
       </div>
