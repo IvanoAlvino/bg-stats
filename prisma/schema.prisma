@@ -227,13 +227,6 @@ model SessionOverride {
   previousUuid String?
 }
 
-// Web challenges outlive library replacements. Progress is always derived.
-model GoalState {
-  id Int @id
-  revision Int @default(0)
-  definitions Json @default("[]")
-}
-
 // Private report templates are independent of imported rows.
 model ReportState {
   id Int @id
