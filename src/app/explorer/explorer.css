@@ -816,6 +816,42 @@ dialog.play-popup .identity {
   min-width: 132px;
 }
 
+/* Standings: same column order and labels with or without teams. */
+.play-card .standings th,
+.play-card .standings td {
+  padding: 12px 16px;
+  vertical-align: middle;
+}
+.play-card .standings thead th {
+  padding-top: 8px;
+  padding-bottom: 8px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+.play-card .standings tbody th small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 400;
+}
+.play-card .standings td.score {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.play-card .role-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
 /* Standings: the winner row stands out. */
 .play-card tr.winner-row > * {
   background: color-mix(in srgb, #f0b350 12%, var(--surface));
