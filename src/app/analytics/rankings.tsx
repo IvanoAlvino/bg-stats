@@ -3,7 +3,8 @@ import { replay } from "@/domain/ratings";
 import type { Play } from "@/domain/preview";
 import { dateText } from "@/domain/workspace";
 import { useExplorer, Switch } from "../explorer/shared";
-import { Evidence, Exclusions, Table, useFormat } from "./shared";
+import { DataTable } from "../ui/table";
+import { Evidence, Exclusions, useFormat } from "./shared";
 
 /** A rating change: green with ▲ for a gain, red with ▼ for a loss. */
 function RatingChange({
@@ -16,16 +17,16 @@ function RatingChange({
   const shown = text(Math.abs(value));
   // A change that rounds to zero shows as no change.
   if (Math.round(Math.abs(value) * 100) === 0)
-    return <td className="rating-change">No change</td>;
+    return <span className="rating-change">No change</span>;
   const up = value > 0;
   return (
-    <td className={"rating-change " + (up ? "up" : "down")}>
+    <span className={"rating-change " + (up ? "up" : "down")}>
       <span className="arrow" aria-hidden>
         {up ? "▲" : "▼"}
       </span>
       {up ? "+" : "−"}
       {shown}
-    </td>
+    </span>
   );
 }
 
@@ -51,19 +52,35 @@ export function Changes({ play }: { play: Play }) {
   return (
     <>
       <p>Per-game TrueSkill rating</p>
-      <Table
+      <DataTable
         name="Rating changes"
-        labels={["Player", "Before", "After", "Change"]}
-      >
-        {changes.map(({ player, before, after }) => (
-          <tr key={player.id}>
-            <th>{player.name}</th>
-            <td>{num(before.mu)}</td>
-            <td>{num(after.mu)}</td>
-            <RatingChange value={after.mu - before.mu} text={num} />
-          </tr>
-        ))}
-      </Table>
+        rows={changes}
+        rowKey={(c) => c.player.id}
+        columns={[
+          {
+            label: "Player",
+            sort: (c) => c.player.name,
+            cell: (c) => c.player.name,
+          },
+          {
+            label: "Before",
+            sort: (c) => c.before.mu,
+            cell: (c) => num(c.before.mu),
+          },
+          {
+            label: "After",
+            sort: (c) => c.after.mu,
+            cell: (c) => num(c.after.mu),
+          },
+          {
+            label: "Change",
+            sort: (c) => c.after.mu - c.before.mu,
+            cell: (c) => (
+              <RatingChange value={c.after.mu - c.before.mu} text={num} />
+            ),
+          },
+        ]}
+      />
     </>
   );
 }
@@ -146,53 +163,68 @@ export default function Rankings({ gameId }: { gameId?: number }) {
           </p>
         )}
         {sorted.length > 0 ? (
-          <Table
+          <DataTable
             name="Leaderboard"
-            labels={[
-              "Player",
-              "Score",
-              "Mean",
-              "Uncertainty",
-              "Rated plays",
-              "Last rated",
-            ]}
-          >
-            {sorted.map(({ player, play, changes, after, score }, i) => (
-              <tr key={player.id}>
-                <th>
-                  <button
-                    className="link"
-                    aria-pressed={selected === sorted[i]}
-                    onClick={() => update({ ratingPlayer: player.id })}
-                  >
-                    {changes.length >= min ? i + 1 + ". " : ""}
-                    {player.name}
-                  </button>
-                  {changes.length < min && <small>Provisional</small>}
-                </th>
-                <td>
-                  <strong>{num(score)}</strong>
-                </td>
-                <td>{num(after.mu)}</td>
-                <td>± {num(after.sigma)}</td>
-                <td>
+            rows={sorted.map((row, i) => ({ ...row, place: i + 1 }))}
+            rowKey={(r) => r.player.id}
+            columns={[
+              {
+                label: "Player",
+                sort: (r) => r.player.name,
+                cell: ({ player, changes, place }) => (
+                  <>
+                    <button
+                      className="link"
+                      aria-pressed={selected?.player.id === player.id}
+                      onClick={() => update({ ratingPlayer: player.id })}
+                    >
+                      {changes.length >= min ? place + ". " : ""}
+                      {player.name}
+                    </button>
+                    {changes.length < min && <small>Provisional</small>}
+                  </>
+                ),
+              },
+              {
+                label: "Score",
+                sort: (r) => r.score,
+                cell: (r) => <strong>{num(r.score)}</strong>,
+              },
+              {
+                label: "Mean",
+                sort: (r) => r.after.mu,
+                cell: (r) => num(r.after.mu),
+              },
+              {
+                label: "Uncertainty",
+                sort: (r) => r.after.sigma,
+                cell: (r) => "± " + num(r.after.sigma),
+              },
+              {
+                label: "Rated plays",
+                sort: (r) => r.changes.length,
+                cell: ({ player, changes }) => (
                   <Evidence
                     full
                     title={player.name + " · Rated plays"}
                     rows={changes.map((c) => c.play)}
                   />
-                </td>
-                <td>
+                ),
+              },
+              {
+                label: "Last rated",
+                sort: (r) => r.play.date,
+                cell: ({ play }) => (
                   <button
                     className="link"
                     onClick={() => open({ kind: "play", play })}
                   >
                     {date(play)}
                   </button>
-                </td>
-              </tr>
-            ))}
-          </Table>
+                ),
+              },
+            ]}
+          />
         ) : (
           <p>No ranked contests for this selection.</p>
         )}
@@ -205,35 +237,50 @@ export default function Rankings({ gameId }: { gameId?: number }) {
       {selected && (
         <article>
           <h2>{selected.player.name} · rating history</h2>
-          <Table
+          <DataTable
             name="Rating history"
-            labels={[
-              "Play",
-              "Game",
-              "Mean before",
-              "Mean after",
-              "Uncertainty before",
-              "After",
-            ]}
-          >
-            {[...selected.changes].reverse().map(({ play, before, after }) => (
-              <tr key={play.uuid}>
-                <th>
+            rows={[...selected.changes].reverse()}
+            rowKey={(c) => c.play.uuid ?? c.play.date}
+            columns={[
+              {
+                label: "Play",
+                sort: (c) => c.play.date,
+                cell: ({ play }) => (
                   <button
                     className="link"
                     onClick={() => open({ kind: "play", play })}
                   >
                     {date(play)}
                   </button>
-                </th>
-                <td>{play.game.name}</td>
-                <td>{num(before.mu)}</td>
-                <td>{num(after.mu)}</td>
-                <td>{num(before.sigma)}</td>
-                <td>{num(after.sigma)}</td>
-              </tr>
-            ))}
-          </Table>
+                ),
+              },
+              {
+                label: "Game",
+                sort: (c) => c.play.game.name,
+                cell: (c) => c.play.game.name,
+              },
+              {
+                label: "Mean before",
+                sort: (c) => c.before.mu,
+                cell: (c) => num(c.before.mu),
+              },
+              {
+                label: "Mean after",
+                sort: (c) => c.after.mu,
+                cell: (c) => num(c.after.mu),
+              },
+              {
+                label: "Uncertainty before",
+                sort: (c) => c.before.sigma,
+                cell: (c) => num(c.before.sigma),
+              },
+              {
+                label: "After",
+                sort: (c) => c.after.sigma,
+                cell: (c) => num(c.after.sigma),
+              },
+            ]}
+          />
         </article>
       )}
     </>

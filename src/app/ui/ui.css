@@ -81,6 +81,26 @@
 .table-box th .link {
   text-align: left;
 }
+/* Sortable column header. The arrow shows on the column that sorts. */
+.table-box th .sort {
+  gap: 4px;
+  font: inherit;
+  color: inherit;
+  white-space: nowrap;
+  border-radius: 6px;
+}
+.table-box th .sort svg {
+  opacity: 0.35;
+  flex-shrink: 0;
+}
+.table-box th .sort:hover,
+.table-box th[aria-sort] .sort {
+  color: var(--accent);
+}
+.table-box th .sort:hover svg,
+.table-box th[aria-sort] .sort svg {
+  opacity: 1;
+}
 .matrix-toolbar {
   display: flex;
   align-items: center;

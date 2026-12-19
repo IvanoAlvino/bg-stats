@@ -12,6 +12,7 @@ import { useCommunity } from "../discover/catalog";
 import { useCollection } from "../collection/navigation";
 import type { Game, Play } from "@/domain/preview";
 import { libraryTabs, gameHistory, inTab } from "@/domain/explorer";
+import { rating } from "@/domain/game";
 import { usageIds, usages, type Usage } from "@/domain/collection";
 import {
   dateText,
@@ -220,7 +221,7 @@ export function LibraryView() {
       lifetime.get(game.id)?.length ?? 0,
       uses.length ? dateText(uses[0].date, prefs) : undefined,
       ownership(game),
-      game.rating,
+      rating(game) !== undefined ? numberText(rating(game)!, prefs) : undefined,
       game.copies?.length,
       bgg(game)?.rank && "#" + numberText(bgg(game)!.rank!, prefs),
       bgg(game)?.average &&

@@ -1,5 +1,11 @@
-import type { Game, Play, Player } from "./preview";
-import { chronological, contest, cooperative, groupBy } from "./contests.ts";
+import type { Game, Play, Player, Standing } from "./preview";
+import {
+  chronological,
+  contest,
+  cooperative,
+  groupBy,
+  numeric,
+} from "./contests.ts";
 import { averageMinutes, scoreSummary, scoring } from "./scores.ts";
 import { costs } from "./collection.ts";
 import { gamesIn } from "./explorer.ts";
@@ -19,15 +25,109 @@ export function outcomes(plays: Play[]) {
     const { sides } = contest(play);
     if (sides.length)
       return sides.flatMap((side) =>
-        side.members.map((m) => ({ play, player: m.player, won: side.won })),
+        side.members.map((m) => ({
+          play,
+          player: m.player,
+          won: side.won,
+          standing: m,
+        })),
       );
     const rows = play.results ?? [];
     if (!rows.some((r) => r.winner)) return [];
     return rows
       .filter((r) => !r.npc && !r.player.anonymous)
-      .map((r) => ({ play, player: r.player, won: !!r.winner }));
+      .map((r) => ({ play, player: r.player, won: !!r.winner, standing: r }));
   });
 }
+
+/**
+ * Your rating of a game on the BGG scale from 1 to 10. The import holds it
+ * as a whole number: 85 is 8.5.
+ */
+export function rating(game: Game) {
+  const value = numeric(game.rating);
+  return value ? value / 10 : undefined;
+}
+
+type Entry = {
+  play: Play;
+  player: Player;
+  role?: string;
+  won?: boolean;
+  score?: number;
+};
+function figures(rows: Entry[], lowWins: boolean) {
+  const known = rows.filter((r) => r.won !== undefined);
+  const wins = known.filter((r) => r.won).length;
+  const scores = rows.flatMap((r) => (r.score === undefined ? [] : [r.score]));
+  return {
+    plays: [...new Set(rows.map((r) => r.play))],
+    wins,
+    resolved: known.length,
+    rate: known.length ? wins / known.length : undefined,
+    average: mean(scores),
+    best: scores.length
+      ? lowWins
+        ? Math.min(...scores)
+        : Math.max(...scores)
+      : undefined,
+  };
+}
+/**
+ * The results of one game for each player, for each role, and for each role
+ * of each player. A win needs a known result (see `outcomes`). The best score
+ * is the lowest score when low scores win.
+ */
+export function gameResults(plays: Play[], game: Game) {
+  const own = plays.filter((p) => !p.ignored && p.game.id === game.id);
+  const won = new Map<Standing, boolean>(
+    outcomes(own).map((o) => [o.standing, o.won]),
+  );
+  const entries: Entry[] = own.flatMap((play) =>
+    play.results?.length
+      ? play.results
+          .filter((r) => !r.npc && r.player && !r.player.anonymous)
+          .map((r) => ({
+            play,
+            player: r.player,
+            role: r.role ?? r.teamRole,
+            won: won.get(r),
+            score: game.noPoints ? undefined : numeric(r.score),
+          }))
+      : play.players
+          .filter((player) => !player.anonymous)
+          .map((player) => ({ play, player })),
+  );
+  const lowWins = game.highestWins === false;
+  const byName = (a: string, b: string) =>
+    a.localeCompare(b, "en", { numeric: true });
+  const roles = (rows: Entry[]) =>
+    [
+      ...groupBy(
+        rows.filter((r) => r.role),
+        (r) => r.role!,
+      ),
+    ]
+      .map(([role, group]) => ({ role, ...figures(group, lowWins) }))
+      .sort(
+        (a, b) => b.plays.length - a.plays.length || byName(a.role, b.role),
+      );
+  return {
+    players: [...groupBy(entries, (r) => r.player.id).values()]
+      .map((group) => ({
+        player: group[0].player,
+        ...figures(group, lowWins),
+        roles: roles(group),
+      }))
+      .sort(
+        (a, b) =>
+          b.plays.length - a.plays.length ||
+          byName(a.player.name, b.player.name),
+      ),
+    roles: roles(entries),
+  };
+}
+export type GameResults = ReturnType<typeof gameResults>;
 
 /**
  * Everything the game page shows about one game. `all` is the lifetime
@@ -74,9 +174,6 @@ export function gameProfile(
   }
 
   const scores = game.noPoints ? [] : scoring(own, new Map()).scores;
-  const myScores = scores
-    .filter((s) => s.player.id === me?.id)
-    .map((s) => s.value);
 
   const players = [
     ...groupBy(
@@ -133,23 +230,17 @@ export function gameProfile(
     streak: mine?.resolved && !mission ? { current, best } : undefined,
     lastWin: mine?.rows.findLast((r) => r.won)?.play,
     scores: scoreSummary(scores),
-    myBest: myScores.length
-      ? game.highestWins === false
-        ? Math.min(...myScores)
-        : Math.max(...myScores)
-      : undefined,
-    myAverage: mean(myScores),
     time: averageMinutes(own),
     longest: own.reduce<Play | undefined>(
       (best, p) => (p.minutes > (best?.minutes ?? 0) ? p : best),
       undefined,
     ),
     players,
-    // The player with the most wins, for a library without an owner.
-    champion: players
-      .filter((p) => p.tally.wins)
-      .sort((a, b) => b.tally.wins - a.tally.wins)[0],
     commonCount: counts[0]?.[0],
+    // Plays for each number of players, smallest number first.
+    counts: counts
+      .map(([players, group]) => ({ players, plays: group.length }))
+      .sort((a, b) => a.players - b.players),
     copies: (game.copies ?? []).map((copy, index) => ({
       copy,
       index: index + 1,

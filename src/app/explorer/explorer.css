@@ -925,7 +925,7 @@ h1:focus {
   .covers-list {
     grid-template-columns: 1fr;
   }
-    .covers-list .cover-meta {
+  .covers-list .cover-meta {
     display: none;
   }
   .cover-open {
@@ -1402,21 +1402,263 @@ dialog.play-popup .identity {
 .game-ratings {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px 28px;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px 28px;
   margin-top: 16px;
   padding-top: 14px;
   border-top: 1px solid var(--border);
+}
+.game-ratings dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 28px;
 }
 .game-ratings dd {
   font-size: 20px;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
 }
-.game-ratings div:first-child dd {
+.game-ratings dl div:first-child dd {
   color: var(--accent);
 }
+/* Links of the header: BGG, the BGG details and the expansions. */
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+.hero-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
+  font-size: 13px;
+  font-weight: 550;
+  white-space: nowrap;
+}
+.hero-action:hover,
+.hero-action[aria-expanded="true"] {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--active);
+}
+.hero-action.round {
+  width: 32px;
+  padding: 0;
+  justify-content: center;
+}
+.hero-action b {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  line-height: 18px;
+  text-align: center;
+  color: var(--accent);
+  background: var(--active);
+}
+.expansion-list {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: min(340px, calc(100vw - 24px));
+  max-height: min(60vh, 420px);
+  overflow: auto;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: 0 18px 40px -12px rgb(0 0 0 / 0.55);
+}
+.expansion-list h3 {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.expansion-list li {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 0;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+}
+.expansion-list li:first-child {
+  border-top: 0;
+}
+.expansion-list .art {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+.expansion-list .link {
+  justify-content: flex-start;
+  text-align: left;
+}
+.expansion-list li span {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+/* Tones for players, roles and chart slices. */
+.game-page .tone-0 {
+  --tone: #4c8dff;
+}
+.game-page .tone-1 {
+  --tone: #e0952a;
+}
+.game-page .tone-2 {
+  --tone: #2fae7c;
+}
+.game-page .tone-3 {
+  --tone: #d0509f;
+}
+.game-page .tone-4 {
+  --tone: #8b6cf0;
+}
+.game-page .tone-5 {
+  --tone: #1fa7b8;
+}
+/* Mini card: plays for each number of players. */
+.count-chart {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 4px;
+}
+.count-chart svg {
+  flex: none;
+  width: 58px;
+  height: 58px;
+}
+.count-chart circle {
+  fill: none;
+  stroke: var(--tone);
+  stroke-width: 7;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+.count-chart circle.dim {
+  opacity: 0.28;
+}
+.count-chart ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 4px;
+  min-width: 0;
+}
+.count-chart button {
+  gap: 5px;
+  padding: 2px 8px 2px 6px;
+  border-radius: 999px;
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.count-chart button:hover,
+.count-chart button[aria-pressed="true"] {
+  color: var(--text);
+  background: color-mix(in srgb, var(--tone) 20%, transparent);
+}
+.count-chart button i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--tone);
+}
+.stat-row .stat .count-chart button b {
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--text);
+  margin: 0;
+}
+/* Results: players, roles, and the roles of each player. */
+.results-card .heading {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.results-card td small {
+  display: inline;
+  color: var(--muted);
+}
+.results-card td,
+.categories td {
+  font-variant-numeric: tabular-nums;
+}
+.results-card .who {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.results-card .who i {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  font-style: normal;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #fff;
+  background: linear-gradient(
+    150deg,
+    color-mix(in srgb, var(--tone) 85%, #fff),
+    color-mix(in srgb, var(--tone) 75%, #000)
+  );
+}
+.role-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px 3px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tone) 16%, transparent);
+  color: color-mix(in srgb, var(--tone) 70%, var(--text));
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.role-tag i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--tone);
+}
+/* A player row starts a section, the role rows hang below it. */
+.grouped tbody tr.group-row > * {
+  background: color-mix(in srgb, var(--accent) 9%, var(--surface));
+  font-weight: 600;
+}
+.grouped tbody tr.sub-row > th {
+  position: relative;
+  padding-left: 50px;
+}
+.grouped tbody tr.sub-row > th:before {
+  content: "";
+  position: absolute;
+  left: 25px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.game-stats > div:not(.game-cols) > article + article {
+  margin-top: 16px;
+}
 .game-page .stat-row {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
 }
 /* A date or an amount must show in full, also in a narrow column. */
 .game-page .stat-row .stat b {
@@ -1427,12 +1669,6 @@ dialog.play-popup .identity {
   margin: 0;
   font-size: 13px;
   color: var(--muted);
-}
-.game-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-  align-items: start;
 }
 .game-cols {
   display: grid;
@@ -1572,11 +1808,6 @@ dialog.play-popup .identity {
 .game-ratings .info:focus-visible {
   color: var(--accent);
 }
-.game-page .bgg .heading a {
-  text-decoration: none;
-  display: inline-flex;
-  align-items: center;
-}
 .game-page .bgg details {
   margin-top: 12px;
 }
@@ -1596,7 +1827,6 @@ dialog.play-popup .identity {
   display: none;
 }
 @media (max-width: 900px) {
-  .game-grid,
   .game-cols {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1655,4 +1885,8 @@ dialog.play-popup .identity {
     flex: none;
     overflow: visible;
   }
+}
+/* The results table shows in full: the page scrolls, not the card. */
+.results-card .table-box {
+  max-height: none;
 }

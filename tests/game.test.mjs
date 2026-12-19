@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { gameProfile } from "../src/domain/game.ts";
+import { gameProfile, gameResults } from "../src/domain/game.ts";
 
 const people = ["Red", "Blue", "Green"].map((name, id) => ({ name, id }));
 const [me, blue] = people;
@@ -54,8 +54,6 @@ test("my record has win rate, scores, streak and average time", () => {
   const p = profile(glass, history);
   assert.equal(p.mine.wins, 2);
   assert.equal(p.mine.resolved, 3);
-  assert.equal(p.myBest, 80);
-  assert.equal(p.myAverage, 170 / 3);
   assert.equal(p.streak.best, 2);
   assert.equal(p.streak.current, 0);
   assert.equal(p.lastWin.uuid, "b");
@@ -63,6 +61,10 @@ test("my record has win rate, scores, streak and average time", () => {
   assert.equal(p.longest.uuid, "c");
   assert.equal(p.scores.top.value, 80);
   assert.equal(p.commonCount, 2);
+  assert.deepEqual(p.counts, [
+    { players: 2, plays: 2 },
+    { players: 3, plays: 1 },
+  ]);
   assert.deepEqual(
     p.players.map((r) => [r.player.name, r.plays.length, r.tally.wins]),
     [
@@ -106,17 +108,101 @@ test("my win rate counts solo plays, plays against an NPC and team plays", () =>
   assert.equal(blue.tally.wins, 2);
   assert.equal(blue.tally.resolved, 4);
 });
-test("the lowest score is my best score when low scores win", () => {
+test("results give wins, win rate, average and best score for each player", () => {
+  const r = gameResults(history, glass);
+  assert.deepEqual(
+    r.players.map((p) => [
+      p.player.name,
+      p.plays.length,
+      p.wins,
+      p.resolved,
+      p.average,
+      p.best,
+    ]),
+    [
+      ["Blue", 3, 1, 3, 100 / 3, 50],
+      ["Red", 3, 2, 3, 170 / 3, 80],
+      ["Green", 1, 0, 1, 20, 20],
+    ],
+  );
+  assert.equal(r.players[1].rate, 2 / 3);
+  assert.deepEqual(r.roles, []);
+});
+test("the lowest score is the best score when low scores win", () => {
   const low = { ...glass, highestWins: false };
   const plays = history.map((p) => ({ ...p, game: low }));
-  assert.equal(profile(low, plays).myBest, 30);
+  const red = gameResults(plays, low).players.find(
+    (p) => p.player.name === "Red",
+  );
+  assert.equal(red.best, 30);
 });
-test("a library without an owner shows the player with the most wins", () => {
+test("results group by role, and by role for each player", () => {
+  const withRoles = (p, roles) => ({
+    ...p,
+    results: p.results.map((r, i) => ({ ...r, role: roles[i] })),
+  });
+  const plays = [
+    withRoles(history[0], ["Fox", "Owl"]),
+    withRoles(history[1], ["Owl", "Fox", undefined]),
+    withRoles(history[2], ["Fox", "Owl"]),
+  ];
+  const r = gameResults(plays, glass);
+  assert.deepEqual(
+    r.roles.map((x) => [x.role, x.plays.length, x.wins, x.average, x.best]),
+    [
+      ["Fox", 3, 1, 130 / 3, 60],
+      ["Owl", 3, 2, 140 / 3, 80],
+    ],
+  );
+  const red = r.players.find((p) => p.player.name === "Red");
+  assert.deepEqual(
+    red.roles.map((x) => [x.role, x.plays.length, x.wins, x.resolved]),
+    [
+      ["Fox", 2, 1, 2],
+      ["Owl", 1, 1, 1],
+    ],
+  );
+  // A result without a role is in the player row only.
+  const green = r.players.find((p) => p.player.name === "Green");
+  assert.deepEqual(green.roles, []);
+  assert.equal(green.plays.length, 1);
+});
+test("a team play counts for each teammate and a team role is a role", () => {
+  const team = play("t", "2024-01-01", [5, 5, 3], { teams: true });
+  team.results.forEach((r, i) => {
+    r.team = i < 2 ? "A" : "B";
+    r.teamRole = i < 2 ? "Hunters" : "Prey";
+  });
+  const r = gameResults([team], glass);
+  assert.deepEqual(
+    r.players.map((p) => [p.player.name, p.wins, p.resolved]),
+    [
+      ["Blue", 1, 1],
+      ["Green", 0, 1],
+      ["Red", 1, 1],
+    ],
+  );
+  assert.deepEqual(
+    r.roles.map((x) => [x.role, x.plays.length, x.wins, x.resolved]),
+    [
+      ["Hunters", 1, 2, 2],
+      ["Prey", 1, 0, 1],
+    ],
+  );
+});
+test("a play without a known result counts as a play but not as a result", () => {
+  const open = play("o", "2025-05-01", [10]);
+  open.results[0].winner = false;
+  const [red] = gameResults([open], glass).players;
+  assert.equal(red.plays.length, 1);
+  assert.equal(red.resolved, 0);
+  assert.equal(red.rate, undefined);
+  assert.equal(red.best, 10);
+});
+test("a library without an owner has no personal record", () => {
   const p = profile(glass, history, history, null);
   assert.equal(p.mine, undefined);
-  assert.equal(p.myBest, undefined);
   assert.equal(p.streak, undefined);
-  assert.equal(p.champion.player.name, "Red");
 });
 test("a co-op game reports the success rate of the party", () => {
   const coop = { id: 2, name: "Tide", cooperative: true };
@@ -138,6 +224,7 @@ test("a co-op game reports the success rate of the party", () => {
   assert.equal(p.mission.rate, 1);
   assert.equal(p.streak, undefined);
 });
+const h0 = (game) => ({ ...history[0], game });
 test("a game without points has no score figures", () => {
   const plain = { ...glass, noPoints: true };
   const p = profile(
@@ -145,7 +232,7 @@ test("a game without points has no score figures", () => {
     history.map((h) => ({ ...h, game: plain })),
   );
   assert.equal(p.scores.count, 0);
-  assert.equal(p.myBest, undefined);
+  assert.equal(gameResults([h0(plain)], plain).players[0].best, undefined);
   assert.equal(p.time.mean, 45);
 });
 test("a game with no plays has empty figures", () => {

@@ -17,7 +17,8 @@ import {
 import type { Game, Play, Player } from "@/domain/preview";
 import { keyFor } from "@/domain/workspace";
 import { EmptyState, StatRow } from "../ui";
-import { Evidence, Exclusions, Meter, Table, useFormat } from "./shared";
+import { DataTable } from "../ui/table";
+import { Evidence, Exclusions, Meter, useFormat } from "./shared";
 import { Rivalries, Missions } from "./comparisons";
 import Scores from "./scores";
 
@@ -89,12 +90,9 @@ export function RankingsPage() {
 export function Results({
   rows,
   teams,
-  merged,
 }: {
   rows: Appearance[];
   teams: boolean;
-  /** Individual and team plays in one table. */
-  merged?: boolean;
 }) {
   const { num } = useFormat(),
     { open } = useExplorer();
@@ -102,55 +100,62 @@ export function Results({
     (a, b) => b.length - a.length || summary(b).wins - summary(a).wins,
   );
   if (!people.length) return null;
-  const title = merged
-    ? "Results by player"
-    : teams
-      ? "Team results by player"
-      : "Individual results";
+  const title = teams ? "Team results by player" : "Individual results";
   return (
     <article>
       <h2>{title}</h2>
       <p>
-        {merged
-          ? "Shared victories count as wins. In a team play, each teammate receives the result of the team. Adjusted wins split credit equally between winners, then subtract the expected share for each contest."
-          : teams
-            ? "Each teammate receives their side’s result. Expectations use the number of opposing sides plus one."
-            : "Shared victories count as wins. Adjusted wins split credit equally between winners, then subtract the expected share for each contest."}
+        {teams
+          ? "Each teammate receives their side’s result. Expectations use the number of opposing sides plus one."
+          : "Shared victories count as wins. Adjusted wins split credit equally between winners, then subtract the expected share for each contest."}
       </p>
-      <Table
+      <DataTable
         name={title}
-        labels={["Player", "Win rate", "Wins", "Shared wins", "Adjusted wins"]}
-      >
-        {people.map((group) => {
-          const player = group[0].member.player,
-            s = summary(group);
-          return (
-            <tr key={player.id}>
-              <th>
-                <button onClick={() => open({ kind: "players", item: player })}>
-                  {player.name}
-                </button>
-              </th>
-              <td>
-                <Meter rate={s.rate} />
-              </td>
-              <td>
-                <Evidence
-                  title={player.name + " · " + title}
-                  rows={group.map((r) => r.play)}
-                >
-                  {s.wins}
-                </Evidence>
-              </td>
-              <td>{s.shared}</td>
-              <td>
-                {s.adjusted > 0 ? "+" : ""}
-                {num(s.adjusted)}
-              </td>
-            </tr>
-          );
-        })}
-      </Table>
+        rows={people.map((group) => ({
+          player: group[0].member.player,
+          group,
+          s: summary(group),
+        }))}
+        rowKey={(r) => r.player.id}
+        columns={[
+          {
+            label: "Player",
+            sort: (r) => r.player.name,
+            cell: ({ player }) => (
+              <button onClick={() => open({ kind: "players", item: player })}>
+                {player.name}
+              </button>
+            ),
+          },
+          {
+            label: "Win rate",
+            sort: (r) => r.s.rate,
+            cell: (r) => <Meter rate={r.s.rate} />,
+          },
+          {
+            label: "Wins",
+            sort: (r) => r.s.wins,
+            cell: ({ player, group, s }) => (
+              <Evidence
+                title={player.name + " · " + title}
+                rows={group.map((r) => r.play)}
+              >
+                {s.wins}
+              </Evidence>
+            ),
+          },
+          {
+            label: "Shared wins",
+            sort: (r) => r.s.shared,
+            cell: (r) => r.s.shared,
+          },
+          {
+            label: "Adjusted wins",
+            sort: (r) => r.s.adjusted,
+            cell: ({ s }) => (s.adjusted > 0 ? "+" : "") + num(s.adjusted),
+          },
+        ]}
+      />
     </article>
   );
 }
@@ -520,35 +525,41 @@ function Conditions({
         the same game.
       </p>
       {groups.size ? (
-        <Table
+        <DataTable
           name="Conditions"
-          labels={[
-            dimension,
-            "Win rate",
-            "Wins",
-            "Adjusted wins",
-            "Appearances",
-            "Plays",
+          rows={[...groups].map(([label, rows]) => ({
+            label,
+            rows,
+            s: summary(rows),
+          }))}
+          rowKey={(r) => r.label}
+          columns={[
+            { label: dimension, sort: (r) => r.label, cell: (r) => r.label },
+            {
+              label: "Win rate",
+              sort: (r) => r.s.rate,
+              cell: (r) => <Meter rate={r.s.rate} />,
+            },
+            { label: "Wins", sort: (r) => r.s.wins, cell: (r) => r.s.wins },
+            {
+              label: "Adjusted wins",
+              sort: (r) => r.s.adjusted,
+              cell: (r) => num(r.s.adjusted),
+            },
+            {
+              label: "Appearances",
+              sort: (r) => r.rows.length,
+              cell: (r) => r.rows.length,
+            },
+            {
+              label: "Plays",
+              sort: (r) => new Set(r.rows.map((x) => x.play)).size,
+              cell: (r) => (
+                <Evidence title={r.label} rows={r.rows.map((x) => x.play)} />
+              ),
+            },
           ]}
-        >
-          {[...groups].map(([label, rows]) => {
-            const s = summary(rows);
-            return (
-              <tr key={label}>
-                <th>{label}</th>
-                <td>
-                  <Meter rate={s.rate} />
-                </td>
-                <td>{s.wins}</td>
-                <td>{num(s.adjusted)}</td>
-                <td>{rows.length}</td>
-                <td>
-                  <Evidence title={label} rows={rows.map((r) => r.play)} />
-                </td>
-              </tr>
-            );
-          })}
-        </Table>
+        />
       ) : (
         <p>No resolved contests for this selection.</p>
       )}

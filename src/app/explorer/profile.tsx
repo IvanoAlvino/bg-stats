@@ -1,6 +1,12 @@
 import { MapPin } from "lucide-react";
 import { type Dimension, dateText, numberText } from "@/domain/workspace";
-import { byFrequency, totals, type Play, type Player } from "@/domain/preview";
+import {
+  byFrequency,
+  totals,
+  type Game,
+  type Play,
+  type Player,
+} from "@/domain/preview";
 import type { ReactNode } from "react";
 import {
   appearances,
@@ -13,7 +19,8 @@ import {
   type Tally,
 } from "@/domain/contests";
 import { winsText } from "@/domain/analytics";
-import { Evidence, Meter, Table, useFormat } from "../analytics/shared";
+import { Evidence, Meter, useFormat } from "../analytics/shared";
+import { DataTable, type Column } from "../ui/table";
 import { EmptyState, SectionTabs, StatRow } from "../ui";
 import { profileSections } from "../use-navigation";
 import { LinkTo, HistoryList, duration, useExplorer } from "./shared";
@@ -59,19 +66,46 @@ function PlayerGames({ player, history }: { player: Player; history: Play[] }) {
     (a, b) => b.length - a.length,
   );
   const total = tally(mine);
-  const line = (label: ReactNode, plays: Play[], t?: Tally, last?: Play) => (
-    <>
-      <td>
-        <Evidence title={player.name + " · plays"} rows={plays} />
-      </td>
-      <td>{t?.wins ?? 0}</td>
-      <td>
-        <Meter rate={t?.rate} />
-      </td>
-      <td>{t ? (t.adjusted > 0 ? "+" : "") + num(t.adjusted) : "—"}</td>
-      <td>{last ? dateText(last.date, prefs) : label}</td>
-    </>
-  );
+  type Row = { game?: Game; plays: Play[]; t?: Tally };
+  const columns: Column<Row>[] = [
+    {
+      label: "Game",
+      sort: (r) => r.game?.name,
+      cell: ({ game }) =>
+        game ? (
+          <button
+            className="link"
+            onClick={() => open({ kind: "games", item: game })}
+          >
+            {game.name}
+          </button>
+        ) : (
+          "All games"
+        ),
+    },
+    {
+      label: "Plays",
+      sort: (r) => r.plays.length,
+      cell: (r) => <Evidence title={player.name + " · plays"} rows={r.plays} />,
+    },
+    { label: "Wins", sort: (r) => r.t?.wins ?? 0, cell: (r) => r.t?.wins ?? 0 },
+    {
+      label: "Win rate",
+      sort: (r) => r.t?.rate,
+      cell: (r) => <Meter rate={r.t?.rate} />,
+    },
+    {
+      label: "Adjusted wins",
+      sort: (r) => r.t?.adjusted,
+      cell: ({ t }) =>
+        t ? (t.adjusted > 0 ? "+" : "") + num(t.adjusted) : "—",
+    },
+    {
+      label: "Last played",
+      sort: (r) => r.plays[0]?.date,
+      cell: (r) => (r.plays[0] ? dateText(r.plays[0].date, prefs) : "—"),
+    },
+  ];
   return (
     <article className="analytics">
       <h2>Win rate by game</h2>
@@ -80,40 +114,18 @@ function PlayerGames({ player, history }: { player: Player; history: Play[] }) {
         and solo plays count in Plays only. Select a game to compare all its
         players.
       </p>
-      <Table
+      <DataTable
         name="Win rate by game"
-        labels={[
-          "Game",
-          "Plays",
-          "Wins",
-          "Win rate",
-          "Adjusted wins",
-          "Last played",
-        ]}
-      >
-        <tr className="total-row">
-          <th>All games</th>
-          {line("—", history, total.resolved ? total : undefined, history[0])}
-        </tr>
-        {games.map((plays) => {
-          const game = plays[0].game;
-          return (
-            <tr key={game.id}>
-              <th>
-                <button
-                  className="link"
-                  onClick={() =>
-                    open({ kind: "games", item: game }, undefined, "Players")
-                  }
-                >
-                  {game.name}
-                </button>
-              </th>
-              {line("—", plays, rates.get(game.id)?.total, plays[0])}
-            </tr>
-          );
-        })}
-      </Table>
+        columns={columns}
+        pinned={[{ plays: history, t: total.resolved ? total : undefined }]}
+        rows={games.map((plays) => ({
+          game: plays[0].game,
+          plays,
+          t: rates.get(plays[0].game.id)?.total,
+        }))}
+        rowKey={(r) => r.game?.id ?? "all"}
+        rowClass={(r) => (r.game ? undefined : "total-row")}
+      />
     </article>
   );
 }
@@ -153,20 +165,15 @@ function PlayerOpponents({
         How often {player.name} finished ahead of each opponent in ranked
         meetings. Ties count half. Select an opponent for the full comparison.
       </p>
-      <Table
+      <DataTable
         name="Opponents"
-        labels={[
-          "Opponent",
-          "Meetings",
-          "Ahead",
-          "Tied",
-          "Behind",
-          "Finished ahead",
-        ]}
-      >
-        {rows.map(({ o, m }) => (
-          <tr key={o.id}>
-            <th>
+        rows={rows}
+        rowKey={(r) => r.o.id}
+        columns={[
+          {
+            label: "Opponent",
+            sort: (r) => r.o.name,
+            cell: ({ o }) => (
               <button
                 className="link"
                 onClick={() =>
@@ -179,22 +186,28 @@ function PlayerOpponents({
               >
                 {o.name}
               </button>
-            </th>
-            <td>
+            ),
+          },
+          {
+            label: "Meetings",
+            sort: (r) => r.m.meetings.length,
+            cell: ({ o, m }) => (
               <Evidence
                 title={player.name + " vs " + o.name}
                 rows={m.meetings}
               />
-            </td>
-            <td>{m.ahead}</td>
-            <td>{m.ties}</td>
-            <td>{m.behind}</td>
-            <td>
-              <Meter rate={m.rate} />
-            </td>
-          </tr>
-        ))}
-      </Table>
+            ),
+          },
+          { label: "Ahead", sort: (r) => r.m.ahead, cell: (r) => r.m.ahead },
+          { label: "Tied", sort: (r) => r.m.ties, cell: (r) => r.m.ties },
+          { label: "Behind", sort: (r) => r.m.behind, cell: (r) => r.m.behind },
+          {
+            label: "Finished ahead",
+            sort: (r) => r.m.rate,
+            cell: (r) => <Meter rate={r.m.rate} />,
+          },
+        ]}
+      />
     </article>
   );
 }
