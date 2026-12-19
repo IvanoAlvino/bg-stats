@@ -30,7 +30,7 @@ import { categoryLabel, type Community as Data } from "@/domain/rankings";
 import { EmptyState, SectionTabs, StatRow } from "../ui";
 import { profileSections } from "../use-navigation";
 import { Art } from "../art";
-import { Favorite, LinkTo, HistoryList, duration, useExplorer } from "./shared";
+import { LinkTo, HistoryList, duration, useExplorer } from "./shared";
 
 function Ranking({
   title,
@@ -448,7 +448,6 @@ export function Profile({ item, kind }: { item: Player; kind: Dimension }) {
             </p>
           )}
         </div>
-        {game && <Favorite game={game} />}
       </article>
       <StatRow
         stats={[

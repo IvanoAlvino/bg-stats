@@ -19,7 +19,6 @@ export type DiscoveryInput = {
   games: Game[];
   all: Play[];
   plays: Play[];
-  stars: string[];
   selectedGames: string[];
   buy: boolean;
   choices: Choices;
@@ -97,32 +96,18 @@ function fit(item: Item, choices: Choices) {
   return unknown;
 }
 
-function interests(items: Item[], stars: Set<string>) {
-  const designers = new Map<string, string>(),
-    mechanics = new Map<string, string>();
-  for (const item of items) {
-    if (!stars.has(keyFor(item.game))) continue;
-    for (const name of item.designers)
-      designers.set(normalizeSearch(name), item.game.name);
-    for (const name of item.mechanics) mechanics.set(name, item.game.name);
-  }
-  return { designers, mechanics };
-}
-
 export function discover(input: DiscoveryInput) {
   const { games, plays, choices, buy } = input;
   const all = input.all.filter((p) => !p.ignored);
   const history = gameHistory(all),
     selected = gameHistory(plays.filter((p) => !p.ignored));
-  const stars = new Set(input.stars),
-    ids = new Set(input.selectedGames);
+  const ids = new Set(input.selectedGames);
   const records = new Map(input.records.map((r) => [r.uuid, r]));
   const items = games.map((g) =>
     describe(g, g.uuid ? records.get(g.uuid) : undefined),
   );
   const library = items.filter((i) => owned(i.game));
   const ownedIds = new Set(library.map((i) => i.id).filter(validId));
-  const liked = interests(items, stars);
   const query = normalizeSearch(input.query);
   const pool = items.filter(({ game, id }) =>
     buy
@@ -139,17 +124,12 @@ export function discover(input: DiscoveryInput) {
   let uncertain = 0;
   const matches = pool.flatMap((item) => {
     const { game, designers } = item;
-    const favorite = stars.has(keyFor(game));
     if (ids.size && !ids.has(keyFor(game))) return [];
     if (!normalizeSearch([game.name, ...designers].join(" ")).includes(query))
       return [];
     if (choices.designer && !designers.includes(choices.designer)) return [];
     const wish = marked(game, "Wishlist") || marked(game, "Want to buy");
-    if (
-      (choices.scope === "Wishlist" && !wish) ||
-      (choices.scope === "Owned favorites" && !favorite)
-    )
-      return [];
+    if (choices.scope === "Wishlist" && !wish) return [];
     const unknown = fit(item, choices);
     if (!unknown) return [];
     const lifetime = history.get(game.id) ?? [];
@@ -186,23 +166,8 @@ export function discover(input: DiscoveryInput) {
     }
     if (!unknown.length && (choices.players || choices.minutes))
       add(3, "Fits your table");
-    if (favorite)
-      add(choices.priority === "Favorites first" ? 15 : 4, "Favorite");
     if (wish && buy) add(6, "On your wishlist");
     if (marked(game, "Want to play") && !buy) add(4, "Marked want to play");
-    const designer = designers.find((d) =>
-      liked.designers.has(normalizeSearch(d)),
-    );
-    if (designer && !favorite)
-      add(
-        4,
-        designer +
-          " also designed " +
-          liked.designers.get(normalizeSearch(designer)),
-      );
-    const mechanic = item.mechanics.find((m) => liked.mechanics.has(m));
-    if (mechanic && !favorite)
-      add(3, mechanic + " like " + liked.mechanics.get(mechanic));
     if (gap && !unknown.length && !expansionOnly)
       add(3, "No confirmed fit among owned games");
     if (!buy) {

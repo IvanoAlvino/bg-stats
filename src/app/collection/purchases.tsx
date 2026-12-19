@@ -26,10 +26,7 @@ const groups: Record<string, (e: Edition) => boolean> = {
   "Known prices": (e) => e.price !== undefined,
   Free: (e) => e.price === 0n,
   "Unknown price": (e) => e.price === undefined,
-  "Missing currency": (e) => e.price !== undefined && !e.currency,
   "Missing date": (e) => !e.copy.acquired,
-  "No linked plays": (e) => !e.linked.length,
-  "Linked plays": (e) => !!e.linked.length,
 };
 
 function useAmounts() {
@@ -63,11 +60,7 @@ export function Spending({ data }: Props) {
       </p>
       <div className="collection-totals">
         {s.totals.map(([code, { total, count }]) => (
-          <button
-            key={code}
-            className="collection-line"
-            onClick={() => copies("Known prices", code)}
-          >
+          <div key={code} className="collection-line">
             <span>
               {code}
               <small>
@@ -75,7 +68,7 @@ export function Spending({ data }: Props) {
               </small>
             </span>
             <strong>{money(total, code)}</strong>
-          </button>
+          </div>
         ))}
       </div>
       {!s.totals.length && <p>No priced copies with a known currency.</p>}
@@ -85,7 +78,6 @@ export function Spending({ data }: Props) {
             ["Known prices", s.priced],
             ["Free", s.free],
             ["Unknown price", s.unknown],
-            ["Missing currency", s.unlabelled],
           ] as const
         ).map(([name, n]) => (
           <button key={name} onClick={() => copies(name)}>
@@ -103,8 +95,7 @@ export function Spending({ data }: Props) {
 export function Copies({ data }: Props) {
   const { view, prefs, update, open, bounds } = useExplorer(),
     { money } = useAmounts();
-  const group = view.copyGroup ?? "All copies",
-    currency = view.moneyGroup;
+  const group = view.copyGroup ?? "All copies";
   const term = normalizeSearch(view.query);
   const sort =
     view.collectionSort ??
@@ -115,7 +106,6 @@ export function Copies({ data }: Props) {
   const found = candidates.filter(
     (e) =>
       groups[group](e) &&
-      (!currency || currency === e.currency) &&
       (!view.acquisitionPeriod ||
         e.copy.acquired?.startsWith(view.acquisitionPeriod)) &&
       normalizeSearch(
@@ -132,13 +122,11 @@ export function Copies({ data }: Props) {
           ? compareCost(a, b, "perHour")
           : sort === "Highest cost per play"
             ? compareCost(a, b, "perPlay")
-            : sort === "Most linked plays"
-              ? b.linked.length - a.linked.length
-              : sort === "Newest acquisition"
-                ? (b.copy.acquired ?? "").localeCompare(a.copy.acquired ?? "")
-                : sort === "Most hours"
-                  ? b.minutes - a.minutes
-                  : 0;
+            : sort === "Newest acquisition"
+              ? (b.copy.acquired ?? "").localeCompare(a.copy.acquired ?? "")
+              : sort === "Most hours"
+                ? b.minutes - a.minutes
+                : 0;
     return (
       diff ||
       a.game.name.localeCompare(b.game.name, "en", { numeric: true }) ||
@@ -147,11 +135,6 @@ export function Copies({ data }: Props) {
   });
   const { rows, pager } = usePage(found, 20);
   const s = spending(found);
-  const currencies = [
-    ...new Set(
-      data.copies.map((e) => e.currency).filter((c): c is string => !!c),
-    ),
-  ].sort();
   return (
     <article>
       <div className="toolbar">
@@ -162,23 +145,12 @@ export function Copies({ data }: Props) {
           choices={Object.keys(groups)}
           set={(copyGroup) => update({ copyGroup })}
         />
-        <select
-          aria-label="Currency"
-          value={currency ?? ""}
-          onChange={(e) => update({ moneyGroup: e.target.value || undefined })}
-        >
-          <option value="">All currencies</option>
-          {currencies.map((code) => (
-            <option key={code}>{code}</option>
-          ))}
-        </select>
         <Select
           name="Sort copies"
           value={sort}
           choices={[
             "Title",
             "Newest acquisition",
-            "Most linked plays",
             "Most hours",
             "Highest price",
             "Highest cost per play",
@@ -195,7 +167,7 @@ export function Copies({ data }: Props) {
           Acquired in {view.acquisitionPeriod} ×
         </button>
       )}
-      <h2>Copies & costs · {found.length}</h2>
+      <h2>Cost statistics · {found.length}</h2>
       <p>
         Only plays linked to this copy count, across all dates. Hourly cost uses
         recorded minutes. A dash marks an unavailable value.{" "}
@@ -350,7 +322,7 @@ export function Acquisitions({ data }: Props) {
                 <th>
                   <button
                     className="link"
-                    onClick={() => copies(undefined, undefined, period)}
+                    onClick={() => copies(undefined, period)}
                   >
                     {period} <ArrowUpRight size={14} />
                   </button>
@@ -365,7 +337,7 @@ export function Acquisitions({ data }: Props) {
                       " acquired in " +
                       period
                     }
-                    onClick={() => copies(undefined, undefined, period)}
+                    onClick={() => copies(undefined, period)}
                   >
                     <span className="collection-track">
                       <i
@@ -385,16 +357,13 @@ export function Acquisitions({ data }: Props) {
                         <div key={code}>
                           <button
                             className="link"
-                            onClick={() => copies("Known prices", code, period)}
+                            onClick={() => copies("Known prices", period)}
                           >
                             {money(total, code)}
                           </button>
                         </div>
                       ))
                     : "—"}
-                  {!!s.unlabelled && (
-                    <small>{s.unlabelled} missing currency</small>
-                  )}
                 </td>
               </tr>
             );

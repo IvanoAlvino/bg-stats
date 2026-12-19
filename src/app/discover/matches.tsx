@@ -1,25 +1,10 @@
 import type { Game } from "@/domain/preview";
-import { catalog } from "@/domain/workspace";
 import { useExplorer } from "../explorer/shared";
 import { Table } from "../analytics/shared";
-import { CatalogPanel, Match, useCatalog, type Catalog } from "./catalog";
+import { Match, type Catalog } from "./catalog";
 import "./style.css";
 
-// Games › BGG matches: every title at once.
-export default function Matches() {
-  const { library } = useExplorer();
-  const data = useCatalog();
-  return (
-    <div className="detail-stack discovery">
-      <CatalogPanel
-        games={library.games ?? catalog(library).games}
-        catalog={data}
-      />
-    </div>
-  );
-}
-
-// Game page: the same editor for one title.
+// Game page: the BGG match editor for one title.
 export function GameMatch({ game, data }: { game: Game; data: Catalog }) {
   const { revision } = useExplorer();
   return (

@@ -1,6 +1,6 @@
 import type { Options, Section as ReportSection } from "@/domain/templates";
 import type { Choices } from "@/domain/discovery";
-import type { Ownership, TitleList } from "@/domain/collection";
+import type { Usage } from "@/domain/collection";
 import { useEffect, useRef, useState } from "react";
 import type { Play, Player } from "@/domain/preview";
 import type { LibraryTab } from "@/domain/explorer";
@@ -18,13 +18,7 @@ export type Page =
 // One list of tabs for each page. Pages without an entry have no tabs.
 export const sections: Partial<Record<Page, readonly string[]>> = {
   Plays: ["History", "Calendar", "Sessions", "Locations"],
-  Games: [
-    "Library",
-    "Utilization",
-    "Copies & costs",
-    "Acquisitions",
-    "BGG matches",
-  ],
+  Games: ["Library", "Library statistics", "Cost statistics", "Acquisitions"],
   Players: ["Directory", "Rankings", "Groups"],
   Insights: [
     "Win rates",
@@ -62,9 +56,10 @@ export function enter(page: Page, section?: string): Partial<View> {
     picked: undefined,
     collectionSort: undefined,
     copyGroup: undefined,
-    moneyGroup: undefined,
     acquisitionPeriod: undefined,
-    titleList: undefined,
+    usage: undefined,
+    kind: "",
+    rating: "",
   };
 }
 export type Target =
@@ -101,12 +96,11 @@ export type View = {
   picked?: number;
   weighted?: boolean;
 
-  ownership?: Ownership;
-  titleList?: TitleList;
+  /** Library refinement by use, e.g. "Never played". */
+  usage?: Usage;
   inactiveDays?: number;
   maxUses?: number;
   copyGroup?: string;
-  moneyGroup?: string;
   acquisitionPeriod?: string;
   granularity?: "Year" | "Month";
   collectionSort?: string;
@@ -127,7 +121,9 @@ export type View = {
   role: string;
   expansion: string;
   notes: boolean;
+  /** Library refinement: "", "Rated" or "Unrated". */
   rating: string;
+  /** Library refinement: "", "Base games", "Expansions" or "Cooperative". */
   kind: string;
   page: Page;
   filters: Filters;
@@ -146,8 +142,8 @@ const start = (sample: boolean): View => ({
   role: "",
   expansion: "",
   notes: false,
-  rating: "All ratings",
-  kind: "Any type",
+  rating: "",
+  kind: "",
   query: "",
   index: 0,
 });

@@ -90,9 +90,6 @@ export const preferencesSchema = z.strictObject({
   timeZone: z.string().refine((v) => timeZones.has(v)),
   currency: z.string().refine((v) => currencies.has(v)),
   numberFormat: z.enum(numberFormats),
-  favorites: z
-    .array(z.union([z.guid(), z.string().regex(/^local:\d+$/)]))
-    .max(1500),
   savedFilters: z
     .array(
       z.strictObject({
@@ -136,7 +133,6 @@ export const defaults: Preferences = {
   timeZone: "Europe/Rome",
   currency: "EUR",
   numberFormat: "1.234,56",
-  favorites: [],
   savedFilters: [],
 };
 export function numberText(n: number, p: Preferences) {

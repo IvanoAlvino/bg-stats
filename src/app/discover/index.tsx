@@ -11,7 +11,6 @@ import {
   useExplorer,
   Find,
   Select,
-  Favorite,
   usePage,
 } from "../explorer/shared";
 import { Evidence } from "../analytics/shared";
@@ -89,7 +88,7 @@ function Controls({
             choices={
               buy
                 ? ["Unowned", "Wishlist"]
-                : ["Owned", "Owned favorites", "All games"]
+                : ["Owned", "All games"]
             }
             value={choices.scope ?? (buy ? "Unowned" : "Owned")}
             set={(scope) => change({ scope })}
@@ -112,7 +111,6 @@ function Controls({
               "Balanced",
               ...(buy ? [] : ["Less played"]),
               "Group history",
-              "Favorites first",
             ]}
             value={choices.priority ?? "Balanced"}
             set={(priority) => change({ priority })}
@@ -319,7 +317,6 @@ function Recommendations({
               Game details <ArrowRight />
             </button>
           </div>
-          <Favorite game={featured.game} />
         </article>
       )}
       <details className="pick-help">
@@ -331,13 +328,13 @@ function Recommendations({
         </summary>
         <p>
           Weighted draws favor higher scoring matches. The score reflects the
-          reasons shown, including favorites, a confirmed fit and matching play
+          reasons shown, including a confirmed fit and matching play
           history. Missing details lower the weight. Uniform draws give every
           match one chance, including the current pick.
         </p>
         <p>
           {buy
-            ? "Candidates come from unowned titles in this backup. Wishlist entries, shared designers with favorites and gaps in your collection earn extra weight. No external marketplace is queried."
+            ? "Candidates come from unowned titles in this backup. Wishlist entries and gaps in your collection earn extra weight. No external marketplace is queried."
             : "The default favors owned games with few plays. Choose Group history to favor games you’ve played with the selected people."}
         </p>
         <p>
@@ -354,7 +351,6 @@ function Recommendations({
               <article key={item.game.id} className="pick-card">
                 <Art game={item.game} />
                 <Details pick={item} />
-                <Favorite game={item.game} />
               </article>
             ))}
           </div>
@@ -442,7 +438,7 @@ function Designers({ items }: { items: ReturnType<typeof discover>["items"] }) {
 }
 
 export default function Discover() {
-  const { view, plays, all, stars, library, goals } = useExplorer();
+  const { view, plays, all, library, goals } = useExplorer();
   const catalogData = useCatalog();
   const { section } = view,
     buy = section === "Buy";
@@ -452,7 +448,6 @@ export default function Discover() {
     games,
     all,
     plays,
-    stars,
     selectedGames: view.filters.games,
     choices,
     buy,

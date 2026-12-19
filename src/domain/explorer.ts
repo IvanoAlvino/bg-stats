@@ -389,36 +389,26 @@ export const libraryTabs = [
   "All",
   "Owned",
   "Played",
-  "New",
   "Unplayed",
-  "Previously owned",
   "Wishlist",
   "Want to play",
-  "Expansions",
-  "Favorites",
 ] as const;
 export type LibraryTab = (typeof libraryTabs)[number];
-export function inTab(
-  game: Game,
-  tab: LibraryTab,
-  played: boolean,
-  favorite: boolean,
-  /** My first play of the game is in the selection. */
-  fresh = false,
-) {
+export function inTab(game: Game, tab: LibraryTab, played: boolean) {
   switch (tab) {
     case "All":
       return true;
-    case "New":
-      return fresh;
     case "Played":
       return played;
     case "Unplayed":
       return !played;
-    case "Expansions":
-      return !!game.expansion;
-    case "Favorites":
-      return favorite;
+    // Owned now or before: the same scope as the Library statistics.
+    case "Owned":
+      return !!game.copies?.some(
+        (copy) =>
+          copy.status.includes("Owned") ||
+          copy.status.includes("Previously owned"),
+      );
     default:
       return !!game.copies?.some((copy) => copy.status.includes(tab));
   }
