@@ -5,6 +5,27 @@ import { dateText } from "@/domain/workspace";
 import { useExplorer, Switch } from "../explorer/shared";
 import { Evidence, Exclusions, Table, useFormat } from "./shared";
 
+/** A rating change: green with ▲ for a gain, red with ▼ for a loss. */
+function RatingChange({
+  value,
+  text,
+}: {
+  value: number;
+  text: (n: number) => string;
+}) {
+  const shown = text(Math.abs(value));
+  // A change that rounds to zero shows as no change.
+  if (Math.round(Math.abs(value) * 100) === 0)
+    return <td className="rating-change">No change</td>;
+  const up = value > 0;
+  return (
+    <td className={"rating-change " + (up ? "up" : "down")}>
+      {up ? "▲ +" : "▼ −"}
+      {shown}
+    </td>
+  );
+}
+
 export function Changes({ play }: { play: Play }) {
   const { all, prefs } = useExplorer(),
     { num } = useFormat();
@@ -40,7 +61,7 @@ export function Changes({ play }: { play: Play }) {
             <td>
               {num(after.mu)} ± {num(after.sigma)}
             </td>
-            <td>{num(after.mu - before.mu)}</td>
+            <RatingChange value={after.mu - before.mu} text={num} />
           </tr>
         ))}
       </Table>
