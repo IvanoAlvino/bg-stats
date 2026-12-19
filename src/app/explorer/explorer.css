@@ -1418,11 +1418,10 @@ dialog.play-popup .identity {
 .game-page .stat-row {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
 }
+/* A date or an amount must show in full, also in a narrow column. */
 .game-page .stat-row .stat b {
-  font-size: 22px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-size: clamp(17px, 1.5vw, 22px);
+  overflow-wrap: normal;
 }
 .game-page .filter-note {
   margin: 0;
