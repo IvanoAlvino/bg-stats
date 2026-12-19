@@ -36,7 +36,7 @@ test("a dual title can have multiple independent editions and collection statuse
   assert.equal(g.copies[1].edition, "Travel");
   assert.equal(g.copies[0].price, "7.25");
   assert.equal(g.copies[0].uuid, lib.plays[0].copyUuid);
-  for (const tab of ["All", "Owned", "Played", "Wishlist", "Want to play"])
+  for (const tab of ["All", "Owned", "Played", "Wishlist"])
     assert.equal(inTab(g, tab, true), true);
   assert.equal(inTab(g, "Unplayed", true), false);
   // Owned includes games that you owned before.

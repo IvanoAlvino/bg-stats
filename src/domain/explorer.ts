@@ -391,7 +391,6 @@ export const libraryTabs = [
   "Played",
   "Unplayed",
   "Wishlist",
-  "Want to play",
 ] as const;
 export type LibraryTab = (typeof libraryTabs)[number];
 export function inTab(game: Game, tab: LibraryTab, played: boolean) {
