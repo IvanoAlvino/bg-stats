@@ -1654,9 +1654,6 @@ dialog.play-popup .identity {
   width: 2px;
   background: color-mix(in srgb, var(--accent) 35%, transparent);
 }
-.game-stats > div:not(.game-cols) > article + article {
-  margin-top: 16px;
-}
 .game-page .stat-row {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
 }
@@ -1795,18 +1792,6 @@ dialog.play-popup .identity {
 }
 .game-page .copy .game-rows {
   margin-top: 6px;
-}
-.game-ratings .info {
-  display: inline-flex;
-  margin-left: 5px;
-  vertical-align: -2px;
-  color: var(--muted);
-  cursor: help;
-  border-radius: 50%;
-}
-.game-ratings .info:hover,
-.game-ratings .info:focus-visible {
-  color: var(--accent);
 }
 .game-page .bgg details {
   margin-top: 12px;

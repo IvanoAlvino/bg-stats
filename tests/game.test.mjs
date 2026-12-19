@@ -259,6 +259,26 @@ test("plays as an expansion count as uses but not as results", () => {
   assert.equal(p.scores.count, 0);
   assert.equal(p.players.length, 2);
 });
+test("a pure expansion counts the players of the plays of its base game", () => {
+  const autumn = { id: 5, name: "Autumn", expansion: true };
+  const other = { id: 6, name: "Brass" };
+  const plays = [
+    { ...history[0], expansions: [autumn] },
+    { ...history[1], expansions: [autumn] },
+    history[2],
+    // One play with another base game: the game most used counts.
+    { ...history[2], uuid: "x", game: other, expansions: [autumn] },
+  ];
+  const p = profile(autumn, plays);
+  assert.equal(p.host.name, "Glass");
+  assert.deepEqual(p.counts, [
+    { players: 2, plays: 1 },
+    { players: 3, plays: 1 },
+  ]);
+  // A game with plays of its own has no base game here.
+  assert.equal(profile(glass, plays).host, undefined);
+  assert.equal(profile(glass, plays).counts[0].plays, 2);
+});
 test("each copy has its own cost from its linked plays", () => {
   const owned = {
     ...glass,

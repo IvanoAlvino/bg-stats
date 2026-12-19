@@ -194,7 +194,18 @@ export function gameProfile(
         a.player.name.localeCompare(b.player.name, "en"),
     );
 
-  const counts = [...groupBy(own, (p) => p.players.length)].sort(
+  // A pure expansion has no plays of its own. Its statistics are then the
+  // plays of the base game that used it. With more than one base game, the
+  // game most used with it counts: scores of different games do not compare.
+  const host = own.length
+    ? undefined
+    : [...groupBy(lifetime, (p) => p.game.id).values()].sort(
+        (a, b) =>
+          b.length - a.length ||
+          a[0].game.name.localeCompare(b[0].game.name, "en"),
+      )[0]?.[0].game;
+  const subject = host ? lifetime.filter((p) => p.game.id === host.id) : own;
+  const counts = [...groupBy(subject, (p) => p.players.length)].sort(
     ([a, x], [b, y]) => y.length - x.length || a - b,
   );
   const first = lifetime.at(-1),
@@ -236,6 +247,8 @@ export function gameProfile(
       undefined,
     ),
     players,
+    // The base game whose plays are the statistics of a pure expansion.
+    host,
     commonCount: counts[0]?.[0],
     // Plays for each number of players, smallest number first.
     counts: counts
