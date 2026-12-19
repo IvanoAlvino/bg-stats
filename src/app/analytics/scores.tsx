@@ -1,8 +1,23 @@
 import { useEffect, useState } from "react";
-import { distribution, scoreGroups, scoring } from "@/domain/scores";
+import {
+  averageMinutes,
+  byPlayerCount,
+  distribution,
+  scoreGroups,
+  scoreSummary,
+  scoring,
+  type Score,
+} from "@/domain/scores";
 import { groupBy, cooperative } from "@/domain/contests";
-import type { Play, SheetRow } from "@/domain/preview";
-import { useExplorer } from "../explorer/shared";
+import { byFrequency, type Play, type SheetRow } from "@/domain/preview";
+import { keyFor } from "@/domain/workspace";
+import {
+  LabeledSelect,
+  Switch,
+  duration,
+  useExplorer,
+} from "../explorer/shared";
+import { EmptyState, StatRow, type Stat } from "../ui";
 import { Evidence, Person, Table, useFormat } from "./shared";
 
 const mean = (rows: { value: number }[]) =>
@@ -65,7 +80,136 @@ function description(play: Play) {
     .join(" · ");
 }
 
+const distinct = (values: (string | undefined)[]) =>
+  [...new Set(values.flatMap((v) => (v ? [v] : [])))].sort((a, b) =>
+    a.localeCompare(b, "en", { numeric: true }),
+  );
+const all = { value: "", label: "All" };
+
+// The filters narrow the plays. The statistics are in Summary, which needs
+// one play or more.
 export default function Scores({ plays }: { plays: Play[] }) {
+  const { view, update } = useExplorer();
+  const counts = [...new Set(plays.map((p) => p.players.length))].sort(
+    (a, b) => a - b,
+  );
+  const boards = distinct(plays.map((p) => p.board)),
+    variants = distinct(plays.map((p) => p.variant)),
+    expansions = byFrequency(plays, (p) => p.expansions ?? []);
+  // A choice from another game does not apply to this game.
+  const count = counts.find((n) => n === view.scorePlayers),
+    board = boards.find((b) => b === view.scoreBoard),
+    variant = variants.find((v) => v === view.scoreVariant),
+    expansion = expansions.find(
+      (e) => keyFor(e.item) === view.scoreExpansion,
+    )?.item;
+  const others = plays.filter(
+    (p) =>
+      (!board || p.board === board) &&
+      (!variant || p.variant === variant) &&
+      (!expansion || p.expansions?.some((g) => g.id === expansion.id)),
+  );
+  const scoped = others.filter(
+    (p) => count === undefined || p.players.length === count,
+  );
+  const filtered = scoped.length !== plays.length;
+  const clear = {
+    scorePlayers: undefined,
+    scoreBoard: undefined,
+    scoreVariant: undefined,
+    scoreExpansion: undefined,
+  };
+  const bar =
+    counts.length > 1 ||
+    boards.length > 1 ||
+    variants.length > 1 ||
+    expansions.length > 0;
+  return (
+    <>
+      {bar && (
+        <article className="score-filters">
+          <div className="toolbar">
+            {counts.length > 1 && <span className="filter-label">Players</span>}
+            {counts.length > 1 && (
+              <Switch
+                name="Number of players"
+                options={["All", ...counts.map(String)]}
+                selected={count === undefined ? "All" : String(count)}
+                set={(v) =>
+                  update({ scorePlayers: v === "All" ? undefined : Number(v) })
+                }
+              />
+            )}
+            {boards.length > 1 && (
+              <LabeledSelect
+                label="Board"
+                value={board ?? ""}
+                set={(v) => update({ scoreBoard: v || undefined })}
+                choices={[all, ...boards.map((b) => ({ value: b, label: b }))]}
+              />
+            )}
+            {variants.length > 1 && (
+              <LabeledSelect
+                label="Variant"
+                value={variant ?? ""}
+                set={(v) => update({ scoreVariant: v || undefined })}
+                choices={[
+                  all,
+                  ...variants.map((v) => ({ value: v, label: v })),
+                ]}
+              />
+            )}
+            {expansions.length > 0 && (
+              <LabeledSelect
+                label="Expansion"
+                value={expansion ? keyFor(expansion) : ""}
+                set={(v) => update({ scoreExpansion: v || undefined })}
+                choices={[
+                  all,
+                  ...expansions.map(({ item, count }) => ({
+                    value: keyFor(item),
+                    label: item.name + " (" + count + ")",
+                  })),
+                ]}
+              />
+            )}
+            <p className="ml-auto">
+              {filtered
+                ? scoped.length + " of " + plays.length + " plays"
+                : plays.length + (plays.length === 1 ? " play" : " plays")}
+              {filtered && (
+                <>
+                  {" · "}
+                  <button className="link" onClick={() => update(clear)}>
+                    Clear
+                  </button>
+                </>
+              )}
+            </p>
+          </div>
+        </article>
+      )}
+      {scoped.length ? (
+        <Summary plays={scoped} others={others} count={count} />
+      ) : (
+        <EmptyState title="No plays match these filters">
+          Change the number of players, the board, the variant or the expansion.
+        </EmptyState>
+      )}
+    </>
+  );
+}
+
+function Summary({
+  plays,
+  others,
+  count,
+}: {
+  plays: Play[];
+  /** The plays in all filters except the number of players. */
+  others: Play[];
+  count?: number;
+}) {
   const { view, update, open, library } = useExplorer(),
     { num, date } = useFormat();
   const game = plays[0].game;
@@ -105,27 +249,129 @@ export default function Scores({ plays }: { plays: Play[] }) {
     (best, row) => (row.value > best.value ? row : best),
     margins[0],
   );
+  const summary = scoreSummary(scores),
+    time = averageMinutes(rows);
+  const extreme = (label: string, s?: Score): Stat => ({
+    label,
+    value: s ? playLink(s.play, num(s.value)) : "—",
+    note: s ? s.player.name + " · " + date(s.play) : undefined,
+  });
+  const byCount = byPlayerCount(others, scoring(others, new Map()).scores);
+  const points = byCount.some((r) => r.average !== undefined);
   return (
     <>
       <article>
         <div className="a-controls">
-          <h2>Final scores</h2>
-          <select
-            aria-label="Scoring format"
-            value={key}
-            onChange={(e) => update({ scoreGroup: e.target.value })}
-          >
-            {[...groups].map(([id, list], i) => (
-              <option key={id} value={id}>
-                {i + 1}. {description(list[0])} ({list.length})
-              </option>
-            ))}
-          </select>
+          <h2>Score summary</h2>
+          {groups.size > 1 && (
+            <select
+              aria-label="Scoring format"
+              value={key}
+              onChange={(e) => update({ scoreGroup: e.target.value })}
+            >
+              {[...groups].map(([id, list], i) => (
+                <option key={id} value={id}>
+                  {i + 1}. {description(list[0])} ({list.length})
+                </option>
+              ))}
+            </select>
+          )}
         </div>
         <p>
+          {description(rows[0])} ·{" "}
+          <Evidence title="Scoring format" rows={rows} />{" "}
+          {rows.length === 1 ? "play" : "plays"} · {scores.length} scores.
+          {groups.size > 1 &&
+            " Formats separate game modes, boards, variants and sheet versions."}
+        </p>
+        <StatRow
+          stats={[
+            ...(scores.length
+              ? [
+                  extreme("Top score", summary.top),
+                  extreme("Highest losing", summary.highestLosing),
+                  {
+                    label: "Average winning",
+                    value: num(summary.averageWinning),
+                  },
+                  { label: "Average score", value: num(summary.average) },
+                  extreme("Lowest winning", summary.lowestWinning),
+                  extreme("Lowest score", summary.lowest),
+                ]
+              : []),
+            {
+              label: "Average time",
+              value:
+                time.mean === undefined ? "—" : duration(Math.round(time.mean)),
+              note:
+                time.timed +
+                (time.timed === 1 ? " timed play" : " timed plays"),
+            },
+          ]}
+        />
+        {byCount.length > 1 && (
+          <>
+            <h3>By number of players</h3>
+            <p>
+              All scoring formats in the filters. Select a number to filter the
+              statistics.
+            </p>
+            <Table
+              name="By number of players"
+              labels={[
+                "Players",
+                "Plays",
+                "Average time",
+                ...(points ? ["Average score", "Average winning"] : []),
+              ]}
+            >
+              {byCount.map((r) => (
+                <tr
+                  key={r.players}
+                  className={r.players === count ? "picked" : undefined}
+                >
+                  <th>
+                    <button
+                      className="link"
+                      aria-pressed={r.players === count}
+                      onClick={() =>
+                        update({
+                          scorePlayers:
+                            r.players === count ? undefined : r.players,
+                        })
+                      }
+                    >
+                      {r.players}
+                    </button>
+                  </th>
+                  <td>
+                    <Evidence
+                      title={game.name + " · " + r.players + " players"}
+                      rows={r.plays}
+                    />
+                  </td>
+                  <td>
+                    {r.time.mean === undefined
+                      ? "—"
+                      : duration(Math.round(r.time.mean))}
+                  </td>
+                  {points && (
+                    <>
+                      <td>{num(r.average)}</td>
+                      <td>{num(r.averageWinning)}</td>
+                    </>
+                  )}
+                </tr>
+              ))}
+            </Table>
+          </>
+        )}
+      </article>
+      <article>
+        <h2>Final scores</h2>
+        <p>
           {scores.length} of {total} human results have numeric scores across{" "}
-          <Evidence title="Scoring format" rows={rows} /> plays. Formats
-          separate game modes, boards, variants and sheet versions.
+          <Evidence title="Scoring format" rows={rows} /> plays.
         </p>
         {solo && (
           <p>
