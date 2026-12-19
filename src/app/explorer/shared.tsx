@@ -30,6 +30,8 @@ import {
 import type { Game, Player, Play, Library } from "@/domain/preview";
 import type { Target, View } from "../use-navigation";
 import { Art } from "../art";
+import { playResult, winnersOf } from "@/domain/activity";
+import { mission } from "@/domain/contests";
 
 export type ExplorerProps = {
   localCorrections: Correction[];
@@ -277,10 +279,11 @@ export function usePage<T>(items: T[], size = 24) {
 /** Up to two initials, for example "AL" for "Ada Lovelace". */
 function initials(name: string) {
   const words = name.trim().split(/\s+/).filter(Boolean);
-  return (words.length > 1 ? words[0][0] + words[1][0] : name.slice(0, 2))
-    .toUpperCase();
+  return (
+    words.length > 1 ? words[0][0] + words[1][0] : name.slice(0, 2)
+  ).toUpperCase();
 }
-/** A stable avatar color per player, so a person looks the same on all cards. */
+/** A stable avatar color per player, so a person looks the same everywhere. */
 const avatarTones = 6;
 const toneOf = (p: Player) => (p.id * 7 + 3) % avatarTones;
 const weekday = (day: string) =>
@@ -289,38 +292,128 @@ const weekday = (day: string) =>
     timeZone: "UTC",
   });
 
-/** The result line: who won, or how a cooperative play ended. */
-function Outcome({ play }: { play: Play }) {
+/**
+ * The result in the same words as Home and Sessions ("Winner: Ada",
+ * "Won together"), with a trophy for a win. Unknown results show `empty`.
+ */
+function PlayOutcome({
+  play,
+  score,
+  empty,
+}: {
+  play: Play;
+  /** Show the score of a single winner. */
+  score?: boolean;
+  empty?: string;
+}) {
   const { library } = useExplorer();
-  const names = play.winners.map((p) =>
-    library.me?.id === p.id ? "You" : p.name,
-  );
-  if (play.coop)
-    return (
-      <span className={"play-tile-outcome" + (names.length ? " won" : "")}>
-        <Users size={14} aria-hidden />
-        {names.length ? "Won together" : "Lost together"}
-      </span>
-    );
-  if (!names.length)
-    return <span className="play-tile-outcome none">No winner recorded</span>;
-  const top = play.results?.find((r) => r.winner && r.score?.trim());
+  const text = playResult(play, library.me?.id);
+  if (!text)
+    return empty ? (
+      <span className="play-outcome none">{empty}</span>
+    ) : null;
+  const won = play.coop ? mission(play) === true : true;
+  const winners = play.coop ? [] : winnersOf(play);
+  const top =
+    score && winners.length === 1
+      ? play.results?.find(
+          (r) => r.player.id === winners[0].id && r.score?.trim(),
+        )
+      : undefined;
   return (
-    <span className="play-tile-outcome won">
-      <Trophy size={14} aria-hidden />
-      <b>{names.join(", ")}</b>
-      {top && play.winners.length === 1 && <em>{top.score}</em>}
+    <span className={"play-outcome" + (won ? " won" : "")} title={text}>
+      {won ? <Trophy size={14} aria-hidden /> : <Users size={14} aria-hidden />}
+      <b>{text}</b>
+      {top && <em>{top.score}</em>}
     </span>
+  );
+}
+
+/** Overlapping player initials. Winners get a gold ring. */
+function PlayerStack({ play, max = 4 }: { play: Play; max?: number }) {
+  const { library } = useExplorer();
+  const winners = new Set(winnersOf(play).map((p) => p.id));
+  const shown = play.players.slice(0, max);
+  const more = play.players.length - shown.length;
+  return (
+    <span
+      className="people-stack"
+      title={play.players.map((p) => p.name).join(", ")}
+    >
+      {shown.map((p) => (
+        <i
+          key={p.id}
+          aria-hidden
+          className={
+            "tone-" +
+            toneOf(p) +
+            (winners.has(p.id) ? " winner" : "") +
+            (library.me?.id === p.id ? " me" : "")
+          }
+        >
+          {initials(p.name)}
+        </i>
+      ))}
+      {more > 0 && (
+        <i className="more" aria-hidden>
+          +{more}
+        </i>
+      )}
+      <span className="sr-only">
+        {play.players.length}{" "}
+        {play.players.length === 1 ? "player" : "players"}:{" "}
+        {play.players.map((p) => p.name).join(", ")}
+      </span>
+    </span>
+  );
+}
+
+/** First play, notes and ignored markers. */
+function PlayBadges({ play }: { play: Play }) {
+  const first = play.results?.some((r) => r.first);
+  if (!first && !play.hasNotes && !play.ignored) return null;
+  return (
+    <span className="play-badges">
+      {first && (
+        <span className="play-badge first">
+          <Sparkles size={12} aria-hidden /> First play
+        </span>
+      )}
+      {play.hasNotes && (
+        <span className="play-badge" title="Has notes">
+          <NotebookPen size={12} aria-label="Has notes" />
+        </span>
+      )}
+      {play.ignored && <span className="play-badge">Ignored</span>}
+    </span>
+  );
+}
+
+/** The location and the expansions, with icons. */
+function PlayMeta({ play, date }: { play: Play; date?: string }) {
+  const expansions = play.expansions?.length ?? 0;
+  return (
+    <small className="play-meta">
+      {date && <span>{date}</span>}
+      {play.place && (
+        <span>
+          <MapPin size={12} aria-hidden />
+          {play.place.name}
+        </span>
+      )}
+      {!!expansions && (
+        <span>
+          <Layers size={12} aria-hidden />
+          {expansions} {expansions === 1 ? "expansion" : "expansions"}
+        </span>
+      )}
+    </small>
   );
 }
 
 /** One play as a card: the cover on a blurred backdrop, then the result. */
 function PlayCard({ play }: { play: Play }) {
-  const { open, prefs, library } = useExplorer();
-  const shown = play.players.slice(0, 4);
-  const more = play.players.length - shown.length;
-  const first = play.results?.some((r) => r.first);
-  const expansions = play.expansions?.length ?? 0;
+  const { open, prefs } = useExplorer();
   return (
     <button
       className="play-tile"
@@ -335,70 +428,79 @@ function PlayCard({ play }: { play: Play }) {
         <span className="play-tile-date">
           {weekday(play.date)} · {dateText(play.date, prefs)}
         </span>
-        <span className="play-tile-badges">
-          {first && (
-            <span className="play-tile-badge first">
-              <Sparkles size={12} aria-hidden /> First play
-            </span>
-          )}
-          {play.hasNotes && (
-            <span className="play-tile-badge" title="Has notes">
-              <NotebookPen size={12} aria-label="Has notes" />
-            </span>
-          )}
-          {play.ignored && <span className="play-tile-badge">Ignored</span>}
-        </span>
+        <PlayBadges play={play} />
       </span>
       <span className="play-tile-body">
         <strong>{play.game.name}</strong>
-        <small>
-          {play.place && (
-            <span>
-              <MapPin size={12} aria-hidden />
-              {play.place.name}
-            </span>
-          )}
-          {!!expansions && (
-            <span>
-              <Layers size={12} aria-hidden />
-              {expansions} {expansions === 1 ? "expansion" : "expansions"}
-            </span>
-          )}
-        </small>
-        <Outcome play={play} />
+        <PlayMeta play={play} />
+        <PlayOutcome play={play} score empty="No result recorded" />
       </span>
       <span className="play-tile-foot">
-        <span
-          className="play-tile-people"
-          title={play.players.map((p) => p.name).join(", ")}
-        >
-          {shown.map((p) => (
-            <i
-              key={p.id}
-              className={
-                "tone-" +
-                toneOf(p) +
-                (play.winners.some((w) => w.id === p.id) ? " winner" : "") +
-                (library.me?.id === p.id ? " me" : "")
-              }
-            >
-              {initials(p.name)}
-            </i>
-          ))}
-          {more > 0 && <i className="more">+{more}</i>}
-          <span className="sr-only">
-            {play.players.length}{" "}
-            {play.players.length === 1 ? "player" : "players"}
-          </span>
-        </span>
+        <PlayerStack play={play} />
         {!!play.minutes && (
-          <span className="play-tile-time">
+          <span className="play-time">
             <Clock3 size={13} aria-hidden />
             {duration(play.minutes)}
           </span>
         )}
       </span>
     </button>
+  );
+}
+
+/** One play as a row: cover, name, result, players and duration. */
+function PlayRow({ play, dated }: { play: Play; dated?: boolean }) {
+  const { open, prefs } = useExplorer();
+  return (
+    <button
+      className="play-row"
+      onClick={() => open({ kind: "play", play })}
+      aria-label={play.game.name + ", " + dateText(play.date, prefs)}
+    >
+      <Art game={play.game} />
+      <span className="play-row-main">
+        <span className="play-row-title">
+          <strong>{play.game.name}</strong>
+          <PlayBadges play={play} />
+        </span>
+        <PlayMeta
+          play={play}
+          date={dated ? dateText(play.date, prefs) : undefined}
+        />
+      </span>
+      <span className="play-row-result">
+        <PlayOutcome play={play} />
+      </span>
+      <PlayerStack play={play} max={3} />
+      <span className="play-time">
+        {play.minutes ? (
+          <>
+            <Clock3 size={13} aria-hidden />
+            {duration(play.minutes)}
+          </>
+        ) : (
+          "—"
+        )}
+      </span>
+      <ChevronRight size={16} className="play-row-go" aria-hidden />
+    </button>
+  );
+}
+
+/** A day of the timeline: weekday and date, then the plays and time of the day. */
+function DayHeader({ plays }: { plays: Play[] }) {
+  const { prefs } = useExplorer();
+  const minutes = plays.reduce((sum, p) => sum + p.minutes, 0);
+  return (
+    <h3 className="day-header">
+      <span>
+        <b>{weekday(plays[0].date)}</b> {dateText(plays[0].date, prefs)}
+      </span>
+      <small>
+        {plays.length} {plays.length === 1 ? "play" : "plays"}
+        {minutes ? " · " + duration(minutes) : ""}
+      </small>
+    </h3>
   );
 }
 
@@ -409,63 +511,31 @@ export function HistoryList({
   items: Play[];
   mode?: string;
 }) {
-  const { open, prefs } = useExplorer();
   const { rows, pager } = usePage(items, 20);
   if (!items.length) return <NoRows>No matching plays.</NoRows>;
+  // Runs of plays on the same day, in the sort order, for the day headers.
+  const days: Play[][] = [];
+  for (const play of rows)
+    if (days.at(-1)?.[0].date.slice(0, 10) === play.date.slice(0, 10))
+      days.at(-1)!.push(play);
+    else days.push([play]);
   return (
     <>
       <div className={"history-list " + mode.toLowerCase()}>
-        {rows.map((play, i) =>
-          mode === "Cards" ? (
-            <PlayCard key={play.uuid} play={play} />
-          ) : (
-          <div key={play.uuid}>
-            {mode === "Timeline" && play.date !== rows[i - 1]?.date && (
-              <h3>{dateText(play.date, prefs)}</h3>
-            )}
-            <button onClick={() => open({ kind: "play", play })}>
-              <Art game={play.game} />
-              <span>
-                <strong>{play.game.name}</strong>
-                <small>
-                  {[
-                    play.place?.name,
-                    play.expansions?.length
-                      ? play.expansions.length +
-                        " expansion" +
-                        (play.expansions.length === 1 ? "" : "s")
-                      : "",
-                    play.ignored ? "Ignored" : "",
-                    play.hasNotes ? "Notes" : "",
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </small>
-              </span>
-              {mode === "Timeline" ? (
-                <span>{duration(play.minutes)}</span>
-              ) : (
-                <span>
-                  {dateText(play.date, prefs)}
-                  <small>{duration(play.minutes)}</small>
-                </span>
-              )}
-              <span>
-                {play.players.length}{" "}
-                {play.players.length === 1 ? "player" : "players"}
-                <small>{play.players.map((p) => p.name).join(", ")}</small>
-              </span>
-              <span>
-                {play.coop ? "Cooperative" : play.teams ? "Teams" : "Winners"}
-                <small>
-                  {play.winners.map((p) => p.name).join(", ") || "—"}
-                </small>
-              </span>
-              <ChevronRight size={16} />
-            </button>
-          </div>
-          ),
-        )}
+        {mode === "Cards"
+          ? rows.map((play) => <PlayCard key={play.uuid} play={play} />)
+          : mode === "Timeline"
+            ? days.map((plays) => (
+                <section key={plays[0].uuid} className="day">
+                  <DayHeader plays={plays} />
+                  {plays.map((play) => (
+                    <PlayRow key={play.uuid} play={play} />
+                  ))}
+                </section>
+              ))
+            : rows.map((play) => (
+                <PlayRow key={play.uuid} play={play} dated />
+              ))}
       </div>
       {pager}
     </>
