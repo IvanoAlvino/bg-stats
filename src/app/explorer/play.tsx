@@ -1,6 +1,13 @@
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
-import { ImageOff, MapPin, CalendarDays, Clock3, X } from "lucide-react";
+import {
+  ImageOff,
+  MapPin,
+  CalendarDays,
+  Clock3,
+  Trophy,
+  X,
+} from "lucide-react";
 import { timestamp } from "@/domain/workspace";
 import { assignCells } from "@/domain/explorer";
 import type { Play, PlayExtras, Standing } from "@/domain/preview";
@@ -99,11 +106,11 @@ function Breakdown({
         head: <>{r.player.name}</>,
       }));
   const toneOf = (tone?: number) =>
-    tone === undefined ? undefined : "team-col tone-" + tone;
+    tone === undefined ? undefined : "team-col";
   return (
     <>
-      {/* The score sheet shows only when the play has detailed rows. */}
-      {!!rows?.length && (
+      {/* The score sheet shows only when at least one cell has a value. */}
+      {!!rows?.some((r) => r.cells.some((c) => c.value !== null)) && (
         <article>
           <h2>Score sheet</h2>
           {data.variant && <p>{data.variant}</p>}
@@ -380,8 +387,8 @@ export function PlayDetails({
               <thead>
                 <tr>
                   {[
-                    ...(teams.length ? ["Team"] : []),
                     "Participant",
+                    ...(teams.length ? ["Team"] : []),
                     "Score",
                     "Winner",
                     ...(roles ? ["Role"] : []),
@@ -393,7 +400,6 @@ export function PlayDetails({
               <tbody>
                 {ordered.map((r) => {
                   const team = teamOf.get(r.position);
-                  const lead = team?.members[0] === r;
                   // A member's own team role shows only if the team name does not.
                   const own =
                     team && r.teamRole && team.name !== r.teamRole
@@ -402,27 +408,8 @@ export function PlayDetails({
                   return (
                     <tr
                       key={r.position}
-                      className={
-                        team
-                          ? "team-row tone-" +
-                            team.tone +
-                            (lead ? " team-start" : "")
-                          : undefined
-                      }
+                      className={r.winner ? "winner-row" : undefined}
                     >
-                      {teams.length > 0 &&
-                        (team ? (
-                          lead && (
-                            <td
-                              rowSpan={team.members.length}
-                              className="team-cell"
-                            >
-                              <TeamChip team={team} />
-                            </td>
-                          )
-                        ) : (
-                          <td>—</td>
-                        ))}
                       <th>
                         {r.npc ? (
                           r.player.name + " · NPC"
@@ -439,14 +426,20 @@ export function PlayDetails({
                             .join(" · ")}
                         </small>
                       </th>
+                      {teams.length > 0 && (
+                        <td>{team ? <TeamChip team={team} /> : "—"}</td>
+                      )}
                       <td>{r.score ?? "—"}</td>
                       <td>
                         {r.winner === undefined ? (
                           "—"
                         ) : r.winner ? (
-                          <b className="won">Yes</b>
+                          <span className="winner-badge">
+                            <Trophy size={14} aria-hidden />
+                            Winner
+                          </span>
                         ) : (
-                          "No"
+                          <span className="muted">No</span>
                         )}
                       </td>
                       {roles && <td>{r.role ?? "—"}</td>}
