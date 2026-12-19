@@ -1,5 +1,5 @@
 import { contest, groupBy, numeric } from "./contests.ts";
-import type { Play, SheetRow } from "./preview";
+import type { Play, Player, SheetRow } from "./preview";
 
 export function distribution(values: number[]) {
   if (!values.length) return;
@@ -55,6 +55,9 @@ export function scoring(plays: Play[], sheets: Map<string, SheetRow[]>) {
         player: r.player,
         value: numeric(r.score),
         won: winners.has(r.position),
+        // Known result of this participant. A play without a resolved
+        // contest (co-op, solo, with an NPC) uses the recorded winner flag.
+        outcome: sides.length ? winners.has(r.position) : r.winner,
       }));
   });
   const byPlay = groupBy(observations, (o) => o.play);
@@ -97,4 +100,62 @@ export function scoring(plays: Play[], sheets: Map<string, SheetRow[]>) {
     margins,
     categories: groupBy(cells, (c) => c.key),
   };
+}
+
+export type Score = {
+  play: Play;
+  player: Player;
+  value: number;
+  outcome?: boolean;
+};
+// The six figures of a score summary. Winning and losing figures count only
+// scores with a known result. A shared win counts as a win.
+export function scoreSummary(scores: Score[]) {
+  const extreme = (rows: Score[], sign: 1 | -1) =>
+    rows.reduce<Score | undefined>(
+      (best, row) =>
+        !best || (row.value - best.value) * sign > 0 ? row : best,
+      undefined,
+    );
+  const mean = (rows: Score[]) =>
+    rows.length
+      ? rows.reduce((n, r) => n + r.value, 0) / rows.length
+      : undefined;
+  const won = scores.filter((s) => s.outcome === true),
+    lost = scores.filter((s) => s.outcome === false);
+  return {
+    count: scores.length,
+    top: extreme(scores, 1),
+    highestLosing: extreme(lost, 1),
+    averageWinning: mean(won),
+    average: mean(scores),
+    lowestWinning: extreme(won, -1),
+    lowest: extreme(scores, -1),
+  };
+}
+// Only plays with a recorded duration count.
+export function averageMinutes(plays: Play[]) {
+  const timed = plays.filter((p) => p.minutes > 0);
+  return {
+    timed: timed.length,
+    mean: timed.length
+      ? timed.reduce((n, p) => n + p.minutes, 0) / timed.length
+      : undefined,
+  };
+}
+// One row for each number of human players, smallest first.
+export function byPlayerCount(plays: Play[], scores: Score[]) {
+  const values = groupBy(scores, (s) => s.play);
+  return [...groupBy(plays, (p) => p.players.length)]
+    .sort(([a], [b]) => a - b)
+    .map(([players, group]) => {
+      const summary = scoreSummary(group.flatMap((p) => values.get(p) ?? []));
+      return {
+        players,
+        plays: group,
+        time: averageMinutes(group),
+        average: summary.average,
+        averageWinning: summary.averageWinning,
+      };
+    });
 }

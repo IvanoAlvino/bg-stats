@@ -1,0 +1,161 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { gameProfile } from "../src/domain/game.ts";
+
+const people = ["Red", "Blue", "Green"].map((name, id) => ({ name, id }));
+const [me, blue] = people;
+const glass = { id: 1, name: "Glass", highestWins: true, copies: [] };
+function play(uuid, date, scores, options = {}) {
+  const top = Math.max(...scores);
+  const results = scores.map((score, i) => ({
+    rank: score === top ? 1 : 2,
+    winner: score === top,
+    score: String(score),
+    player: people[i],
+    position: i,
+    npc: false,
+  }));
+  return {
+    uuid,
+    date: date + " 18:30:00",
+    game: glass,
+    players: results.map((r) => r.player),
+    winners: results.filter((r) => r.winner).map((r) => r.player),
+    results,
+    minutes: 60,
+    coop: false,
+    ...options,
+  };
+}
+const history = [
+  play("c", "2025-03-01", [30, 50]),
+  play("b", "2024-06-01", [80, 40, 20], { minutes: 0 }),
+  play("a", "2023-01-10", [60, 10], { minutes: 30 }),
+];
+const profile = (game, all, filtered = all, owner = me) =>
+  gameProfile(game, all, filtered, owner ?? undefined, "UTC");
+
+test("header figures are lifetime and the period is a separate figure", () => {
+  const p = profile(glass, history, [history[0]]);
+  assert.equal(p.lifetime.length, 3);
+  assert.equal(p.period.length, 1);
+  assert.equal(p.narrowed, true);
+  assert.equal(profile(glass, history).narrowed, false);
+  assert.equal(p.first.uuid, "a");
+  assert.equal(p.last.uuid, "c");
+  assert.equal(p.minutes, 90);
+  assert.deepEqual(p.years, [
+    { year: "2023", plays: 1 },
+    { year: "2024", plays: 1 },
+    { year: "2025", plays: 1 },
+  ]);
+});
+test("my record has win rate, scores, streak and average time", () => {
+  const p = profile(glass, history);
+  assert.equal(p.mine.wins, 2);
+  assert.equal(p.mine.resolved, 3);
+  assert.equal(p.myBest, 80);
+  assert.equal(p.myAverage, 170 / 3);
+  assert.equal(p.streak.best.length, 2);
+  assert.equal(p.streak.current.length, 0);
+  assert.deepEqual(p.time, { timed: 2, mean: 45 });
+  assert.equal(p.longest.uuid, "c");
+  assert.equal(p.scores.top.value, 80);
+  assert.equal(p.commonCount, 2);
+  assert.deepEqual(
+    p.players.map((r) => [r.player.name, r.plays.length, r.tally.wins]),
+    [
+      ["Blue", 3, 1],
+      ["Red", 3, 2],
+      ["Green", 1, 0],
+    ],
+  );
+});
+test("the lowest score is my best score when low scores win", () => {
+  const low = { ...glass, highestWins: false };
+  const plays = history.map((p) => ({ ...p, game: low }));
+  assert.equal(profile(low, plays).myBest, 30);
+});
+test("a library without an owner shows the player with the most wins", () => {
+  const p = profile(glass, history, history, null);
+  assert.equal(p.mine, undefined);
+  assert.equal(p.myBest, undefined);
+  assert.equal(p.streak, undefined);
+  assert.equal(p.champion.player.name, "Red");
+});
+test("a co-op game reports the success rate of the party", () => {
+  const coop = { id: 2, name: "Tide", cooperative: true };
+  const result = (uuid, date, winner) => {
+    const p = play(uuid, date, [1, 1], { game: coop, coop: true });
+    for (const r of p.results) r.winner = winner;
+    return p;
+  };
+  const p = profile(coop, [
+    result("z", "2025-01-03", true),
+    result("y", "2025-01-02", false),
+    result("x", "2025-01-01", true),
+  ]);
+  assert.equal(p.mine, undefined);
+  assert.equal(p.mission.wins, 2);
+  // A loss needs a winning NPC. Without one the result is unknown.
+  assert.equal(p.mission.unknown, 1);
+  assert.equal(p.mission.decided, 2);
+  assert.equal(p.mission.rate, 1);
+  assert.equal(p.streak, undefined);
+});
+test("a game without points has no score figures", () => {
+  const plain = { ...glass, noPoints: true };
+  const p = profile(
+    plain,
+    history.map((h) => ({ ...h, game: plain })),
+  );
+  assert.equal(p.scores.count, 0);
+  assert.equal(p.myBest, undefined);
+  assert.equal(p.time.mean, 45);
+});
+test("a game with no plays has empty figures", () => {
+  const p = profile({ id: 9, name: "Shelf" }, history);
+  assert.equal(p.lifetime.length, 0);
+  assert.equal(p.first, undefined);
+  assert.deepEqual(p.years, []);
+  assert.equal(p.time.mean, undefined);
+  assert.equal(p.commonCount, undefined);
+  assert.deepEqual(p.copies, []);
+});
+test("plays as an expansion count as uses but not as results", () => {
+  const autumn = { id: 5, name: "Autumn", expansion: true };
+  const plays = [
+    { ...history[0], expansions: [autumn] },
+    history[1],
+    { ...history[2], ignored: true, expansions: [autumn] },
+  ];
+  const p = profile(autumn, plays);
+  assert.equal(p.lifetime.length, 1);
+  assert.equal(p.asExpansion.length, 1);
+  assert.equal(p.own.length, 0);
+  assert.equal(p.mine, undefined);
+  assert.equal(p.scores.count, 0);
+  assert.equal(p.players.length, 2);
+});
+test("each copy has its own cost from its linked plays", () => {
+  const owned = {
+    ...glass,
+    copies: [
+      { uuid: "k1", status: ["Owned"], price: "30", currency: "eur" },
+      { uuid: "k2", status: ["Wishlist"] },
+    ],
+  };
+  const plays = history.map((h, i) => ({
+    ...h,
+    game: owned,
+    copyUuid: i < 2 ? "k1" : undefined,
+  }));
+  const [first, second] = profile(owned, plays).copies;
+  assert.equal(first.linked.length, 2);
+  assert.equal(first.perPlay, 15_000_000n);
+  assert.equal(first.perHour, 30_000_000n);
+  assert.equal(first.currency, "EUR");
+  assert.equal(second.price, undefined);
+  assert.equal(second.perPlay, undefined);
+  assert.equal(second.index, 2);
+});
