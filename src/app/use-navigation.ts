@@ -70,7 +70,14 @@ export function enter(page: Page, section?: string): Partial<View> {
 export type Target =
   | { kind: Dimension; item: Player; copy?: string }
   | { kind: "play"; play: Play };
-export type Drill = { title: string; ids: Set<string>; filters: Filters };
+// A list of plays picked from another page, e.g. the plays behind a card on
+// Home. It is not a filter: clearing it shows all plays in the filters.
+export type Drill = {
+  title: string;
+  ids: Set<string>;
+  filters: Filters;
+  from?: string;
+};
 export type View = {
   drill?: Drill;
   target?: Target;
@@ -249,11 +256,17 @@ export function useNavigation(sample: boolean) {
       section ? { section } : undefined,
     );
   }
-  function inspect(title: string, rows: Play[], filters: Filters) {
+  function inspect(
+    title: string,
+    rows: Play[],
+    filters: Filters,
+    from?: string,
+  ) {
     navigate("Plays", undefined, "All", {
       title,
       ids: new Set(rows.map((p) => p.uuid!)),
       filters,
+      from,
     });
   }
   return { view, update, navigate, reset, open, inspect };

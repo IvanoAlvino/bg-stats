@@ -389,6 +389,7 @@ export const libraryTabs = [
   "All",
   "Owned",
   "Played",
+  "New",
   "Unplayed",
   "Previously owned",
   "Wishlist",
@@ -402,10 +403,14 @@ export function inTab(
   tab: LibraryTab,
   played: boolean,
   favorite: boolean,
+  /** My first play of the game is in the selection. */
+  fresh = false,
 ) {
   switch (tab) {
     case "All":
       return true;
+    case "New":
+      return fresh;
     case "Played":
       return played;
     case "Unplayed":

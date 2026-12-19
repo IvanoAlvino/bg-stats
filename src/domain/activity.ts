@@ -1,5 +1,5 @@
 import type { Play, Player } from "./preview";
-import { appearances, contest, groupBy } from "./contests.ts";
+import { appearances, contest, groupBy, mission } from "./contests.ts";
 import { keyFor, type Preferences } from "./workspace.ts";
 import { people } from "./sessions.ts";
 
@@ -159,4 +159,68 @@ export function measure(rows: Play[], metric: string) {
   if (metric === "Minutes") return rows.reduce((sum, p) => sum + p.minutes, 0);
   if (metric === "Games") return new Set(rows.map((p) => keyFor(p.game))).size;
   return rows.length;
+}
+
+// The winners of one play. In team plays these are the members of the
+// winning teams.
+export function winnersOf(play: Play): Player[] {
+  const c = contest(play);
+  return c.sides.length
+    ? c.sides
+        .filter((s) => s.won)
+        .flatMap((s) => s.members.map((m) => m.player))
+    : play.winners;
+}
+// The result of one play in plain words, or nothing when it is unknown.
+export function playResult(play: Play, me?: number) {
+  const name = (p: { id: number; name: string }) =>
+    p.id === me ? "You" : p.name;
+  if (play.coop) {
+    const won = mission(play);
+    return won === true
+      ? "Won together"
+      : won === false
+        ? "Lost together"
+        : undefined;
+  }
+  const winners = winnersOf(play);
+  if (!winners.length) return;
+  const names = winners.map(name).join(", ");
+  if (play.teams) return "Winning team: " + names;
+  return (winners.length > 1 ? "Shared win: " : "Winner: ") + names;
+}
+// The calendar view that best shows a period. Named periods map by name, so
+// "This month" stays a month on its first days. A custom range uses the
+// smallest view that holds it.
+export function calendarMode(
+  period: string,
+  bounds: { start: string; end: string },
+) {
+  if (/^\d{4}$/.test(period)) return "Year";
+  const named: Record<string, string> = {
+    "All time": "Lifetime",
+    Today: "Week",
+    "This week": "Week",
+    "Last 7 days": "Week",
+    "This month": "Month",
+    "Last 30 days": "Month",
+    "Previous month": "Month",
+    "This quarter": "Year",
+    "This year": "Year",
+    "Last 90 days": "Year",
+    "Last 365 days": "Year",
+    "Previous year": "Year",
+  };
+  if (named[period]) return named[period];
+  if (!bounds.start || !bounds.end) return "Lifetime";
+  const days =
+    Math.round((Date.parse(bounds.end) - Date.parse(bounds.start)) / 86400000) +
+    1;
+  return days <= 7
+    ? "Week"
+    : days <= 31
+      ? "Month"
+      : days <= 366
+        ? "Year"
+        : "Lifetime";
 }

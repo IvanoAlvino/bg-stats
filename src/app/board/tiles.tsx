@@ -33,7 +33,8 @@ import {
   titles,
 } from "@/domain/layout";
 import { shiftDay, utilization } from "@/domain/analytics";
-import { memories } from "@/domain/activity";
+import { calendarMode, memories } from "@/domain/activity";
+import type { Filters } from "@/domain/workspace";
 import { Art } from "../art";
 import { GameList, Plays, Spark } from "./rows";
 import type { BoardProps, Population } from "./index";
@@ -82,13 +83,34 @@ function valueText(key: Metric, n: number | null, p: Preferences) {
   if (key === "mean") return display(n) + " min";
   return display(n) + (key === "winRate" ? "%" : "");
 }
+// Where a card goes when it is selected: the page that answers its question,
+// with the card's filters. A list of plays only when no page does.
+function follow(
+  board: BoardProps,
+  key: Metric,
+  title: string,
+  rows: Play[],
+  filters: Filters,
+) {
+  const library = { section: "Library", sort: "Most played" };
+  if (key === "games") board.show("Games", filters, library, "Played");
+  else if (key === "first") board.show("Games", filters, library, "New");
+  else if (key === "players")
+    board.show("Players", filters, { section: "Directory" });
+  else if (key === "days")
+    board.show("Plays", filters, {
+      section: "Calendar",
+      calendar: calendarMode(filters.period, filters),
+    });
+  else board.inspect(title, rows, filters);
+}
 function Figure({
   widget: w,
   population: s,
   board,
   keyName: k,
 }: TileProps & { keyName: Metric }) {
-  const { prefs, inspect } = board;
+  const { prefs } = board;
   const { value, note, rows } = s.metrics[k];
   const prev = s.previous?.metrics[k];
   const Icon = icons[k],
@@ -99,6 +121,23 @@ function Figure({
       ? s.series.values.map((v) => v[k])
       : [];
   const compared = !!(prev && s.previous && comparedKinds.includes(k));
+  const figure = (
+    <>
+      <span className="metric-name">
+        <span style={{ color, backgroundColor: color + "1c" }}>
+          <Icon size={18} />
+        </span>
+        {name}
+      </span>
+      <span className="number">
+        <b className={compared ? "current-value" : undefined}>
+          {valueText(k, value, prefs)}
+        </b>
+        {points.length > 1 && <Spark color={color} points={points} />}
+      </span>
+      <small>{note}</small>
+    </>
+  );
   return (
     <>
       {k === "hIndex" && (
@@ -113,25 +152,19 @@ function Figure({
           </span>
         </span>
       )}
-      <button
-        className="figure"
-        disabled={!rows.length}
-        onClick={() => inspect(name, rows, s.filters)}
-      >
-        <span className="metric-name">
-          <span style={{ color, backgroundColor: color + "1c" }}>
-            <Icon size={18} />
-          </span>
-          {name}
-        </span>
-        <span className="number">
-          <b className={compared ? "current-value" : undefined}>
-            {valueText(k, value, prefs)}
-          </b>
-          {points.length > 1 && <Spark color={color} points={points} />}
-        </span>
-        <small>{note}</small>
-      </button>
+      {compared ? (
+        // With a comparison the figure is for two periods, so only the
+        // period rows below it open a page.
+        <div className="figure">{figure}</div>
+      ) : (
+        <button
+          className="figure"
+          disabled={!rows.length}
+          onClick={() => follow(board, k, name, rows, s.filters)}
+        >
+          {figure}
+        </button>
+      )}
       {k === "winRate" && value !== null && (
         <button
           className="link baseline"
@@ -152,6 +185,9 @@ function Figure({
           }}
           points={k === "winRate"}
           size={(n) => unitText(k, n, prefs)}
+          pick={(title, rows, filters) =>
+            follow(board, k, title, rows, filters)
+          }
         />
       )}
     </>
@@ -187,6 +223,7 @@ function Compared({
   points,
   size,
   extra = "",
+  pick = board.inspect,
 }: {
   name: string;
   population: Population;
@@ -199,8 +236,10 @@ function Compared({
   size: (n: number) => string;
   /** More words after the change, e.g. " (2 more titles played)". */
   extra?: string;
+  /** Opens the page for one period. */
+  pick?: (title: string, rows: Play[], filters: Filters) => void;
 }) {
-  const { prefs, inspect } = board;
+  const { prefs } = board;
   const { names } = s;
   const max = Math.max(now.value ?? 0, then.value ?? 0);
   const row = (
@@ -214,7 +253,7 @@ function Compared({
       className={"compare-row " + tone}
       title={label + " · " + range + " · " + m.note}
       disabled={!m.rows.length}
-      onClick={() => inspect(name + " · " + label, m.rows, filters)}
+      onClick={() => pick(name + " · " + label, m.rows, filters)}
     >
       <i aria-hidden />
       <span className="period-name">{label}</span>
@@ -586,27 +625,37 @@ function Collection({ widget: w, population: s, board }: TileProps) {
     s.filters.games,
     keyFor,
   );
+  const usage = (
+    <>
+      <b>{Math.round((100 * used.size) / owned.length)}%</b>
+      <span>
+        {used.size} of {owned.length} owned{" "}
+        {owned.length === 1 ? "title" : "titles"} played{" "}
+        {periodPhrase(s.filters.period, s.bounds, (d) =>
+          dateText(d, board.prefs),
+        )}
+      </span>
+      <span className="track">
+        <span style={{ width: (100 * used.size) / owned.length + "%" }} />
+      </span>
+    </>
+  );
   return (
     <>
       <h2>{w.title || titles.usage}</h2>
       {owned.length ? (
-        <button
-          className="usage"
-          disabled={!rows.length}
-          onClick={() => board.inspect(titles.usage, rows, s.filters)}
-        >
-          <b>{Math.round((100 * used.size) / owned.length)}%</b>
-          <span>
-            {used.size} of {owned.length} owned{" "}
-            {owned.length === 1 ? "title" : "titles"} played{" "}
-            {periodPhrase(s.filters.period, s.bounds, (d) =>
-              dateText(d, board.prefs),
-            )}
-          </span>
-          <span className="track">
-            <span style={{ width: (100 * used.size) / owned.length + "%" }} />
-          </span>
-        </button>
+        s.previous ? (
+          // With a comparison only the period rows below open a page.
+          <div className="usage">{usage}</div>
+        ) : (
+          <button
+            className="usage"
+            disabled={!rows.length}
+            onClick={() => board.inspect(titles.usage, rows, s.filters)}
+          >
+            {usage}
+          </button>
+        )
       ) : (
         <p>No owned titles in this selection.</p>
       )}
@@ -712,7 +761,8 @@ export function Tile(props: TileProps) {
         <h2>{name}</h2>
         {!!supporting.length &&
           w.kind !== "highlights" &&
-          w.kind !== "places" && (
+          w.kind !== "places" &&
+          w.kind !== "people" && (
             <button
               className="link"
               onClick={() => inspect(name, supporting, s.filters)}
@@ -733,13 +783,7 @@ export function Tile(props: TileProps) {
           plays={rows}
           limit={w.limit}
           compare={s.previous && { plays: s.previous.rows, name: s.names.then }}
-          choose={(g) =>
-            inspect(
-              g.name,
-              rows.filter((p) => p.game.id === g.id),
-              s.filters,
-            )
-          }
+          choose={(game) => open({ kind: "games", item: game }, s.filters)}
         />
       ) : w.kind === "recent" ? (
         <Plays
@@ -784,15 +828,7 @@ export function Tile(props: TileProps) {
             <button
               key={item.id}
               onClick={() =>
-                inspect(
-                  item.name,
-                  rows.filter((p) =>
-                    who
-                      ? p.players.some((v) => v.id === item.id)
-                      : p.place?.id === item.id,
-                  ),
-                  s.filters,
-                )
+                open({ kind: who ? "players" : "locations", item }, s.filters)
               }
             >
               {who ? (

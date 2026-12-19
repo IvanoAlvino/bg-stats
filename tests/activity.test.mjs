@@ -4,6 +4,8 @@ import { sessions, timeline } from "../src/domain/sessions.ts";
 import {
   activityStreak,
   calendarDays,
+  calendarMode,
+  playResult,
   gamingGroups,
   measure,
   memories,
@@ -210,4 +212,31 @@ test("personal streaks count shared wins once and skip ineligible results", () =
 test("the last calendar year stays within the four digit date range", () => {
   assert.equal(calendarDays("9999-12-01", "Month", "Monday").length, 31);
   assert.equal(calendarDays("9999-04-04", "Year", "Monday").length, 365);
+});
+
+test("calendar view follows the period name, or the length of a custom range", () => {
+  const none = { start: "", end: "" };
+  assert.equal(calendarMode("All time", none), "Lifetime");
+  assert.equal(calendarMode("2025", none), "Year");
+  assert.equal(calendarMode("Last 7 days", none), "Week");
+  // Early in a month the period is short, but it stays a month.
+  assert.equal(
+    calendarMode("This month", { start: "2026-12-01", end: "2026-12-02" }),
+    "Month",
+  );
+  assert.equal(calendarMode("Previous year", none), "Year");
+  const custom = (start, end) => calendarMode("Custom", { start, end });
+  assert.equal(custom("2026-01-01", "2026-01-07"), "Week");
+  assert.equal(custom("2026-01-01", "2026-01-31"), "Month");
+  assert.equal(custom("2026-01-01", "2026-12-31"), "Year");
+  assert.equal(custom("2024-01-01", "2026-12-31"), "Lifetime");
+});
+test("play result names the winners and you", () => {
+  const p = { players: [a, b], winners: [b], game: { id: 1 } };
+  assert.equal(playResult(p, 2), "Winner: You");
+  assert.equal(
+    playResult({ ...p, winners: [a, b] }, 9),
+    "Shared win: " + [a, b].map((v) => v.name).join(", "),
+  );
+  assert.equal(playResult({ ...p, winners: [] }), undefined);
 });

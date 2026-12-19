@@ -71,6 +71,10 @@ test("H-index uses primary titles and includes empty history", () => {
   );
   assert.equal(hIndex(history), 3);
   assert.equal(hIndex([]), 0);
+  // The plays behind the figure are those of the 3 core games only.
+  const rows = stats(history).hIndex.rows;
+  assert.equal(rows.length, 6 + 4 + 3);
+  assert.ok(rows.every((p) => p.game.id !== 3));
 });
 test("first recorded games search earlier participation, players exclude anonymous identities", () => {
   const old = play(1, { date: "2024-12-30" });
@@ -98,7 +102,8 @@ test("personal win rate reports shared wins and excludes unknown, conflicting, t
   ];
   const m = stats(rows).winRate;
   assert.equal(m.value, 50);
-  assert.deepEqual(m.rows, [tie, loss]);
+  // The plays behind the figure are the wins only.
+  assert.deepEqual(m.rows, [tie]);
   assert.equal(m.note, "1 win out of 2 games · 1 shared win");
 });
 test("utilization counts an owned title once across copies and includes linked expansion uses", () => {

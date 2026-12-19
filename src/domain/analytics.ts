@@ -46,11 +46,15 @@ export function partialPeriod(
 }
 
 export function hIndex(plays: Play[]) {
+  return hCore(plays).size;
+}
+// The games that make the H-index: the h games with h or more plays each.
+export function hCore(plays: Play[]) {
   const counts = new Map<number, number>();
   for (const p of plays)
     counts.set(p.game.id, (counts.get(p.game.id) ?? 0) + 1);
-  return [...counts.values()].sort((a, b) => b - a).filter((n, i) => n >= i + 1)
-    .length;
+  const ranked = [...counts].sort((a, b) => b[1] - a[1]);
+  return new Set(ranked.filter(([, n], i) => n >= i + 1).map(([id]) => id));
 }
 
 export function firstPlays(all: Play[], person?: Player) {
@@ -126,6 +130,7 @@ export function measures(
   });
   const unavailable = metric(null, [], "No personal profile");
   const days = new Set(rows.map((p) => p.date)).size;
+  const core = hCore(rows);
   const plural = (n: number, s: string) => n + " " + s + (n === 1 ? "" : "s");
   const coverage =
     "Duration recorded for " +
@@ -162,18 +167,18 @@ export function measures(
       ? metric(newGames.length, newGames, "Played for the first time")
       : unavailable,
     hIndex: metric(
-      hIndex(rows),
-      rows,
-      hIndex(rows) +
-        (hIndex(rows) === 1 ? " game" : " games") +
+      core.size,
+      rows.filter((p) => core.has(p.game.id)),
+      core.size +
+        (core.size === 1 ? " game" : " games") +
         " with " +
-        hIndex(rows) +
+        core.size +
         " or more plays each",
     ),
     winRate: person
       ? metric(
           resolved.length ? (wins.length / resolved.length) * 100 : null,
-          resolved,
+          wins,
           winsText(wins.length, resolved.length) +
             " · " +
             plural(tied.length, "shared win"),

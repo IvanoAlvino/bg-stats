@@ -1,7 +1,8 @@
 import type { Goals } from "../goals/use-goals";
 import { useEffect, useState } from "react";
 import { LayoutGrid, Pencil, Pin, ArrowLeftRight } from "lucide-react";
-import type { Target } from "../use-navigation";
+import type { Page, Target, View } from "../use-navigation";
+import type { LibraryTab } from "@/domain/explorer";
 import type { Library, Play } from "@/domain/preview";
 import { series } from "@/domain/preview";
 import {
@@ -55,6 +56,13 @@ export type BoardProps = {
   goals: Goals;
   showGoals: (goalId?: string) => void;
   inspect: (title: string, rows: Play[], filters: Filters) => void;
+  /** Opens a page with these filters, e.g. a tab of the game library. */
+  show: (
+    page: Page,
+    filters: Filters,
+    view?: Partial<View>,
+    tab?: LibraryTab,
+  ) => void;
   clear: () => void;
 };
 function useSize() {
