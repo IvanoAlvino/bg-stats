@@ -35,10 +35,13 @@ export function Modal({
   title,
   children,
   close,
+  wide,
 }: {
   title: string;
   children: ReactNode;
   close: () => void;
+  /** For a table or other wide content. */
+  wide?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -50,7 +53,7 @@ export function Modal({
   return (
     <dialog
       ref={ref}
-      className="workspace-dialog"
+      className={"workspace-dialog" + (wide ? " wide" : "")}
       aria-label={title}
       onCancel={(event) => {
         event.preventDefault();

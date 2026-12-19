@@ -37,17 +37,19 @@ export function SectionTabs({
 
 export type Stat = {
   label: string;
-  value: ReactNode;
+  value?: ReactNode;
   note?: ReactNode;
+  /** Free content in place of the value and the note, for example a chart. */
+  body?: ReactNode;
 };
 export function StatRow({ stats }: { stats: Stat[] }) {
   return (
     <div className="stat-row">
-      {stats.map(({ label, value, note }) => (
-        <article key={label} className="stat">
+      {stats.map(({ label, value, note, body }) => (
+        <article key={label} className={"stat" + (body ? " wide" : "")}>
           <small>{label}</small>
-          <b>{value}</b>
-          {note !== undefined && <small>{note}</small>}
+          {body ?? <b>{value}</b>}
+          {!body && note !== undefined && <small>{note}</small>}
         </article>
       ))}
     </div>

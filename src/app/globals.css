@@ -785,6 +785,13 @@ dialog p {
   max-height: 92dvh;
   overscroll-behavior: contain;
 }
+.workspace-dialog.wide {
+  max-width: min(94%, 920px);
+}
+.workspace-dialog .dialog-note {
+  margin: 0 0 4px;
+  color: var(--muted);
+}
 .workspace-dialog .heading {
   margin-bottom: 14px;
 }

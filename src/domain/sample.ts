@@ -29,7 +29,8 @@ const games: Game[] = [
 ].map((name, id) => ({
   name,
   id,
-  rating: id % 6 ? String(6 + (id % 5) * 0.7) : undefined,
+  // The import holds a rating as a whole number: 74 is 7.4.
+  rating: id % 6 ? String(60 + (id % 5) * 7) : undefined,
   art: id === 8 ? 3 : id % 8,
   base: true,
   highestWins: true,
@@ -223,6 +224,16 @@ function sample(): Library {
       position,
       seat: position + 1,
       starting: position === i % p.players.length,
+      // Root has factions, so the sample shows results for each role.
+      role:
+        p.game.name === "Root"
+          ? [
+              "Marquise de Cat",
+              "Eyrie Dynasties",
+              "Woodland Alliance",
+              "Vagabond",
+            ][(position + i) % 4]
+          : undefined,
       npc: false,
       winner: p.winners.includes(player),
       score: p.coop
@@ -265,7 +276,7 @@ function sample(): Library {
         maxMinutes: 45,
         timeRange: "30–45",
         playerRange: "2–4",
-        rating: "9",
+        rating: "90",
         base: true,
         copies: [
           {

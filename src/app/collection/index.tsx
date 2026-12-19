@@ -1,6 +1,7 @@
 import { ArrowUpRight, BookOpen, Puzzle, CircleDashed } from "lucide-react";
 import type { Collection, TitleList, Usage } from "@/domain/collection";
 import { dateText } from "@/domain/workspace";
+import { rating } from "@/domain/game";
 import { useExplorer, NoRows } from "../explorer/shared";
 import { useFormat } from "../analytics/shared";
 import { Art } from "../art";
@@ -42,11 +43,7 @@ function Overview({ data }: Props) {
     "Unused in selection",
     "Never played",
   ];
-  const composition: TitleList[] = [
-    "Base games",
-    "Expansions",
-    "Cooperative",
-  ];
+  const composition: TitleList[] = ["Base games", "Expansions", "Cooperative"];
   const rediscover = [...lists["Highly rated, underplayed"]]
     .sort((a, b) => Number(b.game.rating) - Number(a.game.rating))
     .slice(0, 4);
@@ -150,7 +147,7 @@ function Overview({ data }: Props) {
                 {game.name}
                 <small>{all.length} lifetime uses</small>
               </span>
-              <b>{num(Number(game.rating))}</b>
+              <b>{num(rating(game))}</b>
             </button>
           ))}
           {!rediscover.length && data.rated > 0 && (

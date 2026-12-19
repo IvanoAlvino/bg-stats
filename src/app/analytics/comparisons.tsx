@@ -9,6 +9,7 @@ import {
 import type { Play, Player } from "@/domain/preview";
 import { useExplorer } from "../explorer/shared";
 import { StatRow } from "../ui";
+import { DataTable } from "../ui/table";
 import { Evidence, Person, Table, useFormat } from "./shared";
 
 export function Rivalries({ contests }: { contests: Contest[] }) {
@@ -227,41 +228,50 @@ export function Missions({ plays }: { plays: Play[] }) {
       {keys.map(([title, key, label]) => (
         <article key={title}>
           <h2>By {title.toLowerCase()}</h2>
-          <Table
+          <DataTable
             name={title}
-            labels={[
-              title,
-              "Success rate",
-              "Won",
-              "Lost",
-              "Unknown",
-              "Best streak",
-              "Attempts",
-            ]}
-          >
-            {[...groupBy(plays, key)].map(([id, rows]) => {
+            rows={[...groupBy(plays, key)].map(([id, rows]) => {
               const r = cooperative(rows);
-              return (
-                <tr key={id}>
-                  <th>{label(rows[0])}</th>
-                  <td>
-                    {percent(
-                      r.wins + r.losses
-                        ? r.wins / (r.wins + r.losses)
-                        : undefined,
-                    )}
-                  </td>
-                  <td>{r.wins}</td>
-                  <td>{r.losses}</td>
-                  <td>{r.unknown}</td>
-                  <td>{r.best}</td>
-                  <td>
-                    <Evidence rows={rows} title={label(rows[0])} />
-                  </td>
-                </tr>
-              );
+              return {
+                id,
+                rows,
+                r,
+                name: label(rows[0]),
+                rate:
+                  r.wins + r.losses ? r.wins / (r.wins + r.losses) : undefined,
+              };
             })}
-          </Table>
+            rowKey={(x) => x.id}
+            columns={[
+              { label: title, sort: (x) => x.name, cell: (x) => x.name },
+              {
+                label: "Success rate",
+                sort: (x) => x.rate,
+                cell: (x) => percent(x.rate),
+              },
+              { label: "Won", sort: (x) => x.r.wins, cell: (x) => x.r.wins },
+              {
+                label: "Lost",
+                sort: (x) => x.r.losses,
+                cell: (x) => x.r.losses,
+              },
+              {
+                label: "Unknown",
+                sort: (x) => x.r.unknown,
+                cell: (x) => x.r.unknown,
+              },
+              {
+                label: "Best streak",
+                sort: (x) => x.r.best,
+                cell: (x) => x.r.best,
+              },
+              {
+                label: "Attempts",
+                sort: (x) => x.rows.length,
+                cell: (x) => <Evidence rows={x.rows} title={x.name} />,
+              },
+            ]}
+          />
         </article>
       ))}
     </>

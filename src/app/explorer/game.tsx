@@ -1,29 +1,51 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   CalendarDays,
   Clock3,
   ExternalLink,
   Info,
+  Puzzle,
   UsersRound,
 } from "lucide-react";
 import { dateText, emptyFilters, numberText } from "@/domain/workspace";
 import { byFrequency, type Game, type Play } from "@/domain/preview";
-import { gameProfile, type GameProfile as Data } from "@/domain/game";
-import { appearances, chronological, contest } from "@/domain/contests";
+import {
+  gameProfile,
+  gameResults,
+  rating,
+  type GameProfile as Data,
+  type GameResults,
+} from "@/domain/game";
+import { chronological } from "@/domain/contests";
+import { scoring } from "@/domain/scores";
 import { winsText } from "@/domain/analytics";
 import { categoryLabel, type Community } from "@/domain/rankings";
 import { validId } from "@/domain/catalog";
-import { Results } from "../analytics";
-import Scores from "../analytics/scores";
+import {
+  ScoreFilters,
+  ScoreHistory,
+  ScoreSummary,
+  useScoreScope,
+} from "../analytics/scores";
 import { Evidence, Meter, useFormat } from "../analytics/shared";
 import { useAmounts } from "../collection/purchases";
 import { GameMatch } from "../discover/matches";
 import { communityOf, useCatalog } from "../discover/catalog";
 import { EmptyState, SectionTabs, StatRow, type Stat } from "../ui";
+import { DataTable, type Column } from "../ui/table";
+import { Modal } from "../workspace-dialogs";
 import { profileSections } from "../use-navigation";
 import { Art } from "../art";
 import { Ranking } from "./profile";
-import { HistoryList, LinkTo, duration, useExplorer } from "./shared";
+import {
+  HistoryList,
+  LinkTo,
+  Switch,
+  duration,
+  initials,
+  toneOf,
+  useExplorer,
+} from "./shared";
 
 // "5 weeks ago" for a day in the past. Both values are calendar days.
 function ago(day: string, today: string) {
@@ -40,7 +62,9 @@ function ago(day: string, today: string) {
   return some(Math.floor(days / 365.25), "year");
 }
 const ratingHelp =
-  "The rating that you gave this game in the BG Stats app. It comes from your import and is not the BGG rating.";
+  "Your rating of this game, on the BGG scale from 1 to 10. It comes from your import.";
+// The six tones of the application, for players, roles and chart slices.
+const tones = 6;
 const plural = (n: number, unit: string) =>
   n + " " + unit + (n === 1 ? "" : "s");
 
@@ -55,6 +79,13 @@ function Hero({
 }) {
   const { prefs } = useExplorer(),
     { num } = useFormat();
+  const catalog = useCatalog();
+  const [details, setDetails] = useState(false);
+  // A local match replaces the ID from the import.
+  const record = catalog.data.records.find((r) => r.uuid === game.uuid);
+  const id = record ? record.id : game.bggId;
+  const mine = rating(game);
+  const used = byFrequency(data.own, (p) => p.expansions ?? []);
   const kinds = [
     game.base && "Base game",
     game.expansion && !game.base && "Expansion",
@@ -63,7 +94,7 @@ function Hero({
   ].filter(Boolean);
   const status = [...new Set(game.copies?.flatMap((c) => c.status))];
   const ratings = [
-    game.rating && { label: "My rating", value: game.rating },
+    mine !== undefined && { label: "BGG rating", value: num(mine) },
     bgg?.average && { label: "BGG average", value: num(bgg.average) },
     bgg?.rank && {
       label: "BGG rank",
@@ -111,7 +142,6 @@ function Hero({
                 .join(" · ")}
             </span>
           )}
-          {game.age && <span>Age {game.age}+</span>}
           {data.first && (
             <span>
               <CalendarDays aria-hidden="true" /> First played{" "}
@@ -119,41 +149,201 @@ function Hero({
             </span>
           )}
         </div>
-        {!!ratings.length && (
-          <dl className="game-ratings">
-            {ratings.map((r) => (
-              <div key={r.label}>
-                <dt>
-                  {r.label}
-                  {r.label === "My rating" && (
-                    <span
-                      className="info"
-                      tabIndex={0}
-                      role="img"
-                      aria-label={ratingHelp}
-                      title={ratingHelp}
-                    >
-                      <Info size={13} aria-hidden="true" />
-                    </span>
-                  )}
-                </dt>
-                <dd>{r.value}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
+        <div className="game-ratings">
+          {!!ratings.length && (
+            <dl>
+              {ratings.map((r) => (
+                <div key={r.label}>
+                  <dt>
+                    {r.label}
+                    {r.label === "BGG rating" && (
+                      <span
+                        className="info"
+                        tabIndex={0}
+                        role="img"
+                        aria-label={ratingHelp}
+                        title={ratingHelp}
+                      >
+                        <Info size={13} aria-hidden="true" />
+                      </span>
+                    )}
+                  </dt>
+                  <dd>{r.value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          <div className="hero-actions">
+            {validId(id) && (
+              <a
+                className="hero-action"
+                href={"https://boardgamegeek.com/boardgame/" + id}
+                target="_blank"
+                rel="noreferrer noopener"
+              >
+                BGG <ExternalLink size={14} aria-hidden="true" />
+              </a>
+            )}
+            <button
+              className="hero-action round"
+              aria-label="BGG details and match"
+              title="BGG details and match"
+              onClick={() => setDetails(true)}
+            >
+              <Info size={15} aria-hidden="true" />
+            </button>
+            {!!used.length && <Expansions items={used} />}
+          </div>
+        </div>
       </div>
+      {details && <BoardGameGeek game={game} close={() => setDetails(false)} />}
     </article>
   );
 }
 
+/** The expansions used with this game, in a list that opens below the button. */
+function Expansions({ items }: { items: { item: Game; count: number }[] }) {
+  const button = useRef<HTMLButtonElement>(null),
+    panel = useRef<HTMLDivElement>(null);
+  const [at, setAt] = useState({ top: 0, left: 0 });
+  const [shown, setShown] = useState(false);
+  // The list is in the top layer, so the header does not cut it. It has a
+  // fixed position: it closes when the page moves.
+  useEffect(() => {
+    if (!shown) return;
+    const close = (e: Event) => {
+      if (!panel.current?.contains(e.target as Node))
+        panel.current?.hidePopover();
+    };
+    window.addEventListener("scroll", close, true);
+    window.addEventListener("resize", close);
+    return () => {
+      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("resize", close);
+    };
+  }, [shown]);
+  const toggle = () => {
+    const box = button.current!.getBoundingClientRect();
+    const width = Math.min(340, window.innerWidth - 24);
+    setAt({
+      top: box.bottom + 8,
+      // The right edges of the list and the button are on one line.
+      left: Math.max(
+        12,
+        Math.min(box.right - width, window.innerWidth - width - 12),
+      ),
+    });
+    panel.current!.togglePopover();
+  };
+  return (
+    <>
+      <button
+        ref={button}
+        className="hero-action"
+        aria-haspopup="true"
+        aria-expanded={shown}
+        onClick={toggle}
+      >
+        <Puzzle size={14} aria-hidden="true" /> Expansions
+        <b>{items.length}</b>
+      </button>
+      <div
+        ref={panel}
+        popover="auto"
+        className="expansion-list"
+        style={at}
+        onToggle={(e) => setShown(e.newState === "open")}
+      >
+        <h3>Expansions used</h3>
+        <ul>
+          {items.map(({ item, count }) => (
+            <li key={item.id}>
+              <Art game={item} />
+              <LinkTo kind="games" item={item} />
+              <span>{plural(count, "play")}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </>
+  );
+}
+
+/** Plays for each number of players. A slice selects that number. */
+function Counts({ data }: { data: Data }) {
+  const { view, update } = useExplorer();
+  const total = data.own.length;
+  const picked = data.counts.some((c) => c.players === view.scorePlayers)
+    ? view.scorePlayers
+    : undefined;
+  const pick = (n: number) =>
+    update({ scorePlayers: n === picked ? undefined : n });
+  let start = 0;
+  return (
+    <div className="count-chart">
+      <svg
+        viewBox="0 0 42 42"
+        role="img"
+        aria-label="Plays by number of players"
+      >
+        {data.counts.map((c, i) => {
+          const share = (c.plays / total) * 100;
+          const offset = 25 - start;
+          start += share;
+          return (
+            <circle
+              key={c.players}
+              className={
+                "tone-" +
+                (i % tones) +
+                (picked !== undefined && picked !== c.players ? " dim" : "")
+              }
+              cx="21"
+              cy="21"
+              r="15.915"
+              pathLength="100"
+              strokeDasharray={
+                // A small gap divides two slices.
+                Math.max(share - (data.counts.length > 1 ? 1.2 : 0), 0.5) +
+                " 100"
+              }
+              strokeDashoffset={offset}
+              onClick={() => pick(c.players)}
+            >
+              <title>
+                {plural(c.players, "player")}: {plural(c.plays, "play")}
+              </title>
+            </circle>
+          );
+        })}
+      </svg>
+      <ul>
+        {data.counts.map((c, i) => (
+          <li key={c.players}>
+            <button
+              className={"tone-" + (i % tones)}
+              aria-pressed={picked === c.players}
+              title={
+                "Show the statistics of plays with " +
+                plural(c.players, "player")
+              }
+              onClick={() => pick(c.players)}
+            >
+              <i aria-hidden="true" />
+              {c.players}p<b>{c.plays}</b>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function useStats(game: Game, data: Data): Stat[] {
-  const { prefs, today, library } = useExplorer(),
-    { num, percent } = useFormat(),
+  const { prefs, today } = useExplorer(),
     { money } = useAmounts();
-  const { mine, mission, champion, scores, last } = data;
+  const { last } = data;
   const priced = data.copies.find((c) => c.price !== undefined);
-  const paid = data.copies.find((c) => c.perPlay !== undefined);
   return [
     {
       label: "Plays",
@@ -169,65 +359,26 @@ function useStats(game: Game, data: Data): Stat[] {
       value: last ? dateText(last.date, prefs) : "—",
       note: last ? ago(last.date, today) : "Never played",
     },
-    mission
+    priced
       ? {
-          label: "Success rate",
-          value: percent(mission.rate),
-          note: winsText(mission.wins, mission.decided),
+          label: "Price",
+          value: money(priced.price, priced.currency),
+          note:
+            priced.perPlay !== undefined
+              ? money(priced.perPlay, priced.currency, true) + " per play"
+              : "No plays linked to this copy",
         }
-      : mine
-        ? {
-            label: "My win rate",
-            value: percent(mine.rate),
-            note: winsText(mine.wins, mine.resolved),
-          }
-        : champion && !library.me
-          ? {
-              label: "Most wins",
-              value: champion.player.name,
-              note: winsText(champion.tally.wins, champion.tally.resolved),
-            }
-          : { label: "My win rate", value: "—", note: "No ranked plays" },
-    data.myBest !== undefined
-      ? {
-          label: "My best score",
-          value: num(data.myBest),
-          note: "Average " + num(data.myAverage),
-        }
-      : scores.top
-        ? {
-            label: "Top score",
-            value: num(scores.top.value),
-            note: scores.top.player.name,
-          }
-        : {
-            label: "Players",
-            value: data.players.length,
-            note:
-              data.commonCount !== undefined
-                ? "Most often " + plural(data.commonCount, "player")
-                : undefined,
-          },
-    paid
-      ? {
-          label: "Cost per play",
-          value: money(paid.perPlay, paid.currency, true),
-          note: money(paid.price, paid.currency) + " paid",
-        }
-      : priced
-        ? {
-            label: "Price paid",
-            value: money(priced.price, priced.currency),
-            note: "No plays linked to this copy",
-          }
-        : {
-            label: "Playtime",
-            value: duration(data.minutes),
-            note:
-              data.time.mean !== undefined
-                ? "Average " + duration(Math.round(data.time.mean))
-                : undefined,
-          },
+      : {
+          label: "Playtime",
+          value: duration(data.minutes),
+          note:
+            data.time.mean !== undefined
+              ? "Average " + duration(Math.round(data.time.mean))
+              : undefined,
+        },
+    ...(data.counts.length
+      ? [{ label: "Player counts", body: <Counts data={data} /> }]
+      : []),
   ];
 }
 
@@ -246,7 +397,7 @@ function Rows({ rows }: { rows: [string, React.ReactNode][] }) {
 
 function Record({ game, data }: { game: Game; data: Data }) {
   const { prefs, library, open } = useExplorer();
-  const { mine, mission, streak, lastWin } = data;
+  const { mine, mission, streak, lastWin, time, longest } = data;
   const max = Math.max(...data.years.map((y) => y.plays), 1);
   const me = library.me;
   const playLink = (p: Play) => (
@@ -283,6 +434,26 @@ function Record({ game, data }: { game: Game; data: Data }) {
       <Rows
         rows={[
           ["Total playtime", duration(data.minutes)],
+          ...(time.mean !== undefined
+            ? ([
+                [
+                  "Average time",
+                  duration(Math.round(time.mean)) +
+                    " · " +
+                    plural(time.timed, "timed play"),
+                ],
+              ] as [string, React.ReactNode][])
+            : []),
+          ...(longest
+            ? ([
+                [
+                  "Longest play",
+                  <>
+                    {duration(longest.minutes)} · {playLink(longest)}
+                  </>,
+                ],
+              ] as [string, React.ReactNode][])
+            : []),
           ...(mission
             ? ([
                 ["Wins", mission.wins],
@@ -323,29 +494,15 @@ function Record({ game, data }: { game: Game; data: Data }) {
 }
 
 function AtTheTable({ data }: { data: Data }) {
-  const { update, library } = useExplorer();
   const places = byFrequency(data.lifetime, (p) => (p.place ? [p.place] : []));
   return (
     <article>
-      <div className="heading">
-        <h2>At the table</h2>
-        {data.players.length > 6 && (
-          <button
-            className="link"
-            onClick={() => update({ section: "Players" })}
-          >
-            All {data.players.length} players
-          </button>
-        )}
-      </div>
+      <h2>At the table</h2>
       {!data.players.length && <p>No identified players.</p>}
       <div className="table-players">
         {data.players.slice(0, 6).map(({ player, plays, tally }) => (
           <div key={player.id}>
-            <LinkTo kind="players" item={player}>
-              {player.name}
-              {library.me?.id === player.id ? " · You" : ""}
-            </LinkTo>
+            <LinkTo kind="players" item={player} />
             <span>{plural(plays.length, "play")}</span>
             {tally.resolved ? <Meter rate={tally.rate} /> : <span>—</span>}
           </div>
@@ -368,74 +525,6 @@ function AtTheTable({ data }: { data: Data }) {
           </>
         )}
       </p>
-    </article>
-  );
-}
-
-function Records({ data }: { data: Data }) {
-  const { update, open, prefs } = useExplorer(),
-    { num } = useFormat();
-  const { scores, time, longest } = data;
-  if (!scores.count && time.mean === undefined) return null;
-  const play = (p: Play, text: string) => (
-    <button className="link" onClick={() => open({ kind: "play", play: p })}>
-      {text}
-    </button>
-  );
-  return (
-    <article>
-      <div className="heading">
-        <h2>Records</h2>
-        {!!scores.count && (
-          <button
-            className="link"
-            onClick={() => update({ section: "Scores" })}
-          >
-            All score statistics
-          </button>
-        )}
-      </div>
-      <Rows
-        rows={[
-          ...(scores.top
-            ? ([
-                [
-                  "Top score",
-                  <>
-                    <b>{num(scores.top.value)}</b> · {scores.top.player.name} ·{" "}
-                    {play(
-                      scores.top.play,
-                      dateText(scores.top.play.date, prefs),
-                    )}
-                  </>,
-                ],
-                ["Average score", num(scores.average)],
-                ["Average winning score", num(scores.averageWinning)],
-              ] as [string, React.ReactNode][])
-            : []),
-          ...(time.mean !== undefined
-            ? ([
-                [
-                  "Average time",
-                  duration(Math.round(time.mean)) +
-                    " · " +
-                    plural(time.timed, "timed play"),
-                ],
-              ] as [string, React.ReactNode][])
-            : []),
-          ...(longest
-            ? ([
-                [
-                  "Longest play",
-                  <>
-                    {duration(longest.minutes)} ·{" "}
-                    {play(longest, dateText(longest.date, prefs))}
-                  </>,
-                ],
-              ] as [string, React.ReactNode][])
-            : []),
-        ]}
-      />
     </article>
   );
 }
@@ -512,9 +601,9 @@ function Copies({ data, game }: { data: Data; game: Game }) {
   );
 }
 
-// From the uploaded BGG rank file. Kept apart from your own rating. The
-// correction table is a tool, so it stays closed until the user needs it.
-function BoardGameGeek({ game }: { game: Game }) {
+// The BGG facts of the game and the tool to correct the match, in a dialog.
+// The facts come from the uploaded BGG rank file and from BGG lookups.
+function BoardGameGeek({ game, close }: { game: Game; close: () => void }) {
   const { prefs } = useExplorer(),
     { num } = useFormat();
   const catalog = useCatalog();
@@ -573,52 +662,196 @@ function BoardGameGeek({ game }: { game: Game }) {
     ] as Row[]
   ).filter(([, value]) => value);
   return (
-    <article className="bgg">
-      <div className="heading">
-        <h2>BoardGameGeek</h2>
-        {validId(id) && (
-          <a
-            className="link"
-            href={"https://boardgamegeek.com/boardgame/" + id}
-            target="_blank"
-            rel="noreferrer noopener"
-          >
-            Open on BGG <ExternalLink size={14} aria-hidden="true" />
-          </a>
+    <Modal title="BoardGameGeek" close={close} wide>
+      <div className="bgg">
+        <Rows
+          rows={[
+            ["BGG ID", validId(id) ? id : "No match"],
+            ...(record?.manual ? ([["Match", "Set by you"]] as Row[]) : []),
+            ...rows,
+          ]}
+        />
+        {!bgg && (
+          <p className="table-notes">
+            {catalog.data.rankFile
+              ? "This game is not in the BGG rank file."
+              : "Ranks and the number of ratings show after you upload a BGG rank file in Settings."}
+          </p>
         )}
+        <details>
+          <summary>Correct the BGG match</summary>
+          <GameMatch game={game} data={catalog} />
+        </details>
       </div>
-      <Rows
-        rows={[
-          ["BGG ID", validId(id) ? id : "No match"],
-          ...(record?.manual ? ([["Match", "Set by you"]] as Row[]) : []),
-          ...rows,
-        ]}
-      />
-      {!bgg && (
-        <p className="table-notes">
-          {catalog.data.rankFile
-            ? "This game is not in the BGG rank file."
-            : "Ranks and the number of ratings show after you upload a BGG rank file in Settings."}
-        </p>
-      )}
-      <details>
-        <summary>Correct the BGG match</summary>
-        <GameMatch game={game} data={catalog} />
-      </details>
-    </article>
+    </Modal>
   );
 }
 
-function Players({ plays }: { plays: Play[] }) {
-  const rows = appearances(plays.map(contest).filter((c) => c.sides.length));
-  if (!rows.length)
-    return (
-      <EmptyState title="No competitive results">
-        Win rates need plays with two or more identified players and a recorded
-        winner or ranking. Co-op results are in Insights › Co-op.
-      </EmptyState>
+type PlayerRow = GameResults["players"][number];
+type RoleRow = GameResults["roles"][number];
+// One row of the Player + Role table: a player, or one role of a player.
+type Line = { player: PlayerRow; role?: RoleRow };
+const resultTabs = ["Player", "Role", "Player + Role"] as const;
+
+/** Wins, win rate and scores, for each player, each role, or both. */
+function ResultsCard({ plays, game }: { plays: Play[]; game: Game }) {
+  const { num, percent } = useFormat();
+  const results = useMemo(() => gameResults(plays, game), [plays, game]);
+  const [tab, setTab] = useState<(typeof resultTabs)[number]>("Player");
+  const shown = results.roles.length ? tab : "Player";
+  // A role has the same color in each table.
+  const tone = new Map(
+    results.roles
+      .map((r) => r.role)
+      .sort((a, b) => a.localeCompare(b, "en"))
+      .map((role, i) => [role, i % tones]),
+  );
+  type Figures = Omit<RoleRow, "role">;
+  const wins = (f: Figures) =>
+    f.resolved ? (
+      <>
+        {f.wins} <small>of {f.resolved}</small>
+      </>
+    ) : (
+      "—"
     );
-  return <Results rows={rows} teams={false} merged />;
+  const name = (p: PlayerRow) => (
+    <span className="who">
+      <i className={"tone-" + toneOf(p.player)} aria-hidden="true">
+        {initials(p.player.name)}
+      </i>
+      <LinkTo kind="players" item={p.player} />
+    </span>
+  );
+  const chip = (role: string) => (
+    <span className={"role-tag tone-" + tone.get(role)}>
+      <i aria-hidden="true" />
+      {role}
+    </span>
+  );
+  // The same figures for every kind of row.
+  function figures<T>(
+    of: (row: T) => Figures,
+    title: (row: T) => string,
+    names: { rate: string; best: string },
+    withPlays: boolean,
+  ): Column<T>[] {
+    return [
+      {
+        label: "Wins",
+        sort: (r) => (of(r).resolved ? of(r).wins : undefined),
+        cell: (r) => wins(of(r)),
+      },
+      {
+        label: names.rate,
+        sort: (r) => of(r).rate,
+        cell: (r) =>
+          of(r).resolved ? <Meter rate={of(r).rate} /> : percent(undefined),
+      },
+      ...(withPlays
+        ? ([
+            {
+              label: "Plays",
+              sort: (r) => of(r).plays.length,
+              cell: (r) => <Evidence title={title(r)} rows={of(r).plays} />,
+            },
+          ] as Column<T>[])
+        : []),
+      {
+        label: "Avg score",
+        sort: (r) => of(r).average,
+        cell: (r) => num(of(r).average),
+      },
+      {
+        label: names.best,
+        sort: (r) => of(r).best,
+        cell: (r) => num(of(r).best),
+      },
+    ];
+  }
+  const lineOf = (l: Line) => l.role ?? l.player;
+  const lineTitle = (l: Line) =>
+    game.name +
+    " · " +
+    l.player.player.name +
+    (l.role ? " · " + l.role.role : "");
+  return (
+    <article className="results-card">
+      <div className="heading">
+        <h2>Results</h2>
+        {!!results.roles.length && (
+          <Switch
+            name="Results by"
+            options={[...resultTabs]}
+            selected={shown}
+            set={(v) => setTab(v as typeof tab)}
+          />
+        )}
+      </div>
+      {!results.players.length ? (
+        <p>No identified players in these plays.</p>
+      ) : shown === "Player" ? (
+        <DataTable<PlayerRow>
+          name="Results by player"
+          columns={[
+            { label: "Player", sort: (p) => p.player.name, cell: name },
+            ...figures<PlayerRow>(
+              (p) => p,
+              (p) => game.name + " · " + p.player.name,
+              { rate: "Win rate", best: "Best score" },
+              false,
+            ),
+          ]}
+          rows={results.players}
+          rowKey={(p) => p.player.id}
+        />
+      ) : shown === "Role" ? (
+        <DataTable<RoleRow>
+          name="Results by role"
+          columns={[
+            { label: "Role", sort: (r) => r.role, cell: (r) => chip(r.role) },
+            ...figures<RoleRow>(
+              (r) => r,
+              (r) => game.name + " · " + r.role,
+              { rate: "Win %", best: "Best" },
+              true,
+            ),
+          ]}
+          rows={results.roles}
+          rowKey={(r) => r.role}
+        />
+      ) : (
+        <DataTable<Line>
+          name="Results by player and role"
+          className="grouped"
+          columns={[
+            {
+              label: "Player › Role",
+              sort: (l) => (l.role ? l.role.role : l.player.player.name),
+              cell: (l) => (l.role ? chip(l.role.role) : name(l.player)),
+            },
+            ...figures<Line>(
+              lineOf,
+              lineTitle,
+              { rate: "Win %", best: "Best" },
+              true,
+            ),
+          ]}
+          rows={results.players.map((player) => ({ player }))}
+          sub={(l) =>
+            l.player.roles.map((role) => ({ player: l.player, role }))
+          }
+          rowKey={(l) => l.player.player.id + "/" + (l.role?.role ?? "")}
+        />
+      )}
+      <p className="table-notes">
+        {game.cooperative
+          ? "A co-op play has no winner between players. The success of the party is in Record."
+          : "A shared win counts as a win. In a team play, each teammate receives the result of the team."}{" "}
+        {game.highestWins === false && !game.noPoints && "Low scores win."}
+      </p>
+    </article>
+  );
 }
 
 export function GameProfile({ game }: { game: Game }) {
@@ -635,9 +868,21 @@ export function GameProfile({ game }: { game: Game }) {
   const tabs = profileSections.games;
   // A stored view can name a tab that no longer exists.
   const section = tabs.includes(view.section) ? view.section : "Overview";
-  const own = data.period.filter((p) => p.game.id === game.id);
-  const used = byFrequency(data.own, (p) => p.expansions ?? []),
-    hosts = byFrequency(data.asExpansion, (p) => [p.game]);
+  // The statistics use the plays of the game itself in the global filters,
+  // oldest first. The score filters narrow them more.
+  const own = useMemo(
+    () =>
+      chronological(
+        data.period.filter((p) => p.game.id === game.id),
+        prefs.timeZone,
+      ).map((r) => r.play),
+    [data.period, game.id, prefs.timeZone],
+  );
+  const scope = useScoreScope(own);
+  const scored =
+    !game.noPoints &&
+    scoring(scope.scoped, new Map()).scores.some((s) => !s.player.anonymous);
+  const hosts = byFrequency(data.asExpansion, (p) => [p.game]);
   if (!data.lifetime.length)
     return (
       <div className="detail-stack game-page">
@@ -645,10 +890,7 @@ export function GameProfile({ game }: { game: Game }) {
         <EmptyState title="No plays recorded">
           Statistics show here after the first play of this game.
         </EmptyState>
-        <div className="game-grid">
-          <Copies game={game} data={data} />
-          <BoardGameGeek game={game} />
-        </div>
+        <Copies game={game} data={data} />
       </div>
     );
   return (
@@ -664,7 +906,11 @@ export function GameProfile({ game }: { game: Game }) {
         {data.narrowed && (
           <p className="filter-note">
             {section === "Overview"
-              ? "Overview shows the lifetime history."
+              ? "Statistics: " +
+                data.period.length +
+                " of " +
+                plural(data.lifetime.length, "play") +
+                " in the filters. Record and history: lifetime."
               : "Filters: " +
                 data.period.length +
                 " of " +
@@ -683,12 +929,36 @@ export function GameProfile({ game }: { game: Game }) {
       </SectionTabs>
       {section === "Overview" && (
         <>
-          {/* Two columns that stack on their own, so a short card leaves
-              no hole next to a long one. */}
+          {/* Statistics first: they obey the filters above them. */}
+          <div className="detail-stack analytics game-stats">
+            <ScoreFilters scope={scope} />
+            {scope.scoped.length ? (
+              <>
+                <ResultsCard plays={scope.scoped} game={game} />
+                <div className={scored ? "game-cols" : undefined}>
+                  <ScoreSummary scope={scope} />
+                  {scored && <ScoreHistory plays={scope.scoped} />}
+                </div>
+              </>
+            ) : (
+              <EmptyState
+                title={
+                  own.length
+                    ? "No plays match these filters"
+                    : "No plays of this game in the filters"
+                }
+              >
+                {own.length
+                  ? "Change the number of players, the board, the variant or the expansion."
+                  : "Results and scores show for plays in the global filters."}
+              </EmptyState>
+            )}
+          </div>
+          {/* The lifetime history. Two columns that stack on their own, so
+              a short card leaves no hole next to a long one. */}
           <div className="game-cols">
             <div>
               <Record game={game} data={data} />
-              <Records data={data} />
               <Copies game={game} data={data} />
             </div>
             <div>
@@ -707,10 +977,6 @@ export function GameProfile({ game }: { game: Game }) {
                 </div>
                 <HistoryList items={data.lifetime.slice(0, 5)} />
               </article>
-              <BoardGameGeek game={game} />
-              {!!used.length && (
-                <Ranking title="Expansions used" kind="games" items={used} />
-              )}
               {!!hosts.length && (
                 <Ranking title="Used with" kind="games" items={hosts} />
               )}
@@ -723,18 +989,6 @@ export function GameProfile({ game }: { game: Game }) {
           <HistoryList items={data.period} />
         </article>
       )}
-      {section === "Players" && <Players plays={own} />}
-      {section === "Scores" &&
-        (own.length ? (
-          <div className="detail-stack analytics">
-            <Scores
-              key={game.id}
-              plays={chronological(own, prefs.timeZone).map((r) => r.play)}
-            />
-          </div>
-        ) : (
-          <EmptyState title="No plays of this game in the filters" />
-        ))}
     </div>
   );
 }

@@ -31,7 +31,7 @@ export const sections: Partial<Record<Page, readonly string[]>> = {
   Discover: ["Play", "Buy", "Designers"],
 };
 export const profileSections: Record<Dimension, readonly string[]> = {
-  games: ["Overview", "Plays", "Players", "Scores"],
+  games: ["Overview", "Plays"],
   players: ["Overview", "Games", "Opponents", "Plays"],
   locations: ["Overview", "Plays"],
 };

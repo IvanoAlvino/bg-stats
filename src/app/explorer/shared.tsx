@@ -261,7 +261,7 @@ export function usePage<T>(items: T[], size = 24) {
 }
 
 /** Up to two initials, for example "AL" for "Ada Lovelace". */
-function initials(name: string) {
+export function initials(name: string) {
   const words = name.trim().split(/\s+/).filter(Boolean);
   return (
     words.length > 1 ? words[0][0] + words[1][0] : name.slice(0, 2)
@@ -269,7 +269,7 @@ function initials(name: string) {
 }
 /** A stable avatar color per player, so a person looks the same everywhere. */
 const avatarTones = 6;
-const toneOf = (p: Player) => (p.id * 7 + 3) % avatarTones;
+export const toneOf = (p: Player) => (p.id * 7 + 3) % avatarTones;
 const weekday = (day: string) =>
   new Date(day.slice(0, 10) + "T12:00Z").toLocaleDateString("en-GB", {
     weekday: "short",
@@ -293,9 +293,7 @@ function PlayOutcome({
   const { library } = useExplorer();
   const text = playResult(play, library.me?.id);
   if (!text)
-    return empty ? (
-      <span className="play-outcome none">{empty}</span>
-    ) : null;
+    return empty ? <span className="play-outcome none">{empty}</span> : null;
   const won = play.coop ? mission(play) === true : true;
   const winners = play.coop ? [] : winnersOf(play);
   const top =
@@ -344,9 +342,8 @@ function PlayerStack({ play, max = 4 }: { play: Play; max?: number }) {
         </i>
       )}
       <span className="sr-only">
-        {play.players.length}{" "}
-        {play.players.length === 1 ? "player" : "players"}:{" "}
-        {play.players.map((p) => p.name).join(", ")}
+        {play.players.length} {play.players.length === 1 ? "player" : "players"}
+        : {play.players.map((p) => p.name).join(", ")}
       </span>
     </span>
   );
@@ -517,9 +514,7 @@ export function HistoryList({
                   ))}
                 </section>
               ))
-            : rows.map((play) => (
-                <PlayRow key={play.uuid} play={play} dated />
-              ))}
+            : rows.map((play) => <PlayRow key={play.uuid} play={play} dated />)}
       </div>
       {pager}
     </>
