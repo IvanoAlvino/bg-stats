@@ -156,7 +156,7 @@ export function LibraryView() {
     if (
       (view.kind === "Cooperative" && !game.cooperative) ||
       (view.kind === "Base games" && !game.base) ||
-      (view.kind === "Expansions" && !game.expansion)
+      (view.kind === "Expansions" && (!game.expansion || game.base))
     )
       return false;
     if (
@@ -444,7 +444,7 @@ export function LibraryView() {
                     <small>
                       {[
                         g.year,
-                        g.expansion ? "Expansion" : "",
+                        g.expansion && !g.base ? "Expansion" : "",
                         g.cooperative ? "Cooperative" : "",
                         g.playerRange && g.playerRange + " players",
                       ]
