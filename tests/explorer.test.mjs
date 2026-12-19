@@ -36,19 +36,14 @@ test("a dual title can have multiple independent editions and collection statuse
   assert.equal(g.copies[1].edition, "Travel");
   assert.equal(g.copies[0].price, "7.25");
   assert.equal(g.copies[0].uuid, lib.plays[0].copyUuid);
-  for (const tab of [
-    "All",
-    "Owned",
-    "Played",
-    "Previously owned",
-    "Wishlist",
-    "Want to play",
-    "Expansions",
-    "Favorites",
-  ])
-    assert.equal(inTab(g, tab, true, true), true);
-  assert.equal(inTab(g, "Unplayed", true, false), false);
-  assert.equal(inTab(g, "Favorites", true, false), false);
+  for (const tab of ["All", "Owned", "Played", "Wishlist", "Want to play"])
+    assert.equal(inTab(g, tab, true), true);
+  assert.equal(inTab(g, "Unplayed", true), false);
+  // Owned includes games that you owned before.
+  const sold = { ...g, copies: [{ status: ["Previously owned"] }] };
+  assert.equal(inTab(sold, "Owned", false), true);
+  const wish = { ...g, copies: [{ status: ["Wishlist"] }] };
+  assert.equal(inTab(wish, "Owned", false), false);
 });
 test("expansion-only use matches filters and is counted once, ignored plays are separate", () => {
   const data = fixture();

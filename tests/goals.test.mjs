@@ -229,7 +229,6 @@ test("Discover explains its unfinished grid bonus and still honors hard choices"
     choices: {},
     plays: [],
     all: [],
-    stars: [],
     selectedGames: [],
     records: [],
     query: "",

@@ -1,52 +1,43 @@
-import { ArrowUpRight, Boxes, BookOpen, Puzzle, Layers3 } from "lucide-react";
-import {
-  collection,
-  scopes,
-  type Collection,
-  type Ownership,
-  type TitleList,
-} from "@/domain/collection";
-import { catalog, dateText } from "@/domain/workspace";
-import { useExplorer, Select, NoRows } from "../explorer/shared";
+import { ArrowUpRight, BookOpen, Puzzle, CircleDashed } from "lucide-react";
+import type { Collection, TitleList, Usage } from "@/domain/collection";
+import { dateText } from "@/domain/workspace";
+import { useExplorer, NoRows } from "../explorer/shared";
 import { useFormat } from "../analytics/shared";
 import { Art } from "../art";
 import { Copies, Acquisitions, Spending } from "./purchases";
-import Titles from "./titles";
-import { clear, useCollectionNavigation } from "./navigation";
+import { useCollection, useCollectionNavigation } from "./navigation";
 
 type Props = { data: Collection };
 function Overview({ data }: Props) {
   const { open, view } = useExplorer(),
     { percent, num } = useFormat();
-  const { titles, copies } = useCollectionNavigation();
+  const { library } = useCollectionNavigation();
   const { lists } = data;
+  // Each number opens the Library with the same titles.
+  const usage = (usage: Usage, sort?: string) =>
+    library({ usage, ...(sort ? { sort } : {}) });
+  const kind = (kind: string) => library({ kind });
   const cards = [
     {
       label: "Titles",
       value: data.titles.length,
       icon: BookOpen,
-      action: () => titles("All titles"),
-    },
-    {
-      label: "Copies",
-      value: data.copies.length,
-      icon: Boxes,
-      action: () => copies(),
+      action: () => library(),
     },
     {
       label: "Expansions",
       value: lists.Expansions.length,
       icon: Puzzle,
-      action: () => titles("Expansions"),
+      action: () => kind("Expansions"),
     },
     {
-      label: "Multiple copies",
-      value: lists["Multiple copies"].length,
-      icon: Layers3,
-      action: () => titles("Multiple copies"),
+      label: "Never played",
+      value: lists["Never played"].length,
+      icon: CircleDashed,
+      action: () => usage("Never played"),
     },
   ];
-  const segments: TitleList[] = [
+  const segments: Usage[] = [
     "Used in selection",
     "Unused in selection",
     "Never played",
@@ -55,7 +46,6 @@ function Overview({ data }: Props) {
     "Base games",
     "Expansions",
     "Cooperative",
-    "Multiple copies",
   ];
   const rediscover = [...lists["Highly rated, underplayed"]]
     .sort((a, b) => Number(b.game.rating) - Number(a.game.rating))
@@ -84,7 +74,7 @@ function Overview({ data }: Props) {
             <button
               className="collection-ring"
               aria-label="Show used titles"
-              onClick={() => titles("Used in selection")}
+              onClick={() => usage("Used in selection", "Most played")}
               style={{
                 background:
                   "conic-gradient(var(--accent) " +
@@ -102,7 +92,7 @@ function Overview({ data }: Props) {
                 <button
                   key={key}
                   className="collection-line"
-                  onClick={() => titles(key)}
+                  onClick={() => usage(key)}
                 >
                   {key === "Never played" ? "Never played · all time" : key}
                   <b>{lists[key].length}</b>
@@ -112,7 +102,7 @@ function Overview({ data }: Props) {
           </div>
           <button
             className="collection-action"
-            onClick={() => titles("Inactive")}
+            onClick={() => usage("Inactive", "Longest since played")}
           >
             {lists.Inactive.length} inactive for {view.inactiveDays ?? 365}+
             days <ArrowUpRight size={16} />
@@ -126,7 +116,7 @@ function Overview({ data }: Props) {
             <button
               className="collection-bar"
               key={key}
-              onClick={() => titles(key)}
+              onClick={() => kind(key)}
             >
               <span>{key}</span>
               <span className="collection-track">
@@ -168,7 +158,7 @@ function Overview({ data }: Props) {
           )}
           <button
             className="collection-action"
-            onClick={() => titles("Highly rated, underplayed")}
+            onClick={() => usage("Highly rated, underplayed", "Rating")}
           >
             Explore by rating <ArrowUpRight size={16} />
           </button>
@@ -179,58 +169,22 @@ function Overview({ data }: Props) {
 }
 
 export default function CollectionInsights() {
-  const { view, update, library, all, plays, today, prefs } = useExplorer();
-  const ownership = view.ownership ?? "Owned now";
-  const asOf = library.sample ? "2025-12-31" : today;
-  const data = collection(library.games ?? catalog(library).games, all, plays, {
-    ownership,
-    games: view.filters.games,
-    today: asOf,
-    days: view.inactiveDays ?? 365,
-    maxUses: view.maxUses ?? 5,
-  });
+  const { view, library, prefs } = useExplorer();
+  const { data, asOf } = useCollection();
   return (
     <div className="detail-stack collection">
-      <div className="collection-controls">
-        <Select
-          name="Ownership"
-          value={ownership}
-          choices={scopes}
-          set={(value) => update({ ...clear, ownership: value as Ownership })}
-        />
-      </div>
       <small>
-        Ownership reflects the imported copy statuses. The period applies to
-        usage and acquisition dates. Costs use all linked plays.{" "}
+        The period applies to usage and acquisition dates. Costs use all linked
+        plays.{" "}
         {library.sample &&
           "Sample activity through " + dateText(asOf, prefs) + "."}
       </small>
       {!data.titles.length ? (
         <article>
-          <NoRows>No copies match these games and ownership settings.</NoRows>
-          {ownership !== "Owned now" && (
-            <button
-              className="link"
-              onClick={() => update({ ownership: "Owned now" })}
-            >
-              Show owned copies
-            </button>
-          )}
+          <NoRows>No owned games match these filters.</NoRows>
         </article>
-      ) : view.section === "Utilization" ? (
-        view.titleList ? (
-          <>
-            <button
-              className="link"
-              onClick={() => update({ ...clear, titleList: undefined })}
-            >
-              ← Utilization overview
-            </button>
-            <Titles data={data} asOf={asOf} />
-          </>
-        ) : (
-          <Overview data={data} />
-        )
+      ) : view.section === "Library statistics" ? (
+        <Overview data={data} />
       ) : view.section === "Acquisitions" ? (
         <Acquisitions data={data} />
       ) : (

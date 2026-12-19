@@ -24,7 +24,6 @@ const find = (games, choices = {}, patch = {}) =>
     choices,
     plays: [],
     all: [],
-    stars: [],
     selectedGames: [],
     records: [],
     query: "",
@@ -107,7 +106,7 @@ test("expansion-only candidates need an owned recorded pairing or explicit unkno
     [],
   );
 });
-test("buy excludes owned titles and duplicate catalog matches, and explains favorite designers", () => {
+test("buy excludes owned titles and duplicate catalog matches, and earn wishlist weight", () => {
   const a = game(1, { bggId: 25, designerNames: ["Renée"] }),
     b = game(2, {
       copies: [{ status: ["Wishlist"] }],
@@ -117,10 +116,10 @@ test("buy excludes owned titles and duplicate catalog matches, and explains favo
   const result = find(
     [a, b, c],
     { scope: "Wishlist" },
-    { buy: true, stars: [a.uuid], query: "renee" },
+    { buy: true, query: "renee" },
   );
   assert.deepEqual(ids(result), [2]);
-  assert.match(result.matches[0].reasons.join(" "), /also designed Moon 1/);
+  assert.match(result.matches[0].reasons.join(" "), /On your wishlist/);
   assert.equal(find([a, c], {}, { buy: true }).pool, 0);
   const records = [{ uuid: c.uuid, id: 26, manual: true }];
   assert.deepEqual(ids(find([a, c], {}, { buy: true, records })), [3]);

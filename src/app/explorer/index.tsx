@@ -53,9 +53,6 @@ const Discover = dynamic(() => import("../discover"), {
 const CollectionInsights = dynamic(() => import("../collection"), {
   loading: loading("Loading collection…"),
 });
-const Matches = dynamic(() => import("../discover/matches"), {
-  loading: loading("Loading BoardGameGeek matches…"),
-});
 const Insights = dynamic(() => import("../analytics"), {
   loading: loading("Loading insights…"),
 });
@@ -263,8 +260,6 @@ function Page() {
     case "Games":
       return section === "Library" ? (
         <LibraryView />
-      ) : section === "BGG matches" ? (
-        <Matches />
       ) : (
         <CollectionInsights />
       );

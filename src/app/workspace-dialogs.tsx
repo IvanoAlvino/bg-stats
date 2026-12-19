@@ -7,6 +7,7 @@ import {
   Search,
   ArrowRight,
   ExternalLink,
+  RefreshCw,
 } from "lucide-react";
 import {
   type Catalog,
@@ -22,6 +23,7 @@ import {
 } from "@/domain/workspace";
 import type { Player } from "@/domain/preview";
 import { fileDate, type RankStatus } from "@/domain/rankings";
+import type { CatalogStatus } from "@/domain/catalog";
 
 export type EditorProps = {
   prefs: Preferences;
@@ -185,8 +187,9 @@ export function SettingsDialog({
   saving,
   close,
   connected,
-}: EditorProps & { connected: boolean }) {
-  const { favorites, savedFilters, ...current } = prefs;
+  revision,
+}: EditorProps & { connected: boolean; revision?: number }) {
+  const { savedFilters, ...current } = prefs;
   const [draft, setDraft] = useState(current);
   const [failed, setFailed] = useState(false);
   const fields = [
@@ -198,7 +201,7 @@ export function SettingsDialog({
     ["numberFormat", "Number format", numberFormats],
     ["currency", "Currency", Intl.supportedValuesOf("currency")],
   ] as const;
-  const example = { ...draft, favorites, savedFilters };
+  const example = { ...draft, savedFilters };
   return (
     <Modal title="Settings" close={close}>
       <form
@@ -265,6 +268,9 @@ export function SettingsDialog({
         </div>
       </form>
       {connected && <RankUpload prefs={prefs} />}
+      {connected && revision && (
+        <CatalogRefresh prefs={prefs} revision={revision} />
+      )}
     </Modal>
   );
 }
@@ -385,6 +391,93 @@ function RankUpload({ prefs }: { prefs: Preferences }) {
           </div>
         </li>
       </ol>
+      {message && <p role="status">{message}</p>}
+    </section>
+  );
+}
+
+// Settings › BoardGameGeek catalog. Gets community data for all matched
+// games again. Single matches are edited on the game page.
+function CatalogRefresh({
+  prefs,
+  revision,
+}: {
+  prefs: Preferences;
+  revision: number;
+}) {
+  const [status, setStatus] = useState<CatalogStatus | null>();
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [version, setVersion] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/bgg?revision=" + revision, {
+      cache: "no-store",
+      signal: controller.signal,
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then(setStatus, () => {
+        if (!controller.signal.aborted) setStatus(null);
+      });
+    return () => controller.abort();
+  }, [revision, version]);
+  const states = new Map<string, number>();
+  for (const r of status?.records ?? [])
+    states.set(r.state, (states.get(r.state) ?? 0) + 1);
+  async function refresh() {
+    setBusy(true);
+    setMessage("");
+    try {
+      const res = await fetch("/api/bgg/refresh", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ revision }),
+      });
+      if (res.status === 409)
+        setMessage("Library changed. Reload to continue.");
+      else if (!res.ok) throw Error();
+      else {
+        setMessage("Catalog refresh started.");
+        setVersion((v) => v + 1);
+      }
+    } catch {
+      setMessage(
+        "Couldn’t update the catalog. Check the connection and try again.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section className="rank-upload">
+      <h3>BoardGameGeek catalog</h3>
+      <p>
+        {status?.enabled
+          ? "Gets community ratings, weight and artwork for all matched games. Only public game IDs are sent to BGG."
+          : "Live access is disabled. Community ratings, weight and artwork are unavailable."}
+      </p>
+      <small>
+        {status
+          ? [
+              numberText(status.records.length, prefs) + " matched",
+              ...[...states].map(
+                ([state, n]) => numberText(n, prefs) + " " + state,
+              ),
+            ].join(" · ")
+          : status === null
+            ? "Catalog unavailable."
+            : "Checking…"}
+      </small>
+      <div className="toolbar">
+        <button
+          type="button"
+          className="primary"
+          disabled={!status?.enabled || busy || !status.records.length}
+          onClick={refresh}
+        >
+          <RefreshCw size={16} /> {busy ? "Refreshing…" : "Refresh catalog"}
+        </button>
+      </div>
       {message && <p role="status">{message}</p>}
     </section>
   );

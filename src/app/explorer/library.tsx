@@ -1,9 +1,18 @@
-import { Grid2X2, LibraryBig, List, Table2, Settings2 } from "lucide-react";
+import { useEffect, useRef } from "react";
+import {
+  Grid2X2,
+  List,
+  Table2,
+  Settings2,
+  SlidersHorizontal,
+  X,
+} from "lucide-react";
 import { Art } from "../art";
 import { useCommunity } from "../discover/catalog";
+import { useCollection } from "../collection/navigation";
 import type { Game, Play } from "@/domain/preview";
 import { libraryTabs, gameHistory, inTab } from "@/domain/explorer";
-import { firstPlays } from "@/domain/analytics";
+import { usageIds, usages, type Usage } from "@/domain/collection";
 import {
   dateText,
   keyFor,
@@ -12,13 +21,13 @@ import {
 } from "@/domain/workspace";
 import {
   Find,
-  Select,
-  Favorite,
+  LabeledSelect,
   LinkTo,
   NoRows,
   useExplorer,
   usePage,
 } from "./shared";
+import type { View } from "../use-navigation";
 
 export function ownership(game: Game) {
   const statuses = new Set(game.copies?.flatMap((c) => c.status));
@@ -29,6 +38,7 @@ const columns = [
   "Players",
   "Time",
   "Plays",
+  "Lifetime plays",
   "Last played",
   "Ownership",
   "Rating",
@@ -40,36 +50,113 @@ const modes = [
   ["Grid", Grid2X2],
   ["List", List],
   ["Table", Table2],
-  ["Shelf", LibraryBig],
 ] as const;
+const kinds = ["Base games", "Expansions", "Cooperative"];
+const ratings = ["Rated", "Unrated"];
+const sorts = [
+  "Title",
+  "Most played",
+  "Fewest played",
+  "Last played",
+  "Longest since played",
+  "Year",
+  "Rating",
+];
+
+// One row of single-choice pills in the Refine panel. "Any" clears it.
+function Pick({
+  label,
+  options,
+  value,
+  set,
+  names = {},
+}: {
+  label: string;
+  options: readonly string[];
+  value?: string;
+  set: (v?: string) => void;
+  names?: Record<string, string>;
+}) {
+  return (
+    <div className="toggles" role="group" aria-label={label}>
+      <span>{label}</span>
+      {["", ...options].map((o) => (
+        <button
+          key={o}
+          aria-pressed={(value ?? "") === o}
+          onClick={() => set(o || undefined)}
+        >
+          {o ? (names[o] ?? o) : "Any"}
+        </button>
+      ))}
+    </div>
+  );
+}
+function Limit({
+  label,
+  value,
+  min,
+  set,
+}: {
+  label: string;
+  value: number;
+  min: number;
+  set: (n: number) => void;
+}) {
+  return (
+    <input
+      aria-label={label}
+      type="number"
+      min={min}
+      max={99999}
+      defaultValue={value}
+      onChange={(e) => {
+        if (e.target.validity.valid && e.target.value)
+          set(e.target.valueAsNumber);
+      }}
+      onBlur={(e) => (e.target.value = String(value))}
+    />
+  );
+}
+
 export function LibraryView() {
-  const { view, update, library, plays, all, stars, open, prefs } =
-    useExplorer();
+  const { view, update, library, plays, all, open, prefs } = useExplorer();
   const { mode, filters: f, tab, sort, query } = view;
   const history = gameHistory(plays);
-  // Games that I played for the first time in the selection.
-  const first = firstPlays(all, library.me);
-  const fresh = new Set(
-    plays.filter((p) => first.has(p)).map((p) => p.game.id),
-  );
+  const lifetime = gameHistory(all.filter((p) => !p.ignored));
+  const { data } = useCollection();
+  const days = view.inactiveDays ?? 365,
+    maxUses = view.maxUses ?? 5;
+  const usageNames: Record<Usage, string> = {
+    "Used in selection": "Used in selection",
+    "Unused in selection": "Unused in selection",
+    "Never played": "Never played",
+    Inactive: "Inactive " + days + "+ days",
+    "Highly rated, underplayed": "Highly rated, ≤ " + maxUses + " plays",
+  };
+  const usage = view.usage && usageIds(data, view.usage);
   const games = library.games ?? [...new Set(library.plays.map((p) => p.game))];
-  const favorite = (game: Game) => stars.includes(keyFor(game));
   const { community } = useCommunity();
   const bgg = (g: Game) => (g.uuid ? community.get(g.uuid) : undefined);
+  // A usage refinement already says which games show, also games without
+  // plays in the filters.
   const requiresHistory =
-    f.players.length ||
-    f.locations.length ||
-    f.mode !== "Any" ||
-    f.minMinutes ||
-    f.maxMinutes ||
-    f.minPlayers ||
-    f.maxPlayers;
+    !usage &&
+    (f.players.length ||
+      f.locations.length ||
+      f.mode !== "Any" ||
+      f.minMinutes ||
+      f.maxMinutes ||
+      f.minPlayers ||
+      f.maxPlayers);
   const matches = games.filter((game) => {
     if (f.games.length && !f.games.includes(keyFor(game))) return false;
     if (requiresHistory && !history.has(game.id)) return false;
+    if (usage && !usage.has(game.id)) return false;
     if (
       (view.kind === "Cooperative" && !game.cooperative) ||
-      (view.kind === "Base games" && !game.base)
+      (view.kind === "Base games" && !game.base) ||
+      (view.kind === "Expansions" && !game.expansion)
     )
       return false;
     if (
@@ -88,17 +175,23 @@ export function LibraryView() {
   });
   const tabs = libraryTabs.map((name) => ({
     name,
-    games: matches.filter((g) =>
-      inTab(g, name, history.has(g.id), favorite(g), fresh.has(g.id)),
-    ),
+    games: matches.filter((g) => inTab(g, name, history.has(g.id))),
   }));
-  const selected = tabs.find((t) => t.name === tab)!.games;
+  const selected = tabs.find((t) => t.name === tab)?.games ?? matches;
   function metric(g: Game) {
+    const day = (p?: Play) => Number(p?.date.replaceAll("-", "") ?? 0);
     switch (sort) {
       case "Most played":
         return history.get(g.id)?.length ?? 0;
+      case "Fewest played":
+        return -(history.get(g.id)?.length ?? 0);
       case "Last played":
-        return Number(history.get(g.id)?.[0].date.replaceAll("-", "") ?? 0);
+        return day(history.get(g.id)?.[0]);
+      // Oldest last play first. Never played titles go last.
+      case "Longest since played": {
+        const last = lifetime.get(g.id)?.[0];
+        return last ? -day(last) : -Infinity;
+      }
       case "Year":
         return Number(g.year ?? 0);
       case "Rating":
@@ -124,6 +217,7 @@ export function LibraryView() {
       game.playerRange,
       game.timeRange && game.timeRange + " min",
       uses.length,
+      lifetime.get(game.id)?.length ?? 0,
       uses.length ? dateText(uses[0].date, prefs) : undefined,
       ownership(game),
       game.rating,
@@ -133,9 +227,35 @@ export function LibraryView() {
         numberText(Math.round(bgg(game)!.average! * 100) / 100, prefs),
     ];
   }
+  const chips: { label: string; clear: Partial<View> }[] = [
+    ...(view.kind ? [{ label: view.kind, clear: { kind: "" } }] : []),
+    ...(view.rating ? [{ label: view.rating, clear: { rating: "" } }] : []),
+    ...(view.usage
+      ? [{ label: usageNames[view.usage], clear: { usage: undefined } }]
+      : []),
+  ];
+  const refine = useRef<HTMLDetailsElement>(null);
+  // The Refine panel closes on a click outside it or on Escape.
+  useEffect(() => {
+    const close = (e: Event) => {
+      const panel = refine.current;
+      if (!panel?.open) return;
+      const outside =
+        e instanceof KeyboardEvent
+          ? e.key === "Escape"
+          : !panel.contains(e.target as Node);
+      if (outside) panel.open = false;
+    };
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, []);
   return (
     <>
-      <div className="library-tabs">
+      <div className="library-tabs" role="group" aria-label="Collection status">
         {tabs.map((t) => (
           <button
             key={t.name}
@@ -147,32 +267,68 @@ export function LibraryView() {
           </button>
         ))}
       </div>
-      <div className="toolbar">
+      <div className="toolbar library-toolbar">
         <Find placeholder="Title, designer or edition" />
-        <Select
-          name="Game type"
-          value={view.kind}
-          choices={["Any type", "Cooperative", "Base games"]}
-          set={(kind) => update({ kind })}
-        />
-        <Select
-          name="Rating availability"
-          value={view.rating}
-          choices={["All ratings", "Rated", "Unrated"]}
-          set={(rating) => update({ rating })}
-        />
-        <Select
-          name="Sort games"
+        <details className="refine" ref={refine}>
+          <summary aria-label="Refine the list">
+            <SlidersHorizontal size={16} />
+            Refine
+            {!!chips.length && <b>{chips.length}</b>}
+          </summary>
+          <div className="refine-panel">
+            <Pick
+              label="Type"
+              options={kinds}
+              value={view.kind}
+              set={(kind = "") => update({ kind })}
+            />
+            <Pick
+              label="Rating"
+              options={ratings}
+              value={view.rating}
+              set={(rating = "") => update({ rating })}
+            />
+            <Pick
+              label="Usage"
+              options={usages}
+              value={view.usage}
+              names={usageNames}
+              set={(usage) => update({ usage: usage as Usage | undefined })}
+            />
+            {view.usage === "Inactive" && (
+              <label className="refine-limit">
+                Not played for at least{" "}
+                <Limit
+                  label="Inactive days"
+                  min={1}
+                  value={days}
+                  set={(inactiveDays) => update({ inactiveDays })}
+                />{" "}
+                days
+              </label>
+            )}
+            {view.usage === "Highly rated, underplayed" && (
+              <label className="refine-limit">
+                Top quarter by rating, up to{" "}
+                <Limit
+                  label="Maximum lifetime plays"
+                  min={0}
+                  value={maxUses}
+                  set={(maxUses) => update({ maxUses })}
+                />{" "}
+                lifetime plays
+              </label>
+            )}
+          </div>
+        </details>
+        <LabeledSelect
+          sort
+          label="Sort by"
           value={sort}
-          choices={[
-            "Title",
-            "Most played",
-            "Last played",
-            "Year",
-            "Rating",
-            ...(community.size ? ["BGG rank"] : []),
-          ]}
           set={(sort) => update({ sort })}
+          choices={[...sorts, ...(community.size ? ["BGG rank"] : [])].map(
+            (s) => ({ value: s, label: s }),
+          )}
         />
         <div className="tabs modes" aria-label="Library layout" role="group">
           {modes.map(([name, Icon]) => (
@@ -188,6 +344,27 @@ export function LibraryView() {
           ))}
         </div>
       </div>
+      {!!chips.length && (
+        <div className="chips library-chips">
+          <small>In this list</small>
+          {chips.map(({ label, clear }) => (
+            <button
+              key={label}
+              aria-label={"Remove " + label}
+              onClick={() => update(clear)}
+            >
+              {label}
+              <X size={14} />
+            </button>
+          ))}
+          <button
+            className="link"
+            onClick={() => update({ kind: "", rating: "", usage: undefined })}
+          >
+            Clear
+          </button>
+        </div>
+      )}
       {mode === "Table" && (
         <details className="column-options">
           <summary>
@@ -232,7 +409,6 @@ export function LibraryView() {
                   .map((c) => (
                     <th key={c}>{c}</th>
                   ))}
-                <th>Favorite</th>
               </tr>
             </thead>
             <tbody>
@@ -247,9 +423,6 @@ export function LibraryView() {
                         <td key={i}>{value ?? "—"}</td>
                       ),
                   )}
-                  <td>
-                    <Favorite game={g} />
-                  </td>
                 </tr>
               ))}
             </tbody>
@@ -289,7 +462,6 @@ export function LibraryView() {
                     {ownership(g) !== "—" && <small>{ownership(g)}</small>}
                   </span>
                 </button>
-                <Favorite game={g} />
               </div>
             );
           })}
@@ -297,8 +469,8 @@ export function LibraryView() {
       )}
       {pager}
       <p className="caption">
-        Play counts include expansion uses once per play within the current
-        filters. Ownership reflects the latest import.
+        Plays follow the global filters and include expansion uses once per
+        play. Lifetime plays and usage refinements use the full history.
       </p>
     </>
   );

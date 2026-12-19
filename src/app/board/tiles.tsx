@@ -94,7 +94,6 @@ function follow(
 ) {
   const library = { section: "Library", sort: "Most played" };
   if (key === "games") board.show("Games", filters, library, "Played");
-  else if (key === "first") board.show("Games", filters, library, "New");
   else if (key === "players")
     board.show("Players", filters, { section: "Directory" });
   else if (key === "days")

@@ -4,6 +4,7 @@ import {
   collection,
   costs,
   acquisitions,
+  usageIds,
   amountText,
   compareCost,
   priceUnits,
@@ -44,7 +45,6 @@ const data = (games, history = [], selection = history, patch = {}) =>
     maxUses: 5,
     days: 365,
     games: [],
-    ownership: "Owned now",
     ...patch,
   });
 
@@ -54,7 +54,6 @@ test("ownership counts titles once and keeps expansion-only uses distinct from c
   const result = data(games, plays);
   assert.equal(result.titles.length, 3);
   assert.equal(result.copies.length, 4);
-  assert.equal(result.lists["Multiple copies"].length, 1);
   assert.equal(result.lists.Expansions.length, 1);
   assert.equal(result.titles[1].primary.length, 0);
   assert.equal(result.titles[1].expansions.length, 1);
@@ -70,7 +69,7 @@ test("ownership counts titles once and keeps expansion-only uses distinct from c
   assert.equal(filtered.utilization, 1);
   assert.equal(filtered.titles.length, 1);
 });
-test("previously owned copies and overlapping statuses count once in their respective scopes", () => {
+test("the collection holds current and previous copies, each copy once", () => {
   const item = game(1, {
     copies: [
       copy("sold", { status: ["Previously owned"] }),
@@ -78,15 +77,7 @@ test("previously owned copies and overlapping statuses count once in their respe
       copy("wish", { status: ["Wishlist"] }),
     ],
   });
-  assert.equal(data([item]).copies.length, 1);
-  assert.equal(
-    data([item], [], [], { ownership: "Previously owned" }).copies.length,
-    2,
-  );
-  assert.equal(
-    data([item], [], [], { ownership: "Current and previous" }).copies.length,
-    2,
-  );
+  assert.equal(data([item]).copies.length, 2);
   assert.equal(data([game(2, { copies: [] })]).utilization, undefined);
   assert.equal(data([item], [], [], { games: ["missing"] }).titles.length, 0);
 });
@@ -238,4 +229,18 @@ test("price and rate sorting keeps currencies separate and unknown costs last", 
       .map((e) => e.copy.uuid);
   assert.deepEqual(sorted("price"), ["one", "two", "u", "n", "x"]);
   assert.deepEqual(sorted("perPlay").slice(0, 2), ["two", "one"]);
+});
+test("usage refinements return the game ids of their collection list", () => {
+  const played = game(1, { rating: "9" }),
+    unplayed = game(2, { rating: "8" }),
+    wish = game(3, { copies: [copy("w", { status: ["Wishlist"] })] });
+  const plays = [play("p", { game: played, copyUuid: "copy-1" })];
+  const result = data([played, unplayed, wish], plays);
+  assert.deepEqual([...usageIds(result, "Used in selection")], [1]);
+  assert.deepEqual([...usageIds(result, "Never played")], [2]);
+  assert.deepEqual([...usageIds(result, "Inactive")], [1]);
+  assert.deepEqual(
+    [...usageIds(result, "Highly rated, underplayed")].sort(),
+    [1],
+  );
 });

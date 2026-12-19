@@ -117,7 +117,6 @@ export default function Dashboard({
   const [board, setBoard] = useState(initialBoard);
   const [previewBoard, setPreviewBoard] = useState(initialDashboard);
 
-  const [localStars, setLocalStars] = useState<string[]>([]);
   const [panel, setPanel] = useState<
     "search" | "settings" | "filters" | "custom"
   >();
@@ -214,20 +213,7 @@ export default function Dashboard({
       activityDate: undefined,
       sessionPlay: undefined,
       acquisitionPeriod: undefined,
-      moneyGroup: undefined,
     });
-  }
-  const stars = temp ? localStars : prefs.favorites;
-  async function favorite(game: Game) {
-    const id = keyFor(game);
-    const next = stars.includes(id)
-      ? stars.filter((v) => v !== id)
-      : [...stars, id];
-    if (temp) setLocalStars(next);
-    else if (!(await save({ favorites: next })))
-      setError(
-        "Couldn’t update favorites. Check your connection or the 1,500 favorite limit.",
-      );
   }
   async function save(patch: Partial<Preferences>) {
     setSaving(true);
@@ -284,8 +270,6 @@ export default function Dashboard({
     plays: plays,
     bounds: bounds,
     prefs: prefs,
-    favorite: favorite,
-    stars: stars,
     saving: saving,
     revision: temp ? undefined : saved?.info.revision,
   };
@@ -558,7 +542,7 @@ export default function Dashboard({
                 }
                 collection={(selection) =>
                   navigate("Games", undefined, "All", undefined, selection, {
-                    section: "Utilization",
+                    section: "Library statistics",
                   })
                 }
                 insights={(selection) =>
@@ -578,7 +562,6 @@ export default function Dashboard({
                     onClick={() => {
                       setLocalCorrections([]);
                       setTemp(undefined);
-                      setLocalStars([]);
                       reset(!saved);
                     }}
                   >
@@ -608,14 +591,17 @@ export default function Dashboard({
               setPreviewReports({ revision: 0, templates: [] });
               setTemp(lib);
               setPreviewBoard(initialDashboard());
-              setLocalStars([]);
               reset(false);
               setModal(undefined);
             }}
           />
         )}
         {panel === "settings" && (
-          <SettingsDialog {...editor} connected={connected} />
+          <SettingsDialog
+            {...editor}
+            connected={connected}
+            revision={temp ? undefined : saved?.info.revision}
+          />
         )}
         {panel === "search" && (
           <SearchDialog items={items} choose={choose} close={close} />

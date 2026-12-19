@@ -2,20 +2,9 @@ import type { Copy, Game, Play } from "./preview";
 import type { Bounds } from "./analytics";
 import { keyFor, type Preferences } from "./workspace.ts";
 
-export const scopes = [
-  "Owned now",
-  "Previously owned",
-  "Current and previous",
-] as const;
-export type Ownership = (typeof scopes)[number];
-function includesCopy(c: Copy, scope: Ownership) {
-  const current = c.status.includes("Owned");
-  const previous = c.status.includes("Previously owned");
-  return scope === "Owned now"
-    ? current
-    : scope === "Previously owned"
-      ? previous
-      : current || previous;
+// The collection is every copy that you own now or owned before.
+export function inCollection(c: Copy) {
+  return c.status.includes("Owned") || c.status.includes("Previously owned");
 }
 
 // Use the same six decimal places as GameCopy.price. Never round a purchase
@@ -161,7 +150,6 @@ function indexPlays(plays: Play[]) {
 }
 
 type Options = {
-  ownership: Ownership;
   games: string[];
   today: string;
   days: number;
@@ -179,7 +167,7 @@ export function collection(
   const titles = games.flatMap((game) => {
     if (allowed.size && !allowed.has(keyFor(game))) return [];
     const copies = (game.copies ?? []).flatMap((copy, index) => {
-      if (!includesCopy(copy, options.ownership)) return [];
+      if (!inCollection(copy)) return [];
       const linked = (lifetime.byCopy.get(copy.uuid) ?? []).filter(
         (p) => p.game.id === game.id,
       );
@@ -223,7 +211,6 @@ export function collection(
     "Base games": titles.filter((t) => t.game.base),
     Expansions: titles.filter((t) => t.game.expansion),
     Cooperative: titles.filter((t) => t.game.cooperative),
-    "Multiple copies": titles.filter((t) => t.copies.length > 1),
   };
   return {
     titles,
@@ -237,3 +224,16 @@ export function collection(
 }
 export type Collection = ReturnType<typeof collection>;
 export type TitleList = keyof Collection["lists"];
+
+// Usage refinements of the Library. Each one is a list of collection titles.
+export const usages = [
+  "Used in selection",
+  "Unused in selection",
+  "Never played",
+  "Inactive",
+  "Highly rated, underplayed",
+] as const satisfies readonly TitleList[];
+export type Usage = (typeof usages)[number];
+export function usageIds(data: Collection, usage: Usage) {
+  return new Set(data.lists[usage].map((t) => t.game.id));
+}

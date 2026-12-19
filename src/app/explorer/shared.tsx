@@ -51,8 +51,6 @@ export type ExplorerProps = {
   plays: Play[];
   bounds: { start: string; end: string };
   prefs: Preferences;
-  stars: string[];
-  favorite: (game: Game) => void;
   saving: boolean;
   revision?: number;
 };
@@ -67,21 +65,6 @@ export function duration(minutes: number) {
         .filter(Boolean)
         .join(" ")
     : "—";
-}
-export function Favorite({ game }: { game: Game }) {
-  const { favorite, stars, saving } = useExplorer();
-  const active = stars.includes(keyFor(game));
-  return (
-    <button
-      aria-pressed={active}
-      disabled={saving}
-      className="star icon"
-      onClick={() => favorite(game)}
-      aria-label={"Favorite " + game.name}
-    >
-      <Star size={17} fill={active ? "currentColor" : "none"} />
-    </button>
-  );
 }
 export function Find({ placeholder }: { placeholder: string }) {
   const { view, update } = useExplorer();
@@ -221,8 +204,9 @@ export function NoRows({ children }: { children: ReactNode }) {
             role: "",
             expansion: "",
             notes: false,
-            rating: "All ratings",
-            kind: "Any type",
+            rating: "",
+            kind: "",
+            usage: undefined,
             status: "Active",
           })
         }
