@@ -17,7 +17,6 @@ import {
   averageMinutes,
   byPlayerCount,
   distribution,
-  scoreGroups,
   scoring,
   scoreSummary,
 } from "../src/domain/scores.ts";
@@ -248,16 +247,15 @@ test("distribution and compatible categories retain zero, separate rounds and sk
     assert.equal(cells[0].value, 0);
     assert.equal(cells[0].won, true);
   }
-  assert.equal(
-    scoreGroups([
-      p,
-      { ...p, template: "v2" },
-      { ...p, variant: "2" },
-      { ...p, board: "Lake" },
-      { ...p, scoring: "2" },
-    ]).size,
-    5,
+  assert.deepEqual(
+    [...result.categories.values()].map((cells) => cells[0].label),
+    ["Points / Gems", "Rounds · Points / Gems"],
   );
+  const unnamed = scoring(
+    [p],
+    new Map([["p", [{ ...row, section: "Group 1", label: "Scoring track" }]]]),
+  );
+  assert.equal([...unnamed.categories.values()][0][0].label, "Scoring track");
 });
 
 test("projection preserves scoring direction, game team defaults, manual overrides and sheet versions", () => {

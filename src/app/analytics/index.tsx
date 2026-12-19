@@ -48,7 +48,10 @@ export function useGame(choices: Play[]) {
         onChange={(e) =>
           update({
             analysisGame: Number(e.target.value),
-            scoreGroup: undefined,
+            scorePlayers: undefined,
+            scoreBoard: undefined,
+            scoreVariant: undefined,
+            scoreExpansion: undefined,
             ratingPlayer: undefined,
           })
         }
@@ -86,9 +89,12 @@ export function RankingsPage() {
 export function Results({
   rows,
   teams,
+  merged,
 }: {
   rows: Appearance[];
   teams: boolean;
+  /** Individual and team plays in one table. */
+  merged?: boolean;
 }) {
   const { num } = useFormat(),
     { open } = useExplorer();
@@ -96,14 +102,20 @@ export function Results({
     (a, b) => b.length - a.length || summary(b).wins - summary(a).wins,
   );
   if (!people.length) return null;
-  const title = teams ? "Team results by player" : "Individual results";
+  const title = merged
+    ? "Results by player"
+    : teams
+      ? "Team results by player"
+      : "Individual results";
   return (
     <article>
       <h2>{title}</h2>
       <p>
-        {teams
-          ? "Each teammate receives their side’s result. Expectations use the number of opposing sides plus one."
-          : "Shared victories count as wins. Adjusted wins split credit equally between winners, then subtract the expected share for each contest."}
+        {merged
+          ? "Shared victories count as wins. In a team play, each teammate receives the result of the team. Adjusted wins split credit equally between winners, then subtract the expected share for each contest."
+          : teams
+            ? "Each teammate receives their side’s result. Expectations use the number of opposing sides plus one."
+            : "Shared victories count as wins. Adjusted wins split credit equally between winners, then subtract the expected share for each contest."}
       </p>
       <Table
         name={title}

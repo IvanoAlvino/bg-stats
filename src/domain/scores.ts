@@ -25,20 +25,6 @@ export function distribution(values: number[]) {
         : undefined,
   };
 }
-export function scoreGroups(plays: Play[]) {
-  return groupBy(plays, (p) =>
-    JSON.stringify([
-      p.game.id,
-      p.template,
-      p.variant,
-      p.scoring,
-      p.coop,
-      !!p.teams,
-      p.players.length === 1,
-      p.board,
-    ]),
-  );
-}
 export function scoring(plays: Play[], sheets: Map<string, SheetRow[]>) {
   const observations = plays.flatMap((play) => {
     const { sides } = contest(play);
@@ -73,8 +59,13 @@ export function scoring(plays: Play[], sheets: Map<string, SheetRow[]>) {
               : participants.get(cell.position);
           const value = numeric(cell.value);
           if (!o || value === undefined) return [];
+          // "Group 1" is the default name of a group without a name. It says
+          // nothing, so only a named group or a round shows before the row.
+          const named = row.round || !/^Group \d+$/.test(row.section);
           const label =
-            (row.round ? "Rounds · " : "") + row.section + " / " + row.label;
+            (row.round ? "Rounds · " : "") +
+            (named ? row.section + " / " : "") +
+            row.label;
           return [
             {
               ...o,
