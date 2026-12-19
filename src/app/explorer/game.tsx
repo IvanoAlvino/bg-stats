@@ -484,7 +484,6 @@ function Record({ game, data }: { game: Game; data: Data }) {
 }
 
 function AtTheTable({ data }: { data: Data }) {
-  const places = byFrequency(data.lifetime, (p) => (p.place ? [p.place] : []));
   return (
     <article>
       <h2>At the table</h2>
@@ -498,23 +497,11 @@ function AtTheTable({ data }: { data: Data }) {
           </div>
         ))}
       </div>
-      <p className="table-notes">
-        {data.commonCount !== undefined && (
-          <>Most often played with {plural(data.commonCount, "player")}. </>
-        )}
-        {!!places.length && (
-          <>
-            Played at{" "}
-            {places.slice(0, 3).map(({ item, count }, i) => (
-              <span key={item.id}>
-                {i > 0 && ", "}
-                <LinkTo kind="locations" item={item} /> ({count})
-              </span>
-            ))}
-            .
-          </>
-        )}
-      </p>
+      {data.commonCount !== undefined && (
+        <p className="table-notes">
+          Most often played with {plural(data.commonCount, "player")}.
+        </p>
+      )}
     </article>
   );
 }
@@ -861,6 +848,8 @@ export function GameProfile({ game }: { game: Game }) {
   const hosts = byFrequency(data.asExpansion, (p) => [p.game]);
   // For a pure expansion, the statistics are the plays of its base game.
   const { host } = data;
+  // Each location of the lifetime history, the most used first.
+  const places = byFrequency(data.lifetime, (p) => (p.place ? [p.place] : []));
   const subject = host ?? game;
   // The statistics use these plays in the global filters, oldest first.
   // The score filters narrow them more.
@@ -982,6 +971,9 @@ export function GameProfile({ game }: { game: Game }) {
             </div>
             <div>
               <AtTheTable data={data} />
+              {!!places.length && (
+                <Ranking title="Locations" kind="locations" items={places} />
+              )}
               {!scope.scoped.length && recent}
               {!!hosts.length && (
                 <Ranking title="Used with" kind="games" items={hosts} />

@@ -105,7 +105,6 @@ function Overview({ data }: Props) {
             days <ArrowUpRight size={16} />
           </button>
         </article>
-        <Spending data={data} />
         <article>
           <h2>Composition</h2>
           <p>A title can belong to more than one group.</p>
@@ -161,6 +160,7 @@ function Overview({ data }: Props) {
           </button>
         </article>
       </div>
+      <Acquisitions data={data} />
     </>
   );
 }
@@ -182,10 +182,11 @@ export default function CollectionInsights() {
         </article>
       ) : view.section === "Library statistics" ? (
         <Overview data={data} />
-      ) : view.section === "Acquisitions" ? (
-        <Acquisitions data={data} />
       ) : (
-        <Copies data={data} />
+        <>
+          <Spending data={data} />
+          <Copies data={data} />
+        </>
       )}
     </div>
   );

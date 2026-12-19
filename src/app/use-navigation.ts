@@ -18,7 +18,7 @@ export type Page =
 // One list of tabs for each page. Pages without an entry have no tabs.
 export const sections: Partial<Record<Page, readonly string[]>> = {
   Plays: ["History", "Calendar", "Sessions", "Locations"],
-  Games: ["Library", "Library statistics", "Cost statistics", "Acquisitions"],
+  Games: ["Library", "Library statistics", "Cost statistics"],
   Players: ["Directory", "Rankings", "Groups"],
   Insights: [
     "Win rates",

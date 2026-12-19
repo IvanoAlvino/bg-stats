@@ -8,8 +8,6 @@ export const periods = [
   "Last 30 days",
   "Last 90 days",
   "Last 365 days",
-  "Previous month",
-  "Previous year",
   "Custom",
 ] as const;
 export const dimensions = ["games", "players", "locations"] as const;
@@ -211,10 +209,6 @@ export function dateBounds(
       return { start: f.start, end: f.end };
     case "Today":
       return current(today);
-    case "Previous month":
-      return { start: at(m - 1), end: at(m, 0) };
-    case "Previous year":
-      return { start: at(-12), end: at(0, 0) };
     case "All time":
       return { start: "", end: "" };
     default:

@@ -25,9 +25,7 @@ export function comparisonBounds(
   if (!start || !end || comparison === "Off") return;
   if (comparison === "Last year")
     return { start: shiftMonth(start, -12), end: shiftMonth(end, -12) };
-  if (period === "Previous month")
-    return { start: shiftMonth(start, -1), end: shiftDay(start, -1) };
-  if (period === "Previous year" || /^\d{4}$/.test(period))
+  if (/^\d{4}$/.test(period))
     return { start: shiftMonth(start, -12), end: shiftDay(start, -1) };
   const days = 1 + (Date.parse(end) - Date.parse(start)) / 86400000;
   return { start: shiftDay(start, -days), end: shiftDay(start, -1) };

@@ -201,10 +201,8 @@ export function calendarMode(
     Today: "Week",
     "Last 7 days": "Week",
     "Last 30 days": "Month",
-    "Previous month": "Month",
     "Last 90 days": "Year",
     "Last 365 days": "Year",
-    "Previous year": "Year",
   };
   if (named[period]) return named[period];
   if (!bounds.start || !bounds.end) return "Lifetime";
