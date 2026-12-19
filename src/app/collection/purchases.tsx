@@ -19,8 +19,10 @@ import {
 } from "../explorer/shared";
 import { Art } from "../art";
 import { useCollectionNavigation } from "./navigation";
+import { rememberSort, sortChoices, storedSort } from "../sort-memory";
 
 type Props = { data: Collection };
+const costList = "Games/Cost statistics";
 const groups: Record<string, (e: Edition) => boolean> = {
   "All copies": () => true,
   "Known prices": (e) => e.price !== undefined,
@@ -48,55 +50,18 @@ export function useAmounts() {
   return { money };
 }
 
-export function Spending({ data }: Props) {
-  const { copies } = useCollectionNavigation(),
-    { money } = useAmounts();
-  const s = data.spend;
-  return (
-    <article>
-      <h2>Recorded spending</h2>
-      <p>
-        {s.priced} of {data.copies.length} copies priced · all acquisition dates
-      </p>
-      <div className="collection-totals">
-        {s.totals.map(([code, { total, count }]) => (
-          <div key={code} className="collection-line">
-            <span>
-              {code}
-              <small>
-                {count} priced {count === 1 ? "copy" : "copies"}
-              </small>
-            </span>
-            <strong>{money(total, code)}</strong>
-          </div>
-        ))}
-      </div>
-      {!s.totals.length && <p>No priced copies with a known currency.</p>}
-      <div className="collection-tags">
-        {(
-          [
-            ["Known prices", s.priced],
-            ["Free", s.free],
-            ["Unknown price", s.unknown],
-          ] as const
-        ).map(([name, n]) => (
-          <button key={name} onClick={() => copies(name)}>
-            {name} · {n}
-          </button>
-        ))}
-      </div>
-    </article>
-  );
-}
-
 export function Copies({ data }: Props) {
   const { view, prefs, update, open, bounds } = useExplorer(),
     { money } = useAmounts();
   const group = view.copyGroup ?? "All copies";
   const term = normalizeSearch(view.query);
+  // A selection on this visit, then the order for one acquisition period,
+  // then the order that the user selected last.
   const sort =
     view.collectionSort ??
-    (view.acquisitionPeriod ? "Newest acquisition" : "Title");
+    (view.acquisitionPeriod
+      ? "Newest acquisition"
+      : (storedSort(costList) ?? "Title"));
   const candidates = view.acquisitionPeriod
     ? acquisitions(data.copies, bounds, view.granularity ?? "Year").rows
     : data.copies;
@@ -145,15 +110,11 @@ export function Copies({ data }: Props) {
         <Select
           name="Sort copies"
           value={sort}
-          choices={[
-            "Title",
-            "Newest acquisition",
-            "Most hours",
-            "Highest price",
-            "Highest cost per play",
-            "Highest cost per hour",
-          ]}
-          set={(collectionSort) => update({ collectionSort })}
+          choices={[...sortChoices[costList]]}
+          set={(collectionSort) => {
+            rememberSort(costList, collectionSort);
+            update({ collectionSort });
+          }}
         />
       </div>
       {view.acquisitionPeriod && (
@@ -295,14 +256,26 @@ export function Acquisitions({ data }: Props) {
         Only recorded acquisition dates count. The period applies to these
         dates. Player and location filters apply only to plays.
       </p>
+      {/* The money spent on the copies of the period, one figure for each
+          currency. */}
+      {!!selected.totals.length && (
+        <div className="collection-total">
+          {selected.totals.map(([code, { total, count }]) => (
+            <div key={code}>
+              <small>Total spent</small>
+              <strong>{money(total, code)}</strong>
+              <small>
+                {count} priced {count === 1 ? "copy" : "copies"}
+              </small>
+            </div>
+          ))}
+        </div>
+      )}
       <div className="collection-tags">
         <span>
           {data.copies.length - undated} of {data.copies.length} dated across
           all years
         </span>
-        {selected.totals.map(([code, { total }]) => (
-          <span key={code}>{money(total, code)}</span>
-        ))}
         <button onClick={() => copies("Missing date")}>
           Missing date · {undated}
         </button>

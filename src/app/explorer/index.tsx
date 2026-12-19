@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import { MapPin, ChevronRight } from "lucide-react";
 import { SectionTabs } from "../ui";
 import { enter, sections } from "../use-navigation";
+import { listOf, rememberSort } from "../sort-memory";
 import {
   catalog,
   keyFor,
@@ -121,7 +122,10 @@ function PlaysView() {
           sort
           label="Sort by"
           value={sort}
-          set={(sort) => update({ sort })}
+          set={(sort) => {
+            rememberSort(listOf(view.page, view.section), sort);
+            update({ sort });
+          }}
           choices={playSorts}
         />
         <Switch
@@ -213,7 +217,10 @@ function Directory({ kind }: { kind: "players" | "locations" }) {
             { value: "Most plays", label: "Most plays first" },
             { value: "Name", label: "Name (A–Z)" },
           ]}
-          set={(sort) => update({ sort })}
+          set={(sort) => {
+            rememberSort(listOf(view.page, view.section), sort);
+            update({ sort });
+          }}
         />
         <p className="ml-auto">
           {items.length} {kind}

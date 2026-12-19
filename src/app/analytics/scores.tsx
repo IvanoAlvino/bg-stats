@@ -257,16 +257,6 @@ export function ScoreSummary({ scope }: { scope: ScoreScope }) {
       ),
     },
     {
-      label: "Plays",
-      sort: (r) => r.plays.length,
-      cell: (r) => (
-        <Evidence
-          title={game.name + " · " + r.players + " players"}
-          rows={r.plays}
-        />
-      ),
-    },
-    {
       label: "Average time",
       sort: (r) => r.time.mean,
       cell: (r) =>
@@ -286,6 +276,16 @@ export function ScoreSummary({ scope }: { scope: ScoreScope }) {
           },
         ] as Column<CountRow>[])
       : []),
+    {
+      label: "Plays",
+      sort: (r) => r.plays.length,
+      cell: (r) => (
+        <Evidence
+          title={game.name + " · " + r.players + " players"}
+          rows={r.plays}
+        />
+      ),
+    },
   ];
   return (
     <article>

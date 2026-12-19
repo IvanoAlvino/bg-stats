@@ -1002,20 +1002,16 @@ export function GameProfile({ game }: { game: Game }) {
               </EmptyState>
             )}
           </div>
-          {/* The lifetime history. Two columns that stack on their own, so
-              a short card leaves no hole next to a long one. */}
+          {/* The lifetime history, two cards on a row. The cards of a row
+              have the height of the highest one, as on Home. */}
           <div className="game-cols">
-            <div>
-              <Record game={game} data={data} />
-            </div>
-            <div>
-              <Copies game={game} data={data} />
-              {!!places.length && <Locations game={game} places={places} />}
-              {!scope.scoped.length && recent}
-              {!!hosts.length && (
-                <Ranking title="Used with" kind="games" items={hosts} />
-              )}
-            </div>
+            <Record game={game} data={data} />
+            <Copies game={game} data={data} />
+            {!!places.length && <Locations game={game} places={places} />}
+            {!scope.scoped.length && recent}
+            {!!hosts.length && (
+              <Ranking title="Used with" kind="games" items={hosts} />
+            )}
           </div>
         </>
       )}
