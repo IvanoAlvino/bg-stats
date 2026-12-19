@@ -483,7 +483,8 @@ export default function Dashboard({
             {view.drill && (
               <div className="chips active-filters">
                 <button onClick={() => update({ drill: undefined })}>
-                  {view.drill.title} · {view.drill.ids.size} supporting{" "}
+                  {view.drill.from && view.drill.from + ": "}
+                  {view.drill.title} · {view.drill.ids.size}{" "}
                   {view.drill.ids.size === 1 ? "play" : "plays"} <X size={14} />
                 </button>
               </div>
@@ -541,7 +542,20 @@ export default function Dashboard({
                 years={years}
                 today={today}
                 open={open}
-                inspect={inspect}
+                inspect={(title, rows, selection) => {
+                  // The plays of the full selection need no list of
+                  // picked plays: the filters show them.
+                  const b = dateBounds(selection, today, prefs.weekStart);
+                  const n = activePlays.filter((p) =>
+                    matchesPlay(p, selection, b),
+                  ).length;
+                  if (rows.length === n)
+                    navigate("Plays", undefined, "All", undefined, selection);
+                  else inspect(title, rows, selection, "Home");
+                }}
+                show={(page, selection, extra, tab) =>
+                  navigate(page, undefined, tab, undefined, selection, extra)
+                }
                 collection={(selection) =>
                   navigate("Games", undefined, "All", undefined, selection, {
                     section: "Utilization",

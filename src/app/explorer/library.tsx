@@ -3,6 +3,7 @@ import { Art } from "../art";
 import { useCommunity } from "../discover/catalog";
 import type { Game, Play } from "@/domain/preview";
 import { libraryTabs, gameHistory, inTab } from "@/domain/explorer";
+import { firstPlays } from "@/domain/analytics";
 import {
   dateText,
   keyFor,
@@ -42,9 +43,15 @@ const modes = [
   ["Shelf", LibraryBig],
 ] as const;
 export function LibraryView() {
-  const { view, update, library, plays, stars, open, prefs } = useExplorer();
+  const { view, update, library, plays, all, stars, open, prefs } =
+    useExplorer();
   const { mode, filters: f, tab, sort, query } = view;
   const history = gameHistory(plays);
+  // Games that I played for the first time in the selection.
+  const first = firstPlays(all, library.me);
+  const fresh = new Set(
+    plays.filter((p) => first.has(p)).map((p) => p.game.id),
+  );
   const games = library.games ?? [...new Set(library.plays.map((p) => p.game))];
   const favorite = (game: Game) => stars.includes(keyFor(game));
   const { community } = useCommunity();
@@ -82,7 +89,7 @@ export function LibraryView() {
   const tabs = libraryTabs.map((name) => ({
     name,
     games: matches.filter((g) =>
-      inTab(g, name, history.has(g.id), favorite(g)),
+      inTab(g, name, history.has(g.id), favorite(g), fresh.has(g.id)),
     ),
   }));
   const selected = tabs.find((t) => t.name === tab)!.games;

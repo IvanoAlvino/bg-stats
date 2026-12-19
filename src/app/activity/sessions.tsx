@@ -5,32 +5,8 @@ import { duration, Find, useExplorer, usePage } from "../explorer/shared";
 import { Evidence } from "../analytics/shared";
 import { Art } from "../art";
 import { Trophy } from "lucide-react";
-import { contest, mission } from "@/domain/contests";
+import { playResult as result } from "@/domain/activity";
 import type { Play } from "@/domain/preview";
-
-// The result of one play in plain words, or nothing when it is unknown.
-function result(play: Play, me?: number) {
-  const name = (p: { id: number; name: string }) =>
-    p.id === me ? "You" : p.name;
-  if (play.coop) {
-    const won = mission(play);
-    return won === true
-      ? "Won together"
-      : won === false
-        ? "Lost together"
-        : undefined;
-  }
-  const c = contest(play);
-  const winners = c.sides.length
-    ? c.sides
-        .filter((s) => s.won)
-        .flatMap((s) => s.members.map((m) => m.player))
-    : play.winners;
-  if (!winners.length) return;
-  const names = winners.map(name).join(", ");
-  if (play.teams) return "Winning team: " + names;
-  return (winners.length > 1 ? "Shared win: " : "Winner: ") + names;
-}
 
 // Sessions are built automatically and only those with 2 or more plays show.
 // Saved corrections from earlier versions are ignored.

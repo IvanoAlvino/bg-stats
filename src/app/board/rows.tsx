@@ -1,5 +1,7 @@
 import { useId } from "react";
-import { Clock3, UsersRound, ChevronRight } from "lucide-react";
+import { Clock3, UsersRound, ChevronRight, Trophy } from "lucide-react";
+import { winnersOf } from "@/domain/activity";
+import { mission } from "@/domain/contests";
 import { Art } from "../art";
 import { byFrequency, type Play, type Game } from "@/domain/preview";
 import { dateText, numberText, type Preferences } from "@/domain/workspace";
@@ -106,14 +108,30 @@ export function Plays({
             <Clock3 />
             {format(p.minutes)}
           </span>
-          <span className="truncate">
-            {p.coop
-              ? "Cooperative"
-              : p.winners.map((r) => r.name).join(", ") || "—"}
-          </span>
+          <Result play={p} />
           <ChevronRight size={16} />
         </button>
       ))}
     </div>
+  );
+}
+// The winners with a trophy, as in Sessions. Team plays show the members of
+// the winning team.
+function Result({ play }: { play: Play }) {
+  const won = play.coop ? mission(play) : undefined;
+  const names = play.coop ? [] : winnersOf(play).map((r) => r.name);
+  if (play.coop && won === undefined)
+    return <span className="truncate">Cooperative</span>;
+  if (!play.coop && !names.length) return <span className="truncate">—</span>;
+  const text = play.coop
+    ? won
+      ? "Won together"
+      : "Lost together"
+    : names.join(", ");
+  return (
+    <span className="winner" title={text}>
+      {(!play.coop || won) && <Trophy aria-hidden />}
+      <span className="truncate">{text}</span>
+    </span>
   );
 }

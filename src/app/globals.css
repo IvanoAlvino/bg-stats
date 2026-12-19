@@ -410,6 +410,16 @@ img.art {
   width: 15px;
   height: 15px;
 }
+.plays .winner {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.plays .winner svg {
+  flex: none;
+  color: #f0b350;
+}
 .plays .art {
   width: 37px;
   height: 37px;
