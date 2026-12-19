@@ -31,7 +31,7 @@ export const sections: Partial<Record<Page, readonly string[]>> = {
   Discover: ["Play", "Buy", "Designers"],
 };
 export const profileSections: Record<Dimension, readonly string[]> = {
-  games: ["Overview", "Players", "Plays", "Scores", "Expansions", "Copies"],
+  games: ["Overview", "Plays", "Players", "Scores"],
   players: ["Overview", "Games", "Opponents", "Plays"],
   locations: ["Overview", "Plays"],
 };
@@ -54,6 +54,10 @@ export function enter(page: Page, section?: string): Partial<View> {
     drill: undefined,
     sessionPlay: undefined,
     picked: undefined,
+    scorePlayers: undefined,
+    scoreBoard: undefined,
+    scoreVariant: undefined,
+    scoreExpansion: undefined,
     collectionSort: undefined,
     copyGroup: undefined,
     acquisitionPeriod: undefined,
@@ -109,6 +113,11 @@ export type View = {
   opponent?: number;
   minimum?: number;
   scoreGroup?: string;
+  /** Scores filters: number of players, board, variant, expansion key. */
+  scorePlayers?: number;
+  scoreBoard?: string;
+  scoreVariant?: string;
+  scoreExpansion?: string;
   breakdown?: string;
   overall?: boolean;
   ratingPlayer?: number;
@@ -192,9 +201,7 @@ export function useNavigation(sample: boolean) {
     const section =
       analysis?.section ??
       (target
-        ? target.kind === "games" && target.copy
-          ? "Copies"
-          : "Overview"
+        ? "Overview"
         : analysis?.sessionPlay
           ? "Sessions"
           : analysis?.focusPlayer !== undefined

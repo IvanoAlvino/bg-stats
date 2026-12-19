@@ -1,17 +1,9 @@
 import { MapPin } from "lucide-react";
 import { type Dimension, dateText, numberText } from "@/domain/workspace";
-import {
-  byFrequency,
-  totals,
-  type Game,
-  type Play,
-  type Player,
-} from "@/domain/preview";
-import { gamesIn } from "@/domain/explorer";
+import { byFrequency, totals, type Play, type Player } from "@/domain/preview";
 import type { ReactNode } from "react";
 import {
   appearances,
-  chronological,
   comparison,
   contest,
   groupBy,
@@ -20,19 +12,13 @@ import {
   winRates,
   type Tally,
 } from "@/domain/contests";
-import { Results } from "../analytics";
 import { winsText } from "@/domain/analytics";
-import Scores from "../analytics/scores";
 import { Evidence, Meter, Table, useFormat } from "../analytics/shared";
-import { GameMatch } from "../discover/matches";
-import { communityOf, useCatalog } from "../discover/catalog";
-import { categoryLabel, type Community as Data } from "@/domain/rankings";
 import { EmptyState, SectionTabs, StatRow } from "../ui";
 import { profileSections } from "../use-navigation";
-import { Art } from "../art";
 import { LinkTo, HistoryList, duration, useExplorer } from "./shared";
 
-function Ranking({
+export function Ranking({
   title,
   kind,
   items,
@@ -59,119 +45,6 @@ function Ranking({
         </div>
       )}
     </article>
-  );
-}
-
-function Copies({ game, history }: { game: Game; history: Play[] }) {
-  const { prefs, view, update } = useExplorer();
-  const copies = game.copies ?? [];
-  return (
-    <article>
-      <h2>Copies and editions</h2>
-      {!copies.length && <p>No copies in this import.</p>}
-      {copies.map((c, i) => {
-        const linked = history.filter((p) => p.copyUuid === c.uuid);
-        return (
-          <details
-            key={c.uuid}
-            className="copy"
-            open={view.expandedCopy === c.uuid}
-          >
-            <summary
-              onClick={(e) => {
-                e.preventDefault();
-                update({
-                  expandedCopy:
-                    view.expandedCopy === c.uuid ? undefined : c.uuid,
-                });
-              }}
-            >
-              Copy {i + 1} · {c.edition ?? "Unknown edition"}{" "}
-              {c.year && "(" + c.year + ")"}
-              <small>
-                {c.status.join(" · ") || "No status recorded"} · {linked.length}{" "}
-                linked plays
-              </small>
-            </summary>
-            <dl>
-              {[
-                ["Publishers", c.publishers],
-                ["Languages", c.languages],
-                ["BGG version", c.versionId],
-                ["Acquired", c.acquired && dateText(c.acquired, prefs)],
-                [
-                  "Price paid",
-                  c.price != null
-                    ? c.price + " " + (c.currency ?? "· currency unknown")
-                    : null,
-                ],
-              ].map(([key, v]) => (
-                <div key={key}>
-                  <dt>{key}</dt>
-                  <dd>{v ?? "—"}</dd>
-                </div>
-              ))}
-            </dl>
-            {linked.length > 0 && (
-              <div className="copy-plays">
-                <SessionLinks plays={linked} />
-              </div>
-            )}
-          </details>
-        );
-      })}
-    </article>
-  );
-}
-
-function SessionLinks({ plays }: { plays: Play[] }) {
-  const { open, prefs } = useExplorer();
-  return (
-    <>
-      {plays.map((p) => (
-        <button
-          key={p.uuid}
-          className="link"
-          onClick={() => open({ kind: "play", play: p })}
-        >
-          {dateText(p.date, prefs)} · {p.game.name}
-        </button>
-      ))}
-    </>
-  );
-}
-
-function GamePlayers({ game, history }: { game: Game; history: Play[] }) {
-  const contests = history.filter((p) => p.game.id === game.id).map(contest);
-  const resolved = contests.filter((c) => c.sides.length);
-  const rows = appearances(resolved);
-  if (!rows.length)
-    return (
-      <EmptyState title="No competitive results">
-        Win rates need plays with two or more identified players and a recorded
-        winner or ranking. Co-op results are in Insights › Co-op.
-      </EmptyState>
-    );
-  return (
-    <>
-      <Results rows={rows.filter((r) => !r.play.teams)} teams={false} />
-      <Results rows={rows.filter((r) => r.play.teams)} teams />
-    </>
-  );
-}
-
-function GameScores({ game, history }: { game: Game; history: Play[] }) {
-  const { prefs } = useExplorer();
-  const plays = chronological(
-    history.filter((p) => p.game.id === game.id),
-    prefs.timeZone,
-  ).map((r) => r.play);
-  if (!plays.length)
-    return <EmptyState title="No plays of this game in the selection" />;
-  return (
-    <div className="detail-stack analytics">
-      <Scores key={game.id} plays={plays} />
-    </div>
   );
 }
 
@@ -326,53 +199,19 @@ function PlayerOpponents({
   );
 }
 
-// From the uploaded BGG rank file. Kept apart from your own rating.
-function Community({ data }: { data: Data }) {
-  const { prefs } = useExplorer();
-  const n = (v: number) => numberText(Math.round(v * 100) / 100, prefs);
-  const ranked = data.history.filter((h) => h.rank);
-  const first = ranked[0],
-    last = ranked.at(-1);
-  const categories = Object.entries(data.categories);
-  return (
-    <p className="community">
-      <strong>BGG</strong>{" "}
-      {[
-        data.rank ? "rank #" + numberText(data.rank, prefs) : "not ranked",
-        data.average && n(data.average) + " average",
-        numberText(data.usersRated, prefs) + " ratings",
-        ...categories.map(
-          ([k, r]) => categoryLabel(k) + " #" + numberText(r, prefs),
-        ),
-      ]
-        .filter(Boolean)
-        .join(" · ")}
-      <small>
-        {" "}
-        · data of {dateText(data.observedOn, prefs)}
-        {first && last && first !== last && (
-          <>
-            {" "}
-            · was #{numberText(first.rank!, prefs)} on{" "}
-            {dateText(first.observedOn, prefs)}
-          </>
-        )}
-      </small>
-    </p>
-  );
-}
-
-export function Profile({ item, kind }: { item: Player; kind: Dimension }) {
+// Players and locations. A game has its own page in game.tsx.
+export function Profile({
+  item,
+  kind,
+}: {
+  item: Player;
+  kind: Exclude<Dimension, "games">;
+}) {
   const { plays, prefs, view, update, library } = useExplorer(),
     { percent } = useFormat();
-  const game: Game | null = kind === "games" ? item : null;
   const player = kind === "players";
   const history = plays.filter((p) =>
-    game
-      ? gamesIn(p).some((g) => g.id === game.id)
-      : player
-        ? p.players.some((v) => v.id === item.id)
-        : p.place?.id === item.id,
+    player ? p.players.some((v) => v.id === item.id) : p.place?.id === item.id,
   );
   const stats = totals(history);
   const mine = player
@@ -383,11 +222,6 @@ export function Profile({ item, kind }: { item: Player; kind: Dimension }) {
       )
     : undefined;
   const { section } = view;
-  const tabs = profileSections[kind];
-  const catalog = useCatalog();
-  const bgg = game?.uuid
-    ? communityOf(catalog).community.get(game.uuid)
-    : undefined;
   const last = history[0],
     first = history.at(-1);
   const players = byFrequency(history, (p) =>
@@ -396,52 +230,15 @@ export function Profile({ item, kind }: { item: Player; kind: Dimension }) {
   return (
     <div className="detail-stack">
       <article className="identity">
-        {game ? (
-          <Art game={game} large />
-        ) : (
-          <i className="avatar">
-            {player ? item.name.slice(0, 1) : <MapPin />}
-          </i>
-        )}
+        <i className="avatar">{player ? item.name.slice(0, 1) : <MapPin />}</i>
         <div className="flex-1">
-          {game ? (
-            <>
-              <h2>
-                {[
-                  game.base ? "Base game" : "",
-                  game.expansion ? "Expansion" : "",
-                  game.cooperative ? "Cooperative" : "",
-                  game.year,
-                ]
-                  .filter(Boolean)
-                  .join(" · ") || "Game"}
-              </h2>
-              <p>{game.designers || "Designer unknown"}</p>
-              <div className="facts">
-                {[
-                  game.playerRange && game.playerRange + " players",
-                  game.timeRange && game.timeRange + " min",
-                  game.age && "Age " + game.age + "+",
-                  game.bggId && "BGG #" + game.bggId,
-                  game.rating && "My rating " + game.rating,
-                  ...new Set(game.copies?.flatMap((c) => c.status)),
-                ]
-                  .filter(Boolean)
-                  .map((v) => (
-                    <span key={v}>{v}</span>
-                  ))}
-              </div>
-              {bgg && <Community data={bgg} />}
-            </>
-          ) : (
-            <h2>
-              {player
-                ? library.me?.id === item.id
-                  ? "Your profile"
-                  : "Player"
-                : "Location"}
-            </h2>
-          )}
+          <h2>
+            {player
+              ? library.me?.id === item.id
+                ? "Your profile"
+                : "Player"
+              : "Location"}
+          </h2>
           {first && last && (
             <p>
               {dateText(first.date, prefs)} – {dateText(last.date, prefs)}
@@ -453,12 +250,7 @@ export function Profile({ item, kind }: { item: Player; kind: Dimension }) {
         stats={[
           { label: "Matching plays", value: numberText(stats.plays, prefs) },
           { label: "Playtime", value: duration(stats.minutes) },
-          game
-            ? {
-                label: "As expansion",
-                value: history.filter((p) => p.game.id !== game.id).length,
-              }
-            : { label: "Games", value: stats.games },
+          { label: "Games", value: stats.games },
           player && mine
             ? {
                 label: "Win rate",
@@ -470,7 +262,7 @@ export function Profile({ item, kind }: { item: Player; kind: Dimension }) {
       />
       <SectionTabs
         name="Details"
-        options={tabs}
+        options={profileSections[kind]}
         selected={section}
         set={(section) => update({ section, index: 0 })}
       />
@@ -491,19 +283,17 @@ export function Profile({ item, kind }: { item: Player; kind: Dimension }) {
             <HistoryList items={history.slice(0, 5)} />
           </article>
           <div className="profile-pair">
-            {kind !== "games" && (
-              <Ranking
-                title="Games played"
-                items={byFrequency(history, (p) => [p.game])}
-                kind="games"
-              />
-            )}
+            <Ranking
+              title="Games played"
+              items={byFrequency(history, (p) => [p.game])}
+              kind="games"
+            />
             <Ranking
               title={player ? "Played with" : "Players"}
               items={players}
               kind="players"
             />
-            {kind !== "locations" && (
+            {player && (
               <Ranking
                 title="Locations"
                 items={byFrequency(history, (p) => (p.place ? [p.place] : []))}
@@ -518,39 +308,11 @@ export function Profile({ item, kind }: { item: Player; kind: Dimension }) {
           <HistoryList items={history} />
         </article>
       )}
-      {game && section === "Players" && (
-        <GamePlayers game={game} history={history} />
-      )}
-      {game && section === "Scores" && (
-        <GameScores game={game} history={history} />
-      )}
       {player && section === "Games" && (
         <PlayerGames player={item} history={history} />
       )}
       {player && section === "Opponents" && (
         <PlayerOpponents player={item} history={history} />
-      )}
-      {game && section === "Overview" && (
-        <GameMatch game={game} data={catalog} />
-      )}
-      {game && section === "Copies" && <Copies game={game} history={history} />}
-      {game && section === "Expansions" && (
-        <div className="profile-pair">
-          <Ranking
-            title="Expansions used"
-            kind="games"
-            items={byFrequency(history, (p) =>
-              p.game.id === game.id ? (p.expansions ?? []) : [],
-            )}
-          />
-          <Ranking
-            title="Used with"
-            kind="games"
-            items={byFrequency(history, (p) =>
-              p.game.id !== game.id ? [p.game] : [],
-            )}
-          />
-        </div>
       )}
     </div>
   );

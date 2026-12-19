@@ -1,0 +1,694 @@
+import { useEffect, useMemo, useRef } from "react";
+import { CalendarDays, Clock3, UsersRound } from "lucide-react";
+import { dateText, emptyFilters, numberText } from "@/domain/workspace";
+import { byFrequency, type Game, type Play } from "@/domain/preview";
+import { gameProfile, type GameProfile as Data } from "@/domain/game";
+import { appearances, chronological, contest } from "@/domain/contests";
+import { winsText } from "@/domain/analytics";
+import { categoryLabel, type Community } from "@/domain/rankings";
+import { Results } from "../analytics";
+import Scores from "../analytics/scores";
+import { Evidence, Meter, useFormat } from "../analytics/shared";
+import { useAmounts } from "../collection/purchases";
+import { GameMatch } from "../discover/matches";
+import { communityOf, useCatalog } from "../discover/catalog";
+import { EmptyState, SectionTabs, StatRow, type Stat } from "../ui";
+import { profileSections } from "../use-navigation";
+import { Art } from "../art";
+import { Ranking } from "./profile";
+import { HistoryList, LinkTo, duration, useExplorer } from "./shared";
+
+// "5 weeks ago" for a day in the past. Both values are calendar days.
+function ago(day: string, today: string) {
+  const days = Math.round(
+    (Date.parse(today.slice(0, 10)) - Date.parse(day.slice(0, 10))) / 86400000,
+  );
+  const some = (n: number, unit: string) =>
+    n + " " + unit + (n === 1 ? "" : "s") + " ago";
+  if (days <= 0) return "Today";
+  if (days === 1) return "Yesterday";
+  if (days < 14) return some(days, "day");
+  if (days < 63) return some(Math.round(days / 7), "week");
+  if (days < 730) return some(Math.round(days / 30.44), "month");
+  return some(Math.floor(days / 365.25), "year");
+}
+const plural = (n: number, unit: string) =>
+  n + " " + unit + (n === 1 ? "" : "s");
+
+function Hero({
+  game,
+  data,
+  bgg,
+}: {
+  game: Game;
+  data: Data;
+  bgg?: Community;
+}) {
+  const { prefs } = useExplorer(),
+    { num } = useFormat();
+  const kinds = [
+    game.base && "Base game",
+    game.expansion && "Expansion",
+    game.cooperative && "Cooperative",
+    game.year,
+  ].filter(Boolean);
+  const status = [...new Set(game.copies?.flatMap((c) => c.status))];
+  const ratings = [
+    game.rating && { label: "My rating", value: game.rating },
+    bgg?.average && { label: "BGG average", value: num(bgg.average) },
+    bgg?.rank && {
+      label: "BGG rank",
+      value: "#" + numberText(bgg.rank, prefs),
+    },
+    ...Object.entries(bgg?.categories ?? {}).map(([key, rank]) => ({
+      label: categoryLabel(key) + " rank",
+      value: "#" + numberText(rank, prefs),
+    })),
+  ].filter((r) => !!r);
+  return (
+    <article className="game-hero">
+      <div className="game-hero-backdrop" aria-hidden="true">
+        <Art game={game} large />
+      </div>
+      <Art game={game} large />
+      <div className="game-hero-body">
+        <div className="game-hero-top">
+          <h2>{kinds.join(" · ") || "Game"}</h2>
+          {status.map((s) => (
+            <span
+              key={s}
+              className={"status-badge" + (s === "Owned" ? " owned" : "")}
+            >
+              {s}
+            </span>
+          ))}
+        </div>
+        <p>{game.designers || "Designer unknown"}</p>
+        <div className="facts">
+          {game.playerRange && (
+            <span>
+              <UsersRound aria-hidden="true" /> {game.playerRange} players
+            </span>
+          )}
+          {(game.timeRange || data.time.mean !== undefined) && (
+            <span>
+              <Clock3 aria-hidden="true" />{" "}
+              {[
+                game.timeRange && game.timeRange + " min",
+                data.time.mean !== undefined &&
+                  "your average " + duration(Math.round(data.time.mean)),
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </span>
+          )}
+          {game.age && <span>Age {game.age}+</span>}
+          {data.first && (
+            <span>
+              <CalendarDays aria-hidden="true" /> First played{" "}
+              {dateText(data.first.date, prefs)}
+            </span>
+          )}
+        </div>
+        {!!ratings.length && (
+          <dl className="game-ratings">
+            {ratings.map((r) => (
+              <div key={r.label}>
+                <dt>{r.label}</dt>
+                <dd>{r.value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+      </div>
+    </article>
+  );
+}
+
+function useStats(game: Game, data: Data): Stat[] {
+  const { prefs, today, library } = useExplorer(),
+    { num, percent } = useFormat(),
+    { money } = useAmounts();
+  const { mine, mission, champion, scores, last } = data;
+  const priced = data.copies.find((c) => c.price !== undefined);
+  const paid = data.copies.find((c) => c.perPlay !== undefined);
+  return [
+    {
+      label: "Plays",
+      value: numberText(data.lifetime.length, prefs),
+      note: data.narrowed
+        ? numberText(data.period.length, prefs) + " in the filters"
+        : data.asExpansion.length
+          ? data.asExpansion.length + " as an expansion"
+          : "All time",
+    },
+    {
+      label: "Last played",
+      value: last ? dateText(last.date, prefs) : "—",
+      note: last ? ago(last.date, today) : "Never played",
+    },
+    mission
+      ? {
+          label: "Success rate",
+          value: percent(mission.rate),
+          note: winsText(mission.wins, mission.decided),
+        }
+      : mine
+        ? {
+            label: "My win rate",
+            value: percent(mine.rate),
+            note: winsText(mine.wins, mine.resolved),
+          }
+        : champion && !library.me
+          ? {
+              label: "Most wins",
+              value: champion.player.name,
+              note: winsText(champion.tally!.wins, champion.tally!.resolved),
+            }
+          : { label: "My win rate", value: "—", note: "No ranked plays" },
+    data.myBest !== undefined
+      ? {
+          label: "My best score",
+          value: num(data.myBest),
+          note: "Average " + num(data.myAverage),
+        }
+      : scores.top
+        ? {
+            label: "Top score",
+            value: num(scores.top.value),
+            note: scores.top.player.name,
+          }
+        : {
+            label: "Players",
+            value: data.players.length,
+            note:
+              data.commonCount !== undefined
+                ? "Most often " + plural(data.commonCount, "player")
+                : undefined,
+          },
+    paid
+      ? {
+          label: "Cost per play",
+          value: money(paid.perPlay, paid.currency, true),
+          note: money(paid.price, paid.currency) + " paid",
+        }
+      : priced
+        ? {
+            label: "Price paid",
+            value: money(priced.price, priced.currency),
+            note: "No plays linked to this copy",
+          }
+        : {
+            label: "Playtime",
+            value: duration(data.minutes),
+            note:
+              data.time.mean !== undefined
+                ? "Average " + duration(Math.round(data.time.mean))
+                : undefined,
+          },
+  ];
+}
+
+function Rows({ rows }: { rows: [string, React.ReactNode][] }) {
+  return (
+    <dl className="game-rows">
+      {rows.map(([label, value]) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function Record({ game, data }: { game: Game; data: Data }) {
+  const { prefs, library, open } = useExplorer();
+  const { mine, mission, streak } = data;
+  const max = Math.max(...data.years.map((y) => y.plays), 1);
+  const me = library.me;
+  // The newest play that I won, alone or shared.
+  const lastWin =
+    me &&
+    data.own.find((p) =>
+      appearances([contest(p)]).some(
+        (r) => r.won && r.member.player.id === me.id,
+      ),
+    );
+  const playLink = (p: Play) => (
+    <button className="link" onClick={() => open({ kind: "play", play: p })}>
+      {dateText(p.date, prefs)}
+    </button>
+  );
+  return (
+    <article>
+      <h2>{me && !mission ? "Your record" : "Record"}</h2>
+      {data.years.length > 1 && (
+        <div
+          className="year-bars"
+          role="img"
+          aria-label={
+            "Plays per year: " +
+            data.years.map((y) => y.year + " " + y.plays).join(", ")
+          }
+        >
+          {data.years.map((y) => (
+            <div key={y.year}>
+              <b>{y.plays || ""}</b>
+              <span>
+                <i style={{ height: (y.plays / max) * 100 + "%" }} />
+              </span>
+              <small>{y.year}</small>
+            </div>
+          ))}
+        </div>
+      )}
+      <Rows
+        rows={[
+          ["Total playtime", duration(data.minutes)],
+          ...(mission
+            ? ([
+                ["Wins", mission.wins],
+                ["Losses", mission.losses],
+                ...(mission.unknown
+                  ? ([["Unknown result", mission.unknown]] as [
+                      string,
+                      React.ReactNode,
+                    ][])
+                  : []),
+                ["Longest win streak", plural(mission.best, "play")],
+              ] as [string, React.ReactNode][])
+            : mine
+              ? ([
+                  ["Wins", winsText(mine.wins, mine.resolved)],
+                  ...(mine.shared
+                    ? ([["Shared wins", mine.shared]] as [
+                        string,
+                        React.ReactNode,
+                      ][])
+                    : []),
+                  [
+                    "Current win streak",
+                    plural(streak?.current.length ?? 0, "play"),
+                  ],
+                  [
+                    "Longest win streak",
+                    plural(streak?.best.length ?? 0, "play"),
+                  ],
+                  ["Last win", lastWin ? playLink(lastWin) : "—"],
+                ] as [string, React.ReactNode][])
+              : []),
+          ...(data.asExpansion.length
+            ? ([
+                [
+                  "Plays as an expansion",
+                  <Evidence
+                    key="e"
+                    full
+                    title={game.name + " · as an expansion"}
+                    rows={data.asExpansion}
+                  />,
+                ],
+              ] as [string, React.ReactNode][])
+            : []),
+        ]}
+      />
+    </article>
+  );
+}
+
+function AtTheTable({ data }: { data: Data }) {
+  const { update, library } = useExplorer();
+  const places = byFrequency(data.lifetime, (p) => (p.place ? [p.place] : []));
+  return (
+    <article>
+      <div className="heading">
+        <h2>At the table</h2>
+        {data.players.length > 6 && (
+          <button
+            className="link"
+            onClick={() => update({ section: "Players" })}
+          >
+            All {data.players.length} players
+          </button>
+        )}
+      </div>
+      {!data.players.length && <p>No identified players.</p>}
+      <div className="table-players">
+        {data.players.slice(0, 6).map(({ player, plays, tally }) => (
+          <div key={player.id}>
+            <LinkTo kind="players" item={player}>
+              {player.name}
+              {library.me?.id === player.id ? " · You" : ""}
+            </LinkTo>
+            <span>{plural(plays.length, "play")}</span>
+            {tally ? <Meter rate={tally.rate} /> : <span>—</span>}
+          </div>
+        ))}
+      </div>
+      <p className="table-notes">
+        {data.commonCount !== undefined && (
+          <>Most often played with {plural(data.commonCount, "player")}. </>
+        )}
+        {!!places.length && (
+          <>
+            Played at{" "}
+            {places.slice(0, 3).map(({ item, count }, i) => (
+              <span key={item.id}>
+                {i > 0 && ", "}
+                <LinkTo kind="locations" item={item} /> ({count})
+              </span>
+            ))}
+            .
+          </>
+        )}
+      </p>
+    </article>
+  );
+}
+
+function Records({ data }: { data: Data }) {
+  const { update, open, prefs } = useExplorer(),
+    { num } = useFormat();
+  const { scores, time, longest } = data;
+  if (!scores.count && time.mean === undefined) return null;
+  const play = (p: Play, text: string) => (
+    <button className="link" onClick={() => open({ kind: "play", play: p })}>
+      {text}
+    </button>
+  );
+  return (
+    <article>
+      <div className="heading">
+        <h2>Records</h2>
+        {!!scores.count && (
+          <button
+            className="link"
+            onClick={() => update({ section: "Scores" })}
+          >
+            All score statistics
+          </button>
+        )}
+      </div>
+      <Rows
+        rows={[
+          ...(scores.top
+            ? ([
+                [
+                  "Top score",
+                  <>
+                    <b>{num(scores.top.value)}</b> · {scores.top.player.name} ·{" "}
+                    {play(
+                      scores.top.play,
+                      dateText(scores.top.play.date, prefs),
+                    )}
+                  </>,
+                ],
+                ["Average score", num(scores.average)],
+                ["Average winning score", num(scores.averageWinning)],
+              ] as [string, React.ReactNode][])
+            : []),
+          ...(time.mean !== undefined
+            ? ([
+                [
+                  "Average time",
+                  duration(Math.round(time.mean)) +
+                    " · " +
+                    plural(time.timed, "timed play"),
+                ],
+              ] as [string, React.ReactNode][])
+            : []),
+          ...(longest
+            ? ([
+                [
+                  "Longest play",
+                  <>
+                    {duration(longest.minutes)} ·{" "}
+                    {play(longest, dateText(longest.date, prefs))}
+                  </>,
+                ],
+              ] as [string, React.ReactNode][])
+            : []),
+        ]}
+      />
+    </article>
+  );
+}
+
+function Copies({ data, game }: { data: Data; game: Game }) {
+  const { prefs, view } = useExplorer(),
+    { money } = useAmounts();
+  const picked = useRef<HTMLElement>(null);
+  // A link to one copy opens the page at that copy.
+  useEffect(() => {
+    picked.current?.scrollIntoView({ block: "center" });
+  }, [view.expandedCopy]);
+  if (!data.copies.length) return null;
+  const many = data.copies.length > 1;
+  return (
+    <article className="copies">
+      <h2>{many ? "Your copies" : "Your copy"}</h2>
+      {data.copies.map((c) => {
+        const { copy } = c;
+        const on = view.expandedCopy === copy.uuid;
+        return (
+          <section
+            key={copy.uuid}
+            ref={on ? picked : undefined}
+            className={"copy" + (on ? " picked" : "")}
+          >
+            <h3>
+              {many && "Copy " + c.index + " · "}
+              {copy.edition ?? "Unknown edition"}
+              {copy.year && " (" + copy.year + ")"}
+              {copy.status.map((s) => (
+                <span
+                  key={s}
+                  className={"status-badge" + (s === "Owned" ? " owned" : "")}
+                >
+                  {s}
+                </span>
+              ))}
+            </h3>
+            <dl>
+              {(
+                [
+                  ["Acquired", copy.acquired && dateText(copy.acquired, prefs)],
+                  [
+                    "Price paid",
+                    c.price !== undefined && money(c.price, c.currency),
+                  ],
+                  [
+                    "Cost per play",
+                    c.perPlay !== undefined &&
+                      money(c.perPlay, c.currency, true),
+                  ],
+                  [
+                    "Cost per hour",
+                    c.perHour !== undefined &&
+                      money(c.perHour, c.currency, true),
+                  ],
+                  [
+                    "Linked plays",
+                    !!c.linked.length && (
+                      <Evidence
+                        full
+                        title={game.name + " · plays with this copy"}
+                        rows={c.linked}
+                      />
+                    ),
+                  ],
+                  ["Publishers", copy.publishers],
+                  ["Languages", copy.languages],
+                  ["BGG version", copy.versionId],
+                ] as [string, React.ReactNode][]
+              )
+                // A field without a value does not show.
+                .filter(([, value]) => value)
+                .map(([key, value]) => (
+                  <div key={key}>
+                    <dt>{key}</dt>
+                    <dd>{value}</dd>
+                  </div>
+                ))}
+            </dl>
+          </section>
+        );
+      })}
+    </article>
+  );
+}
+
+// From the uploaded BGG rank file. Kept apart from your own rating. The
+// correction table is a tool, so it stays closed until the user needs it.
+function BoardGameGeek({ game, bgg }: { game: Game; bgg?: Community }) {
+  const { prefs } = useExplorer();
+  const catalog = useCatalog();
+  const ranked = bgg?.history.filter((h) => h.rank) ?? [];
+  const first = ranked[0],
+    last = ranked.at(-1);
+  return (
+    <article className="bgg">
+      <h2>BoardGameGeek</h2>
+      {bgg ? (
+        <p>
+          {[
+            bgg.rank ? "Rank #" + numberText(bgg.rank, prefs) : "Not ranked",
+            numberText(bgg.usersRated, prefs) + " ratings",
+            game.bggId && "BGG ID " + game.bggId,
+            "data of " + dateText(bgg.observedOn, prefs),
+            first &&
+              last &&
+              first !== last &&
+              "was #" +
+                numberText(first.rank!, prefs) +
+                " on " +
+                dateText(first.observedOn, prefs),
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
+      ) : (
+        <p>
+          {game.bggId ? "BGG ID " + game.bggId + " · " : ""}No community data
+          for this game. Upload a BGG rank file in Settings.
+        </p>
+      )}
+      <details>
+        <summary>Correct the BGG match</summary>
+        <GameMatch game={game} data={catalog} />
+      </details>
+    </article>
+  );
+}
+
+function Players({ plays }: { plays: Play[] }) {
+  const rows = appearances(plays.map(contest).filter((c) => c.sides.length));
+  if (!rows.length)
+    return (
+      <EmptyState title="No competitive results">
+        Win rates need plays with two or more identified players and a recorded
+        winner or ranking. Co-op results are in Insights › Co-op.
+      </EmptyState>
+    );
+  return (
+    <>
+      <Results rows={rows.filter((r) => !r.play.teams)} teams={false} />
+      <Results rows={rows.filter((r) => r.play.teams)} teams />
+    </>
+  );
+}
+
+export function GameProfile({ game }: { game: Game }) {
+  const { all, plays, prefs, view, update, library } = useExplorer();
+  const data = useMemo(
+    () => gameProfile(game, all, plays, library.me, prefs.timeZone),
+    [game, all, plays, library.me, prefs.timeZone],
+  );
+  const stats = useStats(game, data);
+  const catalog = useCatalog();
+  const bgg = game.uuid
+    ? communityOf(catalog).community.get(game.uuid)
+    : undefined;
+  const tabs = profileSections.games;
+  // A stored view can name a tab that no longer exists.
+  const section = tabs.includes(view.section) ? view.section : "Overview";
+  const own = data.period.filter((p) => p.game.id === game.id);
+  const used = byFrequency(data.own, (p) => p.expansions ?? []),
+    hosts = byFrequency(data.asExpansion, (p) => [p.game]);
+  if (!data.lifetime.length)
+    return (
+      <div className="detail-stack game-page">
+        <Hero game={game} data={data} bgg={bgg} />
+        <EmptyState title="No plays recorded">
+          Statistics show here after the first play of this game.
+        </EmptyState>
+        <Copies game={game} data={data} />
+        <BoardGameGeek game={game} bgg={bgg} />
+      </div>
+    );
+  return (
+    <div className="detail-stack game-page">
+      <Hero game={game} data={data} bgg={bgg} />
+      <StatRow stats={stats} />
+      <SectionTabs
+        name="Details"
+        options={tabs}
+        selected={section}
+        set={(section) => update({ section, index: 0 })}
+      >
+        {data.narrowed && (
+          <p className="filter-note">
+            {section === "Overview"
+              ? "Overview shows the lifetime history."
+              : "Filters: " +
+                data.period.length +
+                " of " +
+                plural(data.lifetime.length, "play") +
+                "."}{" "}
+            <button
+              className="link"
+              onClick={() =>
+                update({ filters: emptyFilters(), drill: undefined })
+              }
+            >
+              Clear filters
+            </button>
+          </p>
+        )}
+      </SectionTabs>
+      {section === "Overview" && (
+        <>
+          <div className="game-grid">
+            <Record game={game} data={data} />
+            <AtTheTable data={data} />
+            <Records data={data} />
+            <article>
+              <div className="heading">
+                <h2>Recent plays</h2>
+                {data.lifetime.length > 5 && (
+                  <button
+                    className="link"
+                    onClick={() => update({ section: "Plays" })}
+                  >
+                    View all
+                  </button>
+                )}
+              </div>
+              <HistoryList items={data.lifetime.slice(0, 5)} />
+            </article>
+          </div>
+          <Copies game={game} data={data} />
+          {(!!used.length || !!hosts.length) && (
+            <div className="profile-pair">
+              {!!used.length && (
+                <Ranking title="Expansions used" kind="games" items={used} />
+              )}
+              {!!hosts.length && (
+                <Ranking title="Used with" kind="games" items={hosts} />
+              )}
+            </div>
+          )}
+          <BoardGameGeek game={game} bgg={bgg} />
+        </>
+      )}
+      {section === "Plays" && (
+        <article>
+          <HistoryList items={data.period} />
+        </article>
+      )}
+      {section === "Players" && <Players plays={own} />}
+      {section === "Scores" &&
+        (own.length ? (
+          <div className="detail-stack analytics">
+            <Scores
+              key={game.id}
+              plays={chronological(own, prefs.timeZone).map((r) => r.play)}
+            />
+          </div>
+        ) : (
+          <EmptyState title="No plays of this game in the filters" />
+        ))}
+    </div>
+  );
+}

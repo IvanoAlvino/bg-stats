@@ -29,7 +29,7 @@ const groups: Record<string, (e: Edition) => boolean> = {
   "Missing date": (e) => !e.copy.acquired,
 };
 
-function useAmounts() {
+export function useAmounts() {
   const { prefs } = useExplorer();
   const money = (
     price: bigint | undefined,

@@ -410,7 +410,9 @@ export default function Dashboard({
                   {target
                     ? target.kind === "play"
                       ? null
-                      : "Filtered history · " + filters.period
+                      : target.kind === "games"
+                        ? "Game · lifetime history"
+                        : "Filtered history · " + filters.period
                     : page === "Home"
                       ? library.sample
                         ? "Sample data · Open a backup to explore your own plays."

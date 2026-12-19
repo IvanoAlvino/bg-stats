@@ -14,6 +14,7 @@ import { byFrequency, totals, type Play } from "@/domain/preview";
 import { LibraryView } from "./library";
 import { PlayDetails } from "./play";
 import { Profile } from "./profile";
+import { GameProfile } from "./game";
 import {
   Context,
   useExplorer,
@@ -258,11 +259,7 @@ function Page() {
         <PlaysView />
       );
     case "Games":
-      return section === "Library" ? (
-        <LibraryView />
-      ) : (
-        <CollectionInsights />
-      );
+      return section === "Library" ? <LibraryView /> : <CollectionInsights />;
     case "Players":
       return section === "Rankings" ? (
         <Rankings />
@@ -331,6 +328,8 @@ export function Explorer(props: ExplorerProps) {
         {target ? (
           target.kind === "play" ? (
             <PlayDetails play={target.play} />
+          ) : target.kind === "games" ? (
+            <GameProfile key={target.item.id} game={target.item} />
           ) : (
             <Profile kind={target.kind} item={target.item} />
           )
