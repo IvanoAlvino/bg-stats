@@ -102,99 +102,97 @@ function Breakdown({
     tone === undefined ? undefined : "team-col tone-" + tone;
   return (
     <>
-      <article>
-        <h2>Score sheet</h2>
-        {data.variant && <p>{data.variant}</p>}
-        {!rows?.length ? (
-          <p>
-            {rows
-              ? "The imported template has no rows."
-              : "No supported score sheet was recorded."}
-          </p>
-        ) : (
-          <div
-            className="table-box score-sheet"
-            role="region"
-            aria-label="Score sheet"
-            tabIndex={0}
-          >
-            <table>
-              <thead>
-                <tr>
-                  <th>Category</th>
-                  {columns.map((c) => (
-                    <th key={c.id} title={c.title} className={toneOf(c.tone)}>
-                      {c.head}
-                    </th>
-                  ))}
-                  {unresolved && <th>Unassigned</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row, i) => {
-                  const cells = [
-                    ...columns.map((c) => c.position),
-                    ...(unresolved ? [null] : []),
-                  ].map(
-                    (position) =>
-                      row.cells
-                        .filter((c) => c.position === position)
-                        .map((c) => c.value ?? "—")
-                        .join(" / ") || "—",
-                  );
-                  // The highest number in a row stands out.
-                  const numbers = cells.map(Number).filter(Number.isFinite);
-                  const best = numbers.length > 1 ? Math.max(...numbers) : NaN;
-                  return (
-                    <tr key={i}>
-                      <th>
-                        {row.label}
-                        {row.section && <small>{row.section}</small>}
+      {/* The score sheet shows only when the play has detailed rows. */}
+      {!!rows?.length && (
+        <article>
+          <h2>Score sheet</h2>
+          {data.variant && <p>{data.variant}</p>}
+          {
+            <div
+              className="table-box score-sheet"
+              role="region"
+              aria-label="Score sheet"
+              tabIndex={0}
+            >
+              <table>
+                <thead>
+                  <tr>
+                    <th>Category</th>
+                    {columns.map((c) => (
+                      <th key={c.id} title={c.title} className={toneOf(c.tone)}>
+                        {c.head}
                       </th>
-                      {cells.map((text, j) => (
-                        <td
-                          key={j}
-                          className={
-                            [
-                              toneOf(columns[j]?.tone),
-                              Number(text) === best ? "best" : "",
-                            ]
-                              .filter(Boolean)
-                              .join(" ") || undefined
-                          }
-                        >
-                          {text}
-                        </td>
-                      ))}
-                    </tr>
-                  );
-                })}
-              </tbody>
-              <tfoot>
-                <tr>
-                  <th>Total</th>
-                  {columns.map((c) => (
-                    <td
-                      key={c.id}
-                      className={
-                        [toneOf(c.tone), c.winner ? "best" : ""]
-                          .filter(Boolean)
-                          .join(" ") || undefined
-                      }
-                    >
-                      {c.total ?? "—"}
-                    </td>
-                  ))}
-                  {unresolved && <td>—</td>}
-                </tr>
-              </tfoot>
-            </table>
-          </div>
-        )}
-        {unresolved && (
-          <p>Some cells could not be matched to a single participant.</p>
-        )}
-      </article>
+                    ))}
+                    {unresolved && <th>Unassigned</th>}
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((row, i) => {
+                    const cells = [
+                      ...columns.map((c) => c.position),
+                      ...(unresolved ? [null] : []),
+                    ].map(
+                      (position) =>
+                        row.cells
+                          .filter((c) => c.position === position)
+                          .map((c) => c.value ?? "—")
+                          .join(" / ") || "—",
+                    );
+                    // The highest number in a row stands out.
+                    const numbers = cells.map(Number).filter(Number.isFinite);
+                    const best =
+                      numbers.length > 1 ? Math.max(...numbers) : NaN;
+                    return (
+                      <tr key={i}>
+                        <th>
+                          {row.label}
+                          {row.section && <small>{row.section}</small>}
+                        </th>
+                        {cells.map((text, j) => (
+                          <td
+                            key={j}
+                            className={
+                              [
+                                toneOf(columns[j]?.tone),
+                                Number(text) === best ? "best" : "",
+                              ]
+                                .filter(Boolean)
+                                .join(" ") || undefined
+                            }
+                          >
+                            {text}
+                          </td>
+                        ))}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <th>Total</th>
+                    {columns.map((c) => (
+                      <td
+                        key={c.id}
+                        className={
+                          [toneOf(c.tone), c.winner ? "best" : ""]
+                            .filter(Boolean)
+                            .join(" ") || undefined
+                        }
+                      >
+                        {c.total ?? "—"}
+                      </td>
+                    ))}
+                    {unresolved && <td>—</td>}
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          }
+          {unresolved && (
+            <p>Some cells could not be matched to a single participant.</p>
+          )}
+        </article>
+      )}
       <article>
         <h2>Notes</h2>
         <p className="notes">{data.notes || "No notes recorded."}</p>
