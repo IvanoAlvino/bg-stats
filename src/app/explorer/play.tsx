@@ -58,6 +58,15 @@ function teamsOf(results: Standing[]): Team[] {
     })
     .sort((a, b) => byScore(a.members[0], b.members[0]));
 }
+/**
+ * The role of a participant. A team role that is already the team name
+ * (for example a faction shared by the team) does not show again.
+ */
+function roleOf(r: Standing, team?: Team) {
+  const own = r.teamRole && r.teamRole !== team?.name ? r.teamRole : "";
+  return [r.role, own].filter(Boolean).join(" · ");
+}
+
 /** compact: only the team name, for narrow places such as a column header. */
 function TeamChip({ team, compact }: { team: Team; compact?: boolean }) {
   return (
@@ -302,8 +311,6 @@ export function PlayDetails({
       npc: false,
       winner: play.winners.includes(player),
     }));
-  // Columns that nobody in this play has stay hidden.
-  const roles = results.some((r) => r.role);
   // In team plays, members of a team stay together and share the team color.
   const teams = teamsOf(results);
   const teamOf = new Map(
@@ -315,6 +322,8 @@ export function PlayDetails({
         ...results.filter((r) => !teamOf.has(r.position)).sort(byScore),
       ]
     : [...results].sort(byScore);
+  // Columns that nobody in this play has stay hidden.
+  const roles = results.some((r) => roleOf(r, teamOf.get(r.position)));
   return (
     <div className="detail-stack play-card">
       {close && (
@@ -384,7 +393,7 @@ export function PlayDetails({
           <p>No participants recorded.</p>
         ) : (
           <div
-            className="table-box"
+            className="table-box standings"
             role="region"
             aria-label="Standings"
             tabIndex={0}
@@ -392,11 +401,12 @@ export function PlayDetails({
             <table>
               <thead>
                 <tr>
+                  {/* Facts first, then the labels that describe a participant. */}
                   {[
                     "Participant",
-                    ...(teams.length ? ["Team"] : []),
                     "Score",
                     "Winner",
+                    ...(teams.length ? ["Team"] : []),
                     ...(roles ? ["Role"] : []),
                   ].map((t) => (
                     <th key={t}>{t}</th>
@@ -406,11 +416,6 @@ export function PlayDetails({
               <tbody>
                 {ordered.map((r) => {
                   const team = teamOf.get(r.position);
-                  // A member's own team role shows only if the team name does not.
-                  const own =
-                    team && r.teamRole && team.name !== r.teamRole
-                      ? r.teamRole
-                      : "";
                   return (
                     <tr
                       key={r.position}
@@ -424,7 +429,6 @@ export function PlayDetails({
                         )}
                         <small>
                           {[
-                            own,
                             r.starting ? "Started" : "",
                             r.first ? "First play" : "",
                           ]
@@ -432,13 +436,10 @@ export function PlayDetails({
                             .join(" · ")}
                         </small>
                       </th>
-                      {teams.length > 0 && (
-                        <td>{team ? <TeamChip team={team} /> : "—"}</td>
-                      )}
-                      <td>{r.score ?? "—"}</td>
+                      <td className="score">{r.score ?? "—"}</td>
                       <td>
                         {r.winner === undefined ? (
-                          "—"
+                          <span className="muted">—</span>
                         ) : r.winner ? (
                           <span className="winner-badge">
                             <Trophy size={14} aria-hidden />
@@ -448,7 +449,24 @@ export function PlayDetails({
                           <span className="muted">No</span>
                         )}
                       </td>
-                      {roles && <td>{r.role ?? "—"}</td>}
+                      {teams.length > 0 && (
+                        <td>
+                          {team ? (
+                            <TeamChip team={team} />
+                          ) : (
+                            <span className="muted">—</span>
+                          )}
+                        </td>
+                      )}
+                      {roles && (
+                        <td>
+                          {roleOf(r, team) ? (
+                            <span className="role-chip">{roleOf(r, team)}</span>
+                          ) : (
+                            <span className="muted">—</span>
+                          )}
+                        </td>
+                      )}
                     </tr>
                   );
                 })}
