@@ -10,15 +10,14 @@ export async function checkQueue(connectionString, replace) {
   const db = new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
   try {
     const seen = [];
-    let respond = (id) => response(id === 42 ? undefined : "<items/>");
+    let respond = () => response();
     const queue = new CatalogQueue(db, {
       access: config,
       ttlMs: 60000,
       spacingMs: 1,
       transport: async (url) => {
-        const id = Number(new URL(url).searchParams.get("id"));
-        seen.push(id);
-        return respond(id);
+        seen.push(new URL(url).searchParams.get("id"));
+        return respond();
       },
     });
     const snapshot = (date = new Date()) =>
@@ -28,7 +27,8 @@ export async function checkQueue(connectionString, replace) {
     assert.equal(await queue.enqueue([42, 42, 43, 0]), 2);
     assert.equal(await queue.enqueue([42]), 0);
     await Promise.all([queue.drain(1), queue.drain(1)]);
-    assert.deepEqual(seen, [42, 43]);
+    // One request for both IDs. The reply holds 42 only.
+    assert.deepEqual(seen, ["42,43"]);
     const good = await first();
     assert.equal(good.facts.rating, 7.5);
     assert.equal(good.ranks[0].observedAt, good.observedAt);
@@ -60,7 +60,7 @@ export async function checkQueue(connectionString, replace) {
     await queue.enqueue([43], true);
     await queue.drain(2);
     assert.equal((await first()).state, "authorization");
-    assert.deepEqual(seen, [42, 43, 42, 42, 42]);
+    assert.deepEqual(seen, ["42,43", "42", "42", "42,43"]);
     return outcomes;
   } finally {
     await db.$disconnect();

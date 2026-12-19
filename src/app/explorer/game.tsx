@@ -626,6 +626,7 @@ function BoardGameGeek({ game, close }: { game: Game; close: () => void }) {
     )
       live.set(r.category, r);
   const average = bgg?.average ?? facts?.rating;
+  const inLibrary = new Set(catalog.data.records.map((r) => r.id));
   type Row = [string, React.ReactNode];
   const rows = (
     [
@@ -640,6 +641,16 @@ function BoardGameGeek({ game, close }: { game: Game; close: () => void }) {
       ["Geek rating", bgg?.bayesAverage && num(bgg.bayesAverage)],
       ["Number of ratings", bgg && numberText(bgg.usersRated, prefs)],
       ["Complexity", facts?.weight && num(facts.weight) + " of 5"],
+      [
+        "Best with",
+        !!facts?.bestPlayers?.length &&
+          facts.bestPlayers.join(", ") + " players",
+      ],
+      [
+        "Recommended with",
+        !!facts?.recommendedPlayers?.length &&
+          facts.recommendedPlayers.join(", ") + " players",
+      ],
       [
         "Rank change",
         first &&
@@ -657,6 +668,7 @@ function BoardGameGeek({ game, close }: { game: Game; close: () => void }) {
       ],
       ["Categories", facts?.categories.join(", ")],
       ["Mechanics", facts?.mechanics.join(", ")],
+      ["Families", facts?.families?.join(", ")],
       ["Rank data of", bgg && dateText(bgg.observedOn, prefs)],
     ] as Row[]
   ).filter(([, value]) => value);
@@ -675,6 +687,51 @@ function BoardGameGeek({ game, close }: { game: Game; close: () => void }) {
             {catalog.data.rankFile
               ? "This game is not in the BGG rank file."
               : "Ranks and the number of ratings show after you upload a BGG rank file in Settings."}
+          </p>
+        )}
+        {facts?.description && (
+          <details>
+            <summary>Description</summary>
+            <p className="bgg-text">{facts.description}</p>
+          </details>
+        )}
+        {!!facts?.expansions?.length && (
+          <details>
+            <summary>Expansions on BGG · {facts.expansions.length}</summary>
+            <ul className="bgg-list">
+              {facts.expansions.map((e) => (
+                <li key={e.id}>
+                  <a
+                    className="link"
+                    href={"https://boardgamegeek.com/boardgame/" + e.id}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {e.name}
+                  </a>
+                  {inLibrary.has(e.id) && <small> · In your library</small>}
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+        {(bgg || facts) && (
+          <p className="table-notes">
+            <a
+              className="link"
+              href={
+                validId(id)
+                  ? "https://boardgamegeek.com/boardgame/" + id
+                  : "https://boardgamegeek.com"
+              }
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Data from BoardGameGeek
+            </a>
+            {record?.observedAt &&
+              " · Details of " +
+                dateText(record.observedAt.slice(0, 10), prefs)}
           </p>
         )}
         <details>

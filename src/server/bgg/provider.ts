@@ -1,30 +1,132 @@
 import { SaxesParser } from "saxes";
 import { factsSchema, validId, type Facts } from "../../domain/catalog.ts";
 
-export type Result =
+export type Entry =
   | {
       state: "ready";
       facts: Facts;
       ranks: { category: string; rank: number }[];
     }
+  | { state: "unavailable" | "invalid" };
+type Failure =
   | { state: "pending" | "throttled" | "offline"; retryAfter?: number }
   | { state: "disabled" | "authorization" | "unavailable" | "invalid" };
-export type Access = { verified: boolean; enabled: boolean; token?: string };
+export type Result = Entry | Failure;
+// One reply for a group of IDs. An ID without an entry is unknown to BGG.
+export type Batch = { state: "ready"; entries: Map<number, Entry> } | Failure;
+export type Access = { enabled: boolean; token?: string };
 export function allowed(a: Access) {
-  return a.verified && a.enabled && !!a.token?.trim();
+  return a.enabled && !!a.token?.trim();
+}
+// BGG accepts at most 20 things in one request.
+export const batchSize = 20;
+
+const named: Record<string, string> = {
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'",
+  nbsp: " ",
+  mdash: "—",
+  ndash: "–",
+  hellip: "…",
+  rsquo: "’",
+  lsquo: "‘",
+  rdquo: "”",
+  ldquo: "“",
+};
+// BGG descriptions hold HTML character references. The result is plain text
+// only. The interface never renders it as HTML.
+function plain(text: string) {
+  return text
+    .replace(
+      /&(#x[0-9a-f]{1,6}|#\d{1,7}|[a-z]{2,8});/gi,
+      (all, ref: string) => {
+        if (ref[0] !== "#") return named[ref.toLowerCase()] ?? all;
+        const code =
+          ref[1].toLowerCase() === "x"
+            ? parseInt(ref.slice(2), 16)
+            : Number(ref.slice(1));
+        return code > 0 && code <= 0x10ffff && (code < 0xd800 || code > 0xdfff)
+          ? String.fromCodePoint(code)
+          : "";
+      },
+    )
+    .replace(/[^\S\n]+/g, " ")
+    .replace(/ ?\n ?/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim()
+    .slice(0, 4000)
+    .trim();
 }
 
-// Intentionally limited to one numeric thing ID. No free-form URL, search text,
+type Draft = {
+  id: number;
+  fields: Record<string, string>;
+  designers: string[];
+  mechanics: string[];
+  categories: string[];
+  families: string[];
+  expansions: { id: number; name: string }[];
+  ranks: Map<string, number>;
+  votes: Map<number, Record<string, number>>;
+  description: string;
+};
+const cut = (names: string[]) => [...new Set(names)].slice(0, 256);
+function finish(d: Draft): Entry {
+  const { fields } = d;
+  const number = (key: string) =>
+    fields[key] === undefined || /^0(?:\.0+)?$/.test(fields[key])
+      ? undefined
+      : Number(fields[key]);
+  // Best: more votes than each other answer. Recommended: Best and
+  // Recommended together have more votes than Not Recommended.
+  const best: number[] = [],
+    recommended: number[] = [];
+  for (const [count, v] of [...d.votes].sort(([a], [b]) => a - b)) {
+    const b = v.Best ?? 0,
+      r = v.Recommended ?? 0,
+      n = v["Not Recommended"] ?? 0;
+    if (b > r && b > n) best.push(count);
+    if (b + r > n) recommended.push(count);
+  }
+  const description = plain(d.description);
+  const facts = factsSchema.safeParse({
+    name: fields.name,
+    designers: cut(d.designers),
+    mechanics: cut(d.mechanics),
+    categories: cut(d.categories),
+    families: cut(d.families),
+    expansions: d.expansions.slice(0, 200),
+    bestPlayers: best,
+    recommendedPlayers: recommended,
+    description: description || undefined,
+    minPlayers: number("minplayers"),
+    maxPlayers: number("maxplayers"),
+    minMinutes: number("minplaytime"),
+    maxMinutes: number("maxplaytime"),
+    year: number("yearpublished"),
+    age: number("minage"),
+    rating: number("rating"),
+    weight: number("weight"),
+  });
+  if (!facts.success) return { state: "invalid" };
+  return {
+    state: "ready",
+    facts: facts.data,
+    ranks: [...d.ranks].map(([category, rank]) => ({ category, rank })),
+  };
+}
+
+// Intentionally limited to numeric thing IDs. No free-form URL, search text,
 // image, HTML, external entity or remote resource is part of this adapter.
-function parse(xml: string, id: number): Result {
+function parse(xml: string, ids: number[]) {
   const parser = new SaxesParser({ xmlns: false });
   const path: string[] = [];
-  const fields: Record<string, string> = {};
-  const designers: string[] = [],
-    mechanics: string[] = [],
-    categories: string[] = [];
-  const ranks = new Map<string, number>();
-  let items = 0;
+  const entries = new Map<number, Entry>();
+  let item: Draft | undefined;
+  let players: number | undefined;
   const reject = () => {
     throw Error("Invalid catalog response");
   };
@@ -35,23 +137,49 @@ function parse(xml: string, id: number): Result {
     const key = path.join("/"),
       a = tag.attributes;
     if (key === "items/item") {
+      const id = Number(a.id);
       if (
-        ++items > 1 ||
+        !ids.includes(id) ||
         a.id !== String(id) ||
+        entries.has(id) ||
         !["boardgame", "boardgameexpansion"].includes(a.type)
       )
         reject();
+      item = {
+        id,
+        fields: {},
+        designers: [],
+        mechanics: [],
+        categories: [],
+        families: [],
+        expansions: [],
+        ranks: new Map(),
+        votes: new Map(),
+        description: "",
+      };
+      return;
     }
+    if (!item) return;
+    const { fields, ranks } = item;
     if (key === "items/item/name" && a.type === "primary")
       fields.name = a.value;
     if (key === "items/item/link" && a.value) {
-      if (a.type === "boardgamedesigner") designers.push(a.value);
-      if (a.type === "boardgamemechanic") mechanics.push(a.value);
-      if (a.type === "boardgamecategory") categories.push(a.value);
+      if (a.type === "boardgamedesigner") item.designers.push(a.value);
+      if (a.type === "boardgamemechanic") item.mechanics.push(a.value);
+      if (a.type === "boardgamecategory") item.categories.push(a.value);
+      if (a.type === "boardgamefamily") item.families.push(a.value);
+      // An inbound link on an expansion points to its base game.
+      const linked = Number(a.id);
+      if (
+        a.type === "boardgameexpansion" &&
+        a.inbound !== "true" &&
+        validId(linked) &&
+        a.value.length <= 512
+      )
+        item.expansions.push({ id: linked, name: a.value });
     }
     if (
       path.length === 3 &&
-      path[1] === "item" &&
       [
         "minplayers",
         "maxplayers",
@@ -63,6 +191,19 @@ function parse(xml: string, id: number): Result {
     ) {
       if (!a.value) reject();
       fields[tag.name] = a.value;
+    }
+    if (key === "items/item/poll")
+      players = a.name === "suggested_numplayers" ? 0 : undefined;
+    // A count such as "4+" is not a single player count.
+    if (key === "items/item/poll/results" && players !== undefined)
+      players = /^[1-9]\d?$/.test(a.numplayers) ? Number(a.numplayers) : 0;
+    if (key === "items/item/poll/results/result" && players) {
+      const n = Number(a.numvotes);
+      if (a.value && Number.isInteger(n) && n >= 0 && item.votes.size < 100) {
+        const row = item.votes.get(players) ?? {};
+        row[a.value] = n;
+        item.votes.set(players, row);
+      }
     }
     if (key === "items/item/statistics/ratings/average")
       fields.rating = a.value;
@@ -84,37 +225,25 @@ function parse(xml: string, id: number): Result {
       ranks.set(a.name, n);
     }
   });
+  const text = (value: string) => {
+    if (item && path.join("/") === "items/item/description")
+      item.description += value;
+  };
+  parser.on("text", text);
+  parser.on("cdata", text);
   parser.on("closetag", () => {
+    if (path.length === 2 && item) {
+      entries.set(item.id, finish(item));
+      item = undefined;
+    }
+    if (path.length === 3) players = undefined;
     path.pop();
   });
   parser.write(xml).close();
-  if (!items) return { state: "unavailable" };
-  const number = (key: string) =>
-    fields[key] === undefined || /^0(?:\.0+)?$/.test(fields[key])
-      ? undefined
-      : Number(fields[key]);
-  const facts = factsSchema.parse({
-    name: fields.name,
-    designers,
-    mechanics,
-    categories,
-    minPlayers: number("minplayers"),
-    maxPlayers: number("maxplayers"),
-    minMinutes: number("minplaytime"),
-    maxMinutes: number("maxplaytime"),
-    year: number("yearpublished"),
-    age: number("minage"),
-    rating: number("rating"),
-    weight: number("weight"),
-  });
-  return {
-    state: "ready",
-    facts,
-    ranks: [...ranks].map(([category, rank]) => ({ category, rank })),
-  };
+  return entries;
 }
 
-const limit = 1_048_576;
+const limit = 4 * 1_048_576;
 async function read(response: Response) {
   const reader = response.body?.getReader();
   if (!reader) throw Error();
@@ -141,24 +270,32 @@ function retry(response: Response, now: number) {
   if (Number.isFinite(ms) && ms > 0) return Math.min(ms, 365 * 86400000);
 }
 
-export async function lookup(
-  id: number,
+export async function lookupMany(
+  ids: number[],
   access: Access,
   transport: typeof fetch,
   now = Date.now(),
-): Promise<Result> {
+): Promise<Batch> {
   if (!allowed(access)) return { state: "disabled" };
-  if (!validId(id)) return { state: "unavailable" };
+  if (
+    !ids.length ||
+    ids.length > batchSize ||
+    !ids.every(validId) ||
+    new Set(ids).size !== ids.length
+  )
+    return { state: "unavailable" };
   let res: Response;
   try {
     res = await transport(
-      "https://boardgamegeek.com/xmlapi2/thing?id=" + id + "&stats=1",
+      "https://boardgamegeek.com/xmlapi2/thing?id=" +
+        ids.join(",") +
+        "&stats=1",
       {
         method: "GET",
         redirect: "error",
         credentials: "omit",
         cache: "no-store",
-        signal: AbortSignal.timeout(10000),
+        signal: AbortSignal.timeout(20000),
         headers: {
           Accept: "application/xml",
           Authorization: "Bearer " + access.token,
@@ -191,10 +328,21 @@ export async function lookup(
       Number(res.headers.get("content-length")) > limit
     )
       return { state: "invalid" };
-    return parse(await read(res), id);
+    return { state: "ready", entries: parse(await read(res), ids) };
   } catch {
     return { state: "invalid" };
   } finally {
     if (!res.bodyUsed) await res.body?.cancel().catch(() => {});
   }
+}
+export async function lookup(
+  id: number,
+  access: Access,
+  transport: typeof fetch,
+  now = Date.now(),
+): Promise<Result> {
+  const batch = await lookupMany([id], access, transport, now);
+  return batch.state === "ready"
+    ? (batch.entries.get(id) ?? { state: "unavailable" })
+    : batch;
 }

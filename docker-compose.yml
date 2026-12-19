@@ -25,6 +25,8 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-bgstats}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a unique POSTGRES_PASSWORD}
       TZ: ${TZ:-Europe/Rome}
+      BGG_ENABLED: ${BGG_ENABLED:-false}
+      BGG_API_TOKEN: ${BGG_API_TOKEN:-}
     ports:
       - "${APP_PORT:-3000}:3000"
     healthcheck:

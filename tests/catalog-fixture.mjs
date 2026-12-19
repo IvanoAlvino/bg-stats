@@ -1,4 +1,4 @@
-export const config = { enabled: true, verified: true, token: "synthetic" };
+export const config = { enabled: true, token: "synthetic" };
 export const xml = `<items><item id="42" type="boardgame">
 <name type="primary" value="Moon &amp; Sky"/><minplayers value="2"/>
 <image>http://127.0.0.1/ignore</image>

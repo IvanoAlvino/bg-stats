@@ -311,3 +311,10 @@
     margin-bottom: 4px;
   }
 }
+a.pick-name {
+  color: inherit;
+  text-decoration: none;
+}
+a.pick-name:hover {
+  text-decoration: underline;
+}

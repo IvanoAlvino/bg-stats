@@ -4,9 +4,34 @@
 
 **Decision** — enrich the local catalog with BoardGameGeek (BGG) information. BG Stats remains the authority for plays, personal ratings, ownership, editions and private notes. Core import, analysis and reporting must work without BGG.
 
-## Sources without an API key
+## Live access with an API key
 
-Since 2025-07-02 the BGG XML API requires an approved application and a bearer token. Until BGG approves the application, two sources need no key:
+Since 2025-07-02 the BGG XML API requires an approved application and a bearer token. Live access is on when the server has `BGG_ENABLED=true` and `BGG_API_TOKEN`. Without them the app uses only the sources of the next section, and refresh requests return HTTP 503.
+
+| Rule | Value in this build |
+| --- | --- |
+| Operation | `GET https://boardgamegeek.com/xmlapi2/thing?id=<ids>&stats=1` only. No `www.` host name. |
+| Credential | `Authorization: Bearer <token>`. The token stays on the server. No API route returns it. |
+| Batch | At most 20 IDs for each request (`batchSize` in `src/server/bgg/provider.ts`). |
+| Pacing | One request for each 5 seconds, one worker (`spacingMs` in `src/server/bgg/service.ts`). The worker obeys `Retry-After`. |
+| Retention | Facts expire after 30 days (`ttlMs`). Expired facts do not show until a refresh. |
+| Sent data | Public BGG game IDs only. No plays, players, notes, purchases or search text. |
+| Credit | "Data from BoardGameGeek" with a link, in the BoardGameGeek dialog, in Discover and in Settings. |
+
+**Not verified against the BGG pages.** BGG refuses automated reads of its API guide and terms (HTTP 403 on 2026-12-20), and no live request was made during development. The batch limit, the bare host name, non-commercial use and the credit requirement come from secondary sources. The pacing value is a conservative default. Before you set the token on a server, read <https://boardgamegeek.com/using_the_xml_api> and the approval message, compare them with this table and change the constants if they differ. Make one manual request to confirm the token.
+
+What the lookup stores (`factsSchema` in `src/domain/catalog.ts`): name, designers, mechanics, categories, families, year, age, player and time ranges, weight, average rating, category ranks, description as plain text (4,000 characters maximum), the best and the recommended player counts from the `suggested_numplayers` poll, and the expansions that BGG lists. Artwork URLs are ignored.
+
+Queue behaviour (`CatalogQueue` in `src/server/bgg/cache.ts`):
+
+- An import and the Refresh controls queue the resolved IDs of the library. A manual match wins over the imported ID.
+- **Buy ideas.** The top 300 ranked base games of the uploaded rank file that are not in the library are queued after the library. A refresh gets them again only after they expire. `GET /api/bgg` returns them as `candidates`, and Discover › Buy › "BGG top ranked" scores them. Without a rank file there are no candidates.
+- An ID that BGG leaves out of a good reply becomes `unavailable`. One bad entry does not reject the other entries of the batch.
+- The worker checks the library revision and the eligible IDs before each publication. Failed refreshes preserve unexpired facts. An authorization failure pauses the worker until the server restarts.
+- Queued work survives a restart in `BggCache`. A catalog read continues it, and queues missing and expired entries, at most one time in 10 minutes.
+- `BggMatch` stores corrections by source game UUID. A null ID explicitly unlinks a game. Removing the correction restores the imported ID.
+
+## Sources without an API key
 
 1. **Covers from the backup.** The BG Stats export stores `urlThumb` and `urlImage` for each game. `coverUrl()` in `src/domain/catalog.ts` accepts only HTTPS links to `cf.geekdo-images.com` without credentials or port. The browser loads them with `referrerPolicy="no-referrer"`. The Content-Security-Policy allows only that image host. The server does not fetch, cache or export the images. The **Show BGG cover images** setting turns them off.
 2. **Rank data dump.** BGG publishes a daily CSV of ranks and ratings for all games at `boardgamegeek.com/data_dumps/bg_ranks` (sign-in required). The BGG wiki says that this file falls under the XML API terms. The user downloads it and uploads it in Settings. `src/domain/rankings.ts` parses it by column name. `POST /api/bgg/ranks` (`src/server/bgg/ranks.ts`) saves it in one transaction:
@@ -16,26 +41,6 @@ Since 2025-07-02 the BGG XML API requires an approved application and a bearer t
    - `catalogRecords()` adds this data as `community` to each record, using the resolved ID (manual match first). It works while live access is disabled.
 
 The current BGG rank file has about 170,000 rows (12 MB as CSV). A test upload of that size takes about 10 seconds.
-
-## Current release
-
-**Local discovery is available.** [Discover](../README.md#discover) uses imported metadata and recorded plays. The Buy pool is limited to the local library. Play suggestions give unfinished games in active challenge grids a bonus, subject to the picker’s filters. Community data, external candidate lists, title search against BGG, artwork and Top 100 comparisons remain unavailable.
-
-**Live access is disabled.** On 2026-12-18 this build environment returned HTTP 403 while connecting to the documentation and terms. No application credential was available and no authenticated lookup was attempted. Setting environment variables cannot enable this build. The provider and queue have been exercised with synthetic responses only.
-
-- The server stores corrections in `BggMatch` by source game UUID. A null ID explicitly unlinks a game. Removing the correction restores the imported ID. Missing games keep their correction until the UUID returns. Library reads and edits check the active revision.
-- `BggCache` stores one entry per public game ID. `BggRank` stores category observations with timestamps. The disabled deployment never queues lookups or returns cached facts. Refresh requests return HTTP 503. Local corrections remain available.
-- The adapter accepts only a positive integer ID. It requests one item at a time, rejects redirects and document type declarations, limits XML to 1 MiB and ignores artwork URLs. The queue checks the active revision and current matches before publishing. Failed refreshes preserve unexpired facts. Authorization failures pause the worker. Requests with long retry delays require a subsequent drain.
-- Before enabling a live transport, verify the contract below and implement the approved pacing, retention and deletion rules, restart recovery, and any required attribution. Suppressing expired data in responses alone does not establish compliance.
-
-## Verification before live access
-
-API availability, authentication, rate limits, permitted storage and reuse rights have not been verified. This is a proposed integration contract. Begin with the [BGG XML API2 documentation](https://boardgamegeek.com/wiki/page/BGG_XML_API2) and the site's current terms.
-
-1. Record the review date, applicable usage terms, application registration, credential requirements, required attribution and permitted deployment scope.
-2. Verify supported operations and fields with a minimal read-only request using a public game identifier. Check batch limits, request pacing, queued responses, retry instructions and error shapes.
-3. Check text, artwork, caching, retention, derivative reports and redistribution separately. Ability to retrieve an image does not establish permission to store or redistribute it.
-4. Enable only verified capabilities. Keep access disabled when permission, credentials or connectivity are missing. Provide manual matching and local placeholders. Do not scrape unavailable data.
 
 ## Source precedence
 
@@ -62,7 +67,7 @@ API availability, authentication, rate limits, permitted storage and reuse right
 
 **What should we play?** Start with owned games. Filter on selected participants, supported player counts, available time, complexity, cooperation and expansion prerequisites. Allow explicit inclusion of unknown ranges. Rank by underplay, group history, challenge progress and preferences. Explain contributing factors and show when actual duration differs from catalog estimates. Offer uniform or weighted random selection.
 
-**What should I buy?** Use permitted candidate lists and locally computed interests. Exclude owned titles by default. Show designer or mechanic matches, missing collection niches, typical group fit and similarity to enjoyed games. Distinguish an unavailable candidate list from zero matches. Only label a Top 100 comparison when a verified complete ranking is available.
+**What should I buy?** Use the unowned titles of the library, or the top ranked games of the rank file, and locally computed interests. Exclude owned titles by default. Show designer or mechanic matches, missing collection niches, typical group fit and similarity to enjoyed games. Distinguish an unavailable candidate list from zero matches. Only label a Top 100 comparison when a verified complete ranking is available.
 
 ## Acceptance checks
 

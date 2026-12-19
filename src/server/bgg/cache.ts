@@ -2,14 +2,23 @@ import type { PrismaClient, Prisma } from "@prisma/client";
 import {
   factsSchema,
   validId,
+  type Candidate,
   type CatalogRecord,
 } from "../../domain/catalog.ts";
 import type { Community, RankStatus } from "../../domain/rankings.ts";
-import { allowed, lookup, type Access, type Result } from "./provider.ts";
+import {
+  allowed,
+  batchSize,
+  lookupMany,
+  type Access,
+  type Result,
+} from "./provider.ts";
 
-// A token or an environment flag alone cannot authorize remote requests.
-// Activation requires a separate review of credentials, retention and pacing.
-export const access: Access = { verified: false, enabled: false };
+// Live access needs BGG_ENABLED=true and the token of the registered
+// application. The token stays on the server.
+export function access(env: NodeJS.ProcessEnv = process.env): Access {
+  return { enabled: env.BGG_ENABLED === "true", token: env.BGG_API_TOKEN };
+}
 
 // Resolved BGG ID for each library game: a manual match wins over the import.
 export async function linkedGames(tx: Prisma.TransactionClient) {
@@ -109,6 +118,63 @@ export async function catalogRecords(
   });
   return records;
 }
+// Buy ideas: the best ranked base games in the rank file that the library
+// does not hold. Without a rank file there are no candidates.
+export const candidateLimit = 300;
+async function candidateRows(tx: Prisma.TransactionClient, library: number[]) {
+  return tx.bggRanking.findMany({
+    where: { rank: { not: null }, expansion: false, bggId: { notIn: library } },
+    orderBy: [{ rank: "asc" }, { bggId: "asc" }],
+    take: candidateLimit,
+  });
+}
+const libraryIds = async (tx: Prisma.TransactionClient) => [
+  ...new Set((await linkedGames(tx)).map((g) => g.id).filter(validId)),
+];
+export async function candidateIds(tx: Prisma.TransactionClient) {
+  return (await candidateRows(tx, await libraryIds(tx))).map((r) => r.bggId);
+}
+// Every ID that the queue can request and publish.
+async function eligibleIds(tx: Prisma.TransactionClient) {
+  const library = await libraryIds(tx);
+  return [
+    ...library,
+    ...(await candidateRows(tx, library)).map((r) => r.bggId),
+  ];
+}
+export async function candidates(
+  tx: Prisma.TransactionClient,
+  showFacts: boolean,
+  now: Date,
+): Promise<Candidate[]> {
+  const rows = await candidateRows(tx, await libraryIds(tx));
+  const entries =
+    showFacts && rows.length
+      ? await tx.bggCache.findMany({
+          where: {
+            bggId: { in: rows.map((r) => r.bggId) },
+            expiresAt: { gt: now },
+            observedAt: { not: null },
+          },
+        })
+      : [];
+  const cache = new Map(entries.map((e) => [e.bggId, e.facts]));
+  return rows.map((r) => {
+    const facts = factsSchema.safeParse(cache.get(r.bggId));
+    // The long texts are not necessary for a suggestion.
+    const short = facts.success
+      ? { ...facts.data, description: undefined, expansions: undefined }
+      : undefined;
+    return {
+      id: r.bggId,
+      name: r.name,
+      year: r.year ?? undefined,
+      rank: r.rank!,
+      average: r.average ?? undefined,
+      ...(short ? { facts: short } : {}),
+    };
+  });
+}
 export async function rankStatus(tx: Prisma.TransactionClient) {
   return (await communityData(tx, [])).rankFile;
 }
@@ -150,11 +216,13 @@ export class CatalogQueue {
     this.db = db;
     this.policy = policy;
   }
-  async enqueue(ids: number[], manual = false) {
+  // A delay puts work behind the IDs that are queued now.
+  async enqueue(ids: number[], manual = false, delayMs = 0) {
     if (!allowed(this.policy.access) || this.paused) return 0;
     const keys = [...new Set(ids.filter(validId))];
     if (!keys.length) return 0;
-    const now = new Date();
+    const current = new Date(),
+      now = new Date(current.getTime() + delayMs);
     const [added, reset] = await this.db.$transaction([
       this.db.bggCache.createMany({
         data: keys.map((bggId) => ({
@@ -168,7 +236,7 @@ export class CatalogQueue {
         where: {
           bggId: { in: keys },
           nextAttempt: null,
-          ...(manual ? {} : { state: "ready", expiresAt: { lte: now } }),
+          ...(manual ? {} : { state: "ready", expiresAt: { lte: current } }),
         },
         data: { state: "queued", nextAttempt: now, attempts: 0 },
       }),
@@ -184,85 +252,93 @@ export class CatalogQueue {
   private async process(revision: number) {
     if (!allowed(this.policy.access)) return;
     while (!this.paused) {
-      const snapshot = await this.db.$transaction(
+      const due = await this.db.$transaction(
         async (tx) => {
           if (
             (await tx.libraryState.findUniqueOrThrow({ where: { id: 1 } }))
               .revision !== revision
           )
             return;
-          const ids = (await catalogRecords(tx, false, new Date()))
-            .map((g) => g.id)
-            .filter(validId);
-          return tx.bggCache.findFirst({
-            where: { bggId: { in: ids }, nextAttempt: { not: null } },
+          return tx.bggCache.findMany({
+            where: {
+              bggId: { in: await eligibleIds(tx) },
+              nextAttempt: { not: null },
+            },
             orderBy: [{ nextAttempt: "asc" }, { bggId: "asc" }],
+            take: batchSize,
           });
         },
         { isolationLevel: "RepeatableRead" },
       );
-      if (!snapshot?.nextAttempt) return;
+      if (!due?.[0]?.nextAttempt) return;
       const wait =
-        Math.max(this.next, snapshot.nextAttempt.getTime()) - Date.now();
+        Math.max(this.next, due[0].nextAttempt.getTime()) - Date.now();
       if (wait > 0) {
         if (wait > 120000) return;
         await new Promise((resolve) => setTimeout(resolve, wait));
         continue;
       }
-      const id = snapshot.bggId;
-      const result = await lookup(
-        id,
+      const started = Date.now();
+      const rows = due.filter((r) => r.nextAttempt!.getTime() <= started);
+      const batch = await lookupMany(
+        rows.map((r) => r.bggId),
         this.policy.access,
         this.policy.transport,
       );
-      const now = new Date(),
-        attempts = snapshot.attempts + 1;
-      const delay = retryDelay(result, attempts);
-      const guidance = "retryAfter" in result ? result.retryAfter : undefined;
+      const now = new Date();
+      const guidance = "retryAfter" in batch ? batch.retryAfter : undefined;
       this.next =
         now.getTime() + Math.max(this.policy.spacingMs, guidance ?? 0);
-      this.paused = result.state === "authorization";
+      this.paused = batch.state === "authorization";
       await this.db.$transaction(async (tx) => {
         const [current] = await tx.$queryRaw<
           { revision: number }[]
         >`SELECT revision FROM "LibraryState" WHERE id=1 FOR UPDATE`;
-        if (
-          current.revision !== revision ||
-          !(await catalogRecords(tx, false, now)).some((g) => g.id === id)
-        )
-          return;
-        const success = result.state === "ready";
-        await tx.bggCache.update({
-          where: { bggId: id },
-          data: {
-            state:
-              delay === null &&
-              !success &&
-              result.state !== "unavailable" &&
-              result.state !== "authorization"
-                ? "failed"
-                : result.state,
-            attempts: success ? 0 : attempts,
-            nextAttempt:
-              delay === null ? null : new Date(now.getTime() + delay),
-            ...(success
-              ? {
-                  facts: JSON.parse(JSON.stringify(result.facts)),
-                  observedAt: now,
-                  expiresAt: new Date(now.getTime() + this.policy.ttlMs),
-                }
-              : {}),
-          },
-        });
-        if (success && result.ranks.length)
-          await tx.bggRank.createMany({
-            data: result.ranks.map((r) => ({
-              ...r,
-              bggId: id,
-              observedAt: now,
-            })),
-            skipDuplicates: true,
+        if (current.revision !== revision) return;
+        const eligible = new Set(await eligibleIds(tx));
+        for (const row of rows) {
+          const id = row.bggId;
+          if (!eligible.has(id)) continue;
+          // An ID that BGG leaves out of a good reply is unknown to BGG.
+          const result: Result =
+            batch.state === "ready"
+              ? (batch.entries.get(id) ?? { state: "unavailable" })
+              : batch;
+          const attempts = row.attempts + 1;
+          const delay = retryDelay(result, attempts);
+          const success = result.state === "ready";
+          await tx.bggCache.update({
+            where: { bggId: id },
+            data: {
+              state:
+                delay === null &&
+                !success &&
+                result.state !== "unavailable" &&
+                result.state !== "authorization"
+                  ? "failed"
+                  : result.state,
+              attempts: success ? 0 : attempts,
+              nextAttempt:
+                delay === null ? null : new Date(now.getTime() + delay),
+              ...(success
+                ? {
+                    facts: JSON.parse(JSON.stringify(result.facts)),
+                    observedAt: now,
+                    expiresAt: new Date(now.getTime() + this.policy.ttlMs),
+                  }
+                : {}),
+            },
           });
+          if (success && result.ranks.length)
+            await tx.bggRank.createMany({
+              data: result.ranks.map((r) => ({
+                ...r,
+                bggId: id,
+                observedAt: now,
+              })),
+              skipDuplicates: true,
+            });
+        }
       });
     }
   }
