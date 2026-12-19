@@ -175,25 +175,6 @@ export function gameProfile(
 
   const scores = game.noPoints ? [] : scoring(own, new Map()).scores;
 
-  const players = [
-    ...groupBy(
-      lifetime.flatMap((play) =>
-        play.players.map((player) => ({ play, player })),
-      ),
-      (r) => r.player.id,
-    ).values(),
-  ]
-    .map((group) => ({
-      player: group[0].player,
-      plays: group.map((r) => r.play),
-      tally: record(group[0].player.id),
-    }))
-    .sort(
-      (a, b) =>
-        b.plays.length - a.plays.length ||
-        a.player.name.localeCompare(b.player.name, "en"),
-    );
-
   // A pure expansion has no plays of its own. Its statistics are then the
   // plays of the base game that used it. With more than one base game, the
   // game most used with it counts: scores of different games do not compare.
@@ -205,9 +186,7 @@ export function gameProfile(
           a[0].game.name.localeCompare(b[0].game.name, "en"),
       )[0]?.[0].game;
   const subject = host ? lifetime.filter((p) => p.game.id === host.id) : own;
-  const counts = [...groupBy(subject, (p) => p.players.length)].sort(
-    ([a, x], [b, y]) => y.length - x.length || a - b,
-  );
+  const counts = [...groupBy(subject, (p) => p.players.length)];
   const first = lifetime.at(-1),
     last = lifetime[0];
   const years: { year: string; plays: number }[] = [];
@@ -246,10 +225,8 @@ export function gameProfile(
       (best, p) => (p.minutes > (best?.minutes ?? 0) ? p : best),
       undefined,
     ),
-    players,
     // The base game whose plays are the statistics of a pure expansion.
     host,
-    commonCount: counts[0]?.[0],
     // Plays for each number of players, smallest number first.
     counts: counts
       .map(([players, group]) => ({ players, plays: group.length }))

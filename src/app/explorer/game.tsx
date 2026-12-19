@@ -528,29 +528,6 @@ function Locations({
   );
 }
 
-function AtTheTable({ data }: { data: Data }) {
-  return (
-    <article>
-      <h2>At the table</h2>
-      {!data.players.length && <p>No identified players.</p>}
-      <div className="table-players">
-        {data.players.slice(0, 6).map(({ player, plays, tally }) => (
-          <div key={player.id}>
-            <LinkTo kind="players" item={player} />
-            <span>{plural(plays.length, "play")}</span>
-            {tally.resolved ? <Meter rate={tally.rate} /> : <span>—</span>}
-          </div>
-        ))}
-      </div>
-      {data.commonCount !== undefined && (
-        <p className="table-notes">
-          Most often played with {plural(data.commonCount, "player")}.
-        </p>
-      )}
-    </article>
-  );
-}
-
 function Copies({ data, game }: { data: Data; game: Game }) {
   const { prefs, view } = useExplorer(),
     { money } = useAmounts();
@@ -1012,10 +989,9 @@ export function GameProfile({ game }: { game: Game }) {
           <div className="game-cols">
             <div>
               <Record game={game} data={data} />
-              <Copies game={game} data={data} />
             </div>
             <div>
-              <AtTheTable data={data} />
+              <Copies game={game} data={data} />
               {!!places.length && <Locations game={game} places={places} />}
               {!scope.scoped.length && recent}
               {!!hosts.length && (
