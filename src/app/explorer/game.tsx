@@ -71,6 +71,17 @@ const tones = 6;
 const plural = (n: number, unit: string) =>
   n + " " + unit + (n === 1 ? "" : "s");
 
+// Player counts as text: 2, 3, 4 and 6 become "2–4, 6".
+function counts(list: number[]) {
+  const parts: string[] = [];
+  for (let i = 0; i < list.length; i++) {
+    const from = list[i];
+    while (list[i + 1] === list[i] + 1) i++;
+    parts.push(from === list[i] ? String(from) : from + "–" + list[i]);
+  }
+  return parts.join(", ");
+}
+
 function Hero({
   game,
   data,
@@ -96,12 +107,43 @@ function Hero({
     game.year,
   ].filter(Boolean);
   const status = [...new Set(game.copies?.flatMap((c) => c.status))];
-  const ratings = [
+  const facts = record?.facts;
+  // Without a rank file, use the newest overall rank from a BGG lookup.
+  const live = record?.ranks
+    ?.filter((r) => r.category === "boardgame")
+    .sort((a, b) => b.observedAt.localeCompare(a.observedAt))[0]?.rank;
+  const rank = bgg?.rank ?? (bgg ? undefined : live);
+  const weight = facts?.weight;
+  const best = facts?.bestPlayers?.length
+    ? facts.bestPlayers
+    : facts?.recommendedPlayers;
+  type Stat = {
+    label: string;
+    value: React.ReactNode;
+    note?: string;
+    title?: string;
+    meter?: number;
+  };
+  const ratings: Stat[] = [
     mine !== undefined && { label: "BGG rating", value: num(mine) },
     bgg?.average && { label: "BGG average", value: num(bgg.average) },
-    bgg?.rank && {
+    rank && {
       label: "BGG rank",
-      value: "#" + numberText(bgg.rank, prefs),
+      value: "#" + numberText(rank, prefs),
+      title: "Overall rank on BoardGameGeek",
+    },
+    weight && {
+      label: "Complexity",
+      value: num(weight),
+      note: weight < 2 ? "Light" : weight < 3.5 ? "Medium" : "Heavy",
+      title: "BoardGameGeek weight, from 1 (light) to 5 (heavy)",
+      meter: weight,
+    },
+    !!best?.length && {
+      label: facts?.bestPlayers?.length ? "Best with" : "Good with",
+      value: counts(best),
+      note: best.length === 1 && best[0] === 1 ? "player" : "players",
+      title: "From the BoardGameGeek player count poll",
     },
     ...Object.entries(bgg?.categories ?? {}).map(([key, rank]) => ({
       label: categoryLabel(key) + " rank",
@@ -156,9 +198,30 @@ function Hero({
           {!!ratings.length && (
             <dl>
               {ratings.map((r) => (
-                <div key={r.label}>
+                <div key={r.label} title={r.title}>
                   <dt>{r.label}</dt>
-                  <dd>{r.value}</dd>
+                  <dd>
+                    {r.value}
+                    {r.note && <small> {r.note}</small>}
+                  </dd>
+                  {r.meter !== undefined && (
+                    <span className="weight-meter" aria-hidden="true">
+                      {[1, 2, 3, 4, 5].map((n) => (
+                        <i
+                          key={n}
+                          style={
+                            {
+                              "--fill":
+                                Math.round(
+                                  Math.min(1, Math.max(0, r.meter! - n + 1)) *
+                                    100,
+                                ) + "%",
+                            } as React.CSSProperties
+                          }
+                        />
+                      ))}
+                    </span>
+                  )}
                 </div>
               ))}
             </dl>
