@@ -1,5 +1,5 @@
 import type { Game, Play } from "./preview";
-import type { CatalogRecord } from "./catalog";
+import type { Candidate, CatalogRecord } from "./catalog";
 import { validId } from "./catalog.ts";
 import { keyFor, normalizeSearch } from "./workspace.ts";
 import { gameHistory } from "./explorer.ts";
@@ -24,7 +24,10 @@ export type DiscoveryInput = {
   choices: Choices;
   query: string;
   records: CatalogRecord[];
+  // Top ranked BGG games outside the library, for Buy ideas.
+  candidates?: Candidate[];
 };
+export const external = "BGG top ranked";
 const owned = (g: Game) => g.copies?.some((c) => c.status.includes("Owned"));
 const marked = (g: Game, status: string) =>
   g.copies?.some((c) => c.status.includes(status));
@@ -41,7 +44,11 @@ function range(min?: number, max?: number) {
 }
 
 // Catalog facts fill gaps only. Preserve the local game and all its identifiers.
-export function describe(game: Game, record?: CatalogRecord) {
+export function describe(
+  game: Game,
+  record?: CatalogRecord,
+  candidate?: Candidate,
+) {
   const facts = record?.facts;
   const min = game.minPlayers ?? facts?.minPlayers,
     max = game.maxPlayers ?? facts?.maxPlayers;
@@ -64,6 +71,9 @@ export function describe(game: Game, record?: CatalogRecord) {
     designers: [...new Set(designers)],
     mechanics: facts?.mechanics ?? [],
     weight: facts?.weight,
+    best: facts?.bestPlayers ?? [],
+    // Set for a game that is not in the library.
+    candidate,
     players: range(min, max),
     time: range(short, long),
   };
@@ -105,14 +115,50 @@ export function discover(input: DiscoveryInput) {
   const items = games.map((g) =>
     describe(g, g.uuid ? records.get(g.uuid) : undefined),
   );
+  // A game outside the library gets a negative ID, away from the local IDs.
+  const outside = (
+    buy && choices.scope === external ? (input.candidates ?? []) : []
+  ).map((c) =>
+    describe(
+      {
+        id: -c.id,
+        name: c.name,
+        year: c.year ? String(c.year) : undefined,
+        bggId: c.id,
+        cooperative: c.facts?.mechanics.includes("Cooperative Game"),
+        copies: [],
+      },
+      { uuid: "", id: c.id, manual: false, state: "ready", facts: c.facts },
+      c,
+    ),
+  );
+  // Taste: designers of played games and the mechanics with the most plays.
+  const played = items.filter((i) => history.get(i.game.id)?.length);
+  const favorites = new Set(played.flatMap((i) => i.designers));
+  const weightOf = new Map<string, number>();
+  for (const i of played)
+    for (const m of i.mechanics)
+      weightOf.set(
+        m,
+        (weightOf.get(m) ?? 0) + Math.min(10, history.get(i.game.id)!.length),
+      );
+  const usual = new Set(
+    [...weightOf]
+      .sort(([a, x], [b, y]) => y - x || a.localeCompare(b, "en"))
+      .slice(0, 8)
+      .map(([m]) => m),
+  );
   const library = items.filter((i) => owned(i.game));
   const ownedIds = new Set(library.map((i) => i.id).filter(validId));
   const query = normalizeSearch(input.query);
-  const pool = items.filter(({ game, id }) =>
-    buy
-      ? !owned(game) && !(id && ownedIds.has(id))
-      : choices.scope === "All games" || owned(game),
-  );
+  const pool =
+    buy && choices.scope === external
+      ? outside
+      : items.filter(({ game, id }) =>
+          buy
+            ? !owned(game) && !(id && ownedIds.has(id))
+            : choices.scope === "All games" || owned(game),
+        );
   const gap =
     buy &&
     !!(choices.players || choices.minutes) &&
@@ -165,7 +211,24 @@ export function discover(input: DiscoveryInput) {
     }
     if (!unknown.length && (choices.players || choices.minutes))
       add(3, "Fits your table");
+    if (choices.players && item.best.includes(choices.players))
+      add(2, "Best with " + choices.players + " players");
     if (wish && buy) add(6, "On your wishlist");
+    if (item.candidate) {
+      const { rank } = item.candidate;
+      const known = designers.filter((d) => favorites.has(d));
+      if (known.length) add(3, "By " + known[0] + ", a designer you play");
+      const shared = item.mechanics.filter((m) => usual.has(m));
+      if (shared.length)
+        add(
+          Math.min(4, shared.length),
+          "Mechanics you play: " + shared.slice(0, 3).join(", "),
+        );
+      add(
+        Math.max(0, 3 - Math.floor((rank - 1) / 100)),
+        "Not in your library · BGG rank #" + rank,
+      );
+    }
     if (marked(game, "Want to play") && !buy) add(4, "Marked want to play");
     if (gap && !unknown.length && !expansionOnly)
       add(3, "No confirmed fit among owned games");

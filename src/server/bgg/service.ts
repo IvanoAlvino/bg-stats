@@ -5,10 +5,11 @@ import { sameOrigin } from "../origin";
 import { reply } from "../reply";
 import {
   access,
+  candidateIds,
+  candidates,
   catalogRecords,
   CatalogQueue,
   rankStatus,
-  type Policy,
 } from "./cache";
 import { allowed } from "./provider";
 import { validId } from "@/domain/catalog";
@@ -20,16 +21,15 @@ const mapping = base.extend({
   id: z.union([z.int32().positive(), z.null(), z.literal("reset")]),
 });
 const refresh = base.extend({ uuid: z.guid().optional() });
-// No transport is installed until network access, pacing and retention
-// have all been verified. Environment variables cannot override this gate.
-const deployment: Partial<Policy> = { access };
-const enabled = !!(
-  allowed(access) &&
-  deployment.transport &&
-  deployment.spacingMs &&
-  deployment.ttlMs
-);
-const runtime = globalThis as typeof globalThis & { bgQueue?: CatalogQueue };
+// One request for each 5 seconds, with at most 20 IDs. Facts stay 30 days.
+const spacingMs = 5000,
+  ttlMs = 30 * 86400000;
+// Read the environment for each request, not when the build loads the module.
+const live = () => allowed(access());
+const runtime = globalThis as typeof globalThis & {
+  bgQueue?: CatalogQueue;
+  bgKick?: number;
+};
 class Conflict extends Error {}
 async function check(tx: Prisma.TransactionClient, revision: number) {
   const [state] = await tx.$queryRaw<
@@ -49,9 +49,12 @@ async function status(revision: number) {
         where: { id: 1 },
       });
       if (revision !== state.revision) throw new Conflict();
+      const enabled = live(),
+        now = new Date();
       return {
         enabled,
-        records: await catalogRecords(tx, enabled, new Date()),
+        records: await catalogRecords(tx, enabled, now),
+        candidates: await candidates(tx, enabled, now),
         rankFile: await rankStatus(tx),
       };
     },
@@ -64,39 +67,65 @@ export async function readCatalog(request: Request) {
   });
   if (!query.success) return reply({ error: "Invalid revision." }, 400);
   try {
-    return reply(await status(query.data.revision));
+    const result = await status(query.data.revision);
+    resume(query.data.revision);
+    return reply(result);
   } catch (e) {
     return failure(e);
   }
 }
 
 function configuredQueue() {
-  const { transport, spacingMs, ttlMs } = deployment;
-  if (!enabled || !transport || !spacingMs || !ttlMs) return;
+  if (!live()) return;
   return (runtime.bgQueue ??= new CatalogQueue(database(), {
-    access,
-    transport,
+    access: access(),
+    transport: fetch,
     spacingMs,
     ttlMs,
   }));
 }
 
-export async function refreshCatalog(
-  revision: number,
-  uuid?: string,
-  manual = false,
-) {
+async function queueWork(revision: number, uuid?: string, manual = false) {
   const queue = configuredQueue();
-  if (!enabled || !queue) return;
+  if (!queue) return;
   const { records } = await status(revision);
   const ids = records
     .filter((r) => !uuid || r.uuid === uuid)
     .map((r) => r.id)
     .filter(validId);
   if (uuid && !ids.length) throw new Conflict();
-  const queued = await queue.enqueue(ids, manual);
-  after(() => queue.drain(revision));
-  return queued;
+  let queued = await queue.enqueue(ids, manual);
+  // Buy ideas come after the library and never refresh before they expire.
+  if (!uuid)
+    queued += await queue.enqueue(
+      await database().$transaction((tx) => candidateIds(tx)),
+      false,
+      1000,
+    );
+  return { queue, queued };
+}
+export async function refreshCatalog(
+  revision: number,
+  uuid?: string,
+  manual = false,
+) {
+  const work = await queueWork(revision, uuid, manual);
+  if (!work) return;
+  after(() => work.queue.drain(revision));
+  return work.queued;
+}
+// Continue after a restart, a long retry delay or an expiry. A catalog read
+// starts this at most one time in 10 minutes.
+function resume(revision: number) {
+  if (!live() || Date.now() - (runtime.bgKick ?? 0) < 600000) return;
+  runtime.bgKick = Date.now();
+  after(async () => {
+    try {
+      await (await queueWork(revision))?.queue.drain(revision);
+    } catch {
+      /* The next catalog read tries again. */
+    }
+  });
 }
 export async function editCatalog(
   request: Request,

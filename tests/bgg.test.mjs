@@ -1,18 +1,20 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { lookup } from "../src/server/bgg/provider.ts";
+import { lookup, lookupMany } from "../src/server/bgg/provider.ts";
 import { retryDelay, access } from "../src/server/bgg/cache.ts";
 import { config, xml, response } from "./catalog-fixture.mjs";
 
-test("unverified, disabled, missing credentials and nonnumeric targets never reach transport", async () => {
+test("disabled, missing credentials and nonnumeric targets never reach transport", async () => {
   let calls = 0;
   const transport = async () => {
     calls++;
     return response();
   };
   for (const a of [
-    access,
-    { ...config, verified: false },
+    access({}),
+    access({ BGG_API_TOKEN: "synthetic" }),
+    access({ BGG_ENABLED: "true" }),
+    access({ BGG_ENABLED: "1", BGG_API_TOKEN: "synthetic" }),
     { ...config, enabled: false },
     { ...config, token: " " },
     { ...config, token: undefined },
@@ -31,7 +33,79 @@ test("unverified, disabled, missing credentials and nonnumeric targets never rea
   ]) {
     assert.equal((await lookup(id, config, transport)).state, "unavailable");
   }
+  assert.equal(
+    (await lookupMany([], config, transport)).state,
+    "unavailable",
+  );
+  assert.equal(
+    (await lookupMany([42, 42], config, transport)).state,
+    "unavailable",
+  );
+  assert.equal(
+    (
+      await lookupMany(
+        Array.from({ length: 21 }, (_, i) => i + 1),
+        config,
+        transport,
+      )
+    ).state,
+    "unavailable",
+  );
   assert.equal(calls, 0);
+  assert.deepEqual(access({ BGG_ENABLED: "true", BGG_API_TOKEN: "t" }), {
+    enabled: true,
+    token: "t",
+  });
+});
+test("one request carries up to 20 IDs and an absent ID has no entry", async () => {
+  const urls = [];
+  const second = xml
+    .replace('id="42"', 'id="7"')
+    .replace("Moon &amp; Sky", "Seven")
+    .replace("7.5", "12");
+  const body = xml.replace("</items>", "") + second.replace("<items>", "");
+  const batch = await lookupMany([42, 7, 9], config, async (url) => {
+    urls.push(url);
+    return response(body);
+  });
+  assert.deepEqual(urls, [
+    "https://boardgamegeek.com/xmlapi2/thing?id=42,7,9&stats=1",
+  ]);
+  assert.equal(batch.state, "ready");
+  assert.equal(batch.entries.get(42).facts.name, "Moon & Sky");
+  // One bad entry does not reject the other entries.
+  assert.equal(batch.entries.get(7).state, "invalid");
+  assert.equal(batch.entries.has(9), false);
+  const twice = await lookupMany([42, 7], config, async () =>
+    response(xml.replace("</items>", "") + xml.replace("<items>", "")),
+  );
+  assert.equal(twice.state, "invalid");
+});
+test("description, player count poll, families and expansions become plain facts", async () => {
+  const extra = `<description>Build &amp;amp; trade.&amp;#10;&amp;#10;&amp;lt;b&amp;gt;Win&amp;mdash;or lose.   ${"x".repeat(5000)}</description>
+<poll name="suggested_numplayers" totalvotes="30">
+<results numplayers="1"><result value="Best" numvotes="0"/><result value="Recommended" numvotes="2"/><result value="Not Recommended" numvotes="20"/></results>
+<results numplayers="2"><result value="Best" numvotes="5"/><result value="Recommended" numvotes="15"/><result value="Not Recommended" numvotes="3"/></results>
+<results numplayers="3"><result value="Best" numvotes="20"/><result value="Recommended" numvotes="6"/><result value="Not Recommended" numvotes="1"/></results>
+<results numplayers="3+"><result value="Best" numvotes="99"/></results>
+</poll>
+<poll name="language_dependence"><results><result level="1" value="Best" numvotes="50"/></results></poll>
+<link type="boardgamefamily" id="5" value="Space"/>
+<link type="boardgameexpansion" id="900" value="Moon: More"/>
+<link type="boardgameexpansion" id="901" value="Base" inbound="true"/>
+<link type="boardgamemechanic" id="1" value="Cooperative Game"/>`;
+  const result = await lookup(42, config, async () =>
+    response(xml.replace("<minplayers", extra + "<minplayers")),
+  );
+  assert.equal(result.state, "ready");
+  const { facts } = result;
+  assert.ok(facts.description.startsWith("Build & trade.\n\n<b>Win—or lose. xxx"));
+  assert.equal(facts.description.length, 4000);
+  assert.deepEqual(facts.bestPlayers, [3]);
+  assert.deepEqual(facts.recommendedPlayers, [2, 3]);
+  assert.deepEqual(facts.families, ["Space"]);
+  assert.deepEqual(facts.expansions, [{ id: 900, name: "Moon: More" }]);
+  assert.deepEqual(facts.mechanics, ["Cooperative Game"]);
 });
 test("one fixed public lookup carries no private payload and drops artwork and unrated values", async () => {
   const requests = [];
@@ -76,7 +150,7 @@ test("lookup rejects redirects, oversized, malformed, mismatched and unsafe XML"
     response(xml.replace("7.5", "12")),
     response(xml.replace('minplayers value="2"', "minplayers")),
     response('<!DOCTYPE items [<!ENTITY x SYSTEM "file:///ignored">]>' + xml),
-    response(xml + " ".repeat(1048576)),
+    response(xml + " ".repeat(4 * 1048576)),
   ]) {
     assert.equal((await lookup(42, config, async () => bad)).state, "invalid");
   }

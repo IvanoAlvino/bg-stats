@@ -6,16 +6,17 @@ import {
   ArrowRight,
   SlidersHorizontal,
 } from "lucide-react";
-import {
-  useExplorer,
-  Find,
-  Select,
-  usePage,
-} from "../explorer/shared";
+import { useExplorer, Find, Select, usePage } from "../explorer/shared";
 import { Evidence } from "../analytics/shared";
 import { Art } from "../art";
 import { catalog, normalizeSearch } from "@/domain/workspace";
-import { discover, draw, type Choices, type Pick } from "@/domain/discovery";
+import {
+  discover,
+  draw,
+  external,
+  type Choices,
+  type Pick,
+} from "@/domain/discovery";
 import { useCatalog } from "./catalog";
 import "./style.css";
 
@@ -85,9 +86,7 @@ function Controls({
           <Select
             name="Candidate pool"
             choices={
-              buy
-                ? ["Unowned", "Wishlist"]
-                : ["Owned", "All games"]
+              buy ? ["Unowned", "Wishlist", external] : ["Owned", "All games"]
             }
             value={choices.scope ?? (buy ? "Unowned" : "Owned")}
             set={(scope) => change({ scope })}
@@ -175,6 +174,24 @@ function Controls({
   );
 }
 
+const bggLink = (id: number) => ({
+  href: "https://boardgamegeek.com/boardgame/" + id,
+  target: "_blank",
+  rel: "noopener noreferrer",
+});
+function Credit() {
+  return (
+    <a
+      className="link"
+      href="https://boardgamegeek.com"
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      Data from BoardGameGeek
+    </a>
+  );
+}
+
 function Details({
   pick,
   featured = false,
@@ -197,12 +214,18 @@ function Details({
   } = pick;
   return (
     <div className="pick-description">
-      <button
-        className="pick-name"
-        onClick={() => open({ kind: "games", item: game })}
-      >
-        {game.name}
-      </button>
+      {pick.candidate ? (
+        <a className="pick-name" {...bggLink(pick.candidate.id)}>
+          {game.name}
+        </a>
+      ) : (
+        <button
+          className="pick-name"
+          onClick={() => open({ kind: "games", item: game })}
+        >
+          {game.name}
+        </button>
+      )}
       {!!pick.designers.length && <small>{pick.designers.join(" · ")}</small>}
       <div className="pick-meta">
         <span>
@@ -239,7 +262,7 @@ function Details({
           </Evidence>
         </small>
       )}
-      {featured && record?.facts && (
+      {featured && record?.facts && !pick.candidate && (
         <small>Supplemented by BGG · {record.observedAt?.slice(0, 10)}</small>
       )}
     </div>
@@ -251,15 +274,18 @@ function Recommendations({
   pool,
   uncertain,
   buy,
+  ranked,
 }: {
   matches: Pick[];
   pool: number;
   uncertain: number;
   buy: boolean;
+  ranked: boolean;
 }) {
   const { view, update, open } = useExplorer();
   const selected = matches.find((m) => m.game.id === view.picked);
   const featured = selected ?? matches[0];
+  const outside = buy && view.discovery?.scope === external;
   const { rows, pager } = usePage(
     matches.filter((m) => m !== featured),
     12,
@@ -290,14 +316,20 @@ function Recommendations({
       {!featured ? (
         <article>
           <h2>
-            {buy && !pool
-              ? "No unowned candidates in your library"
-              : "No matching games"}
+            {outside && !pool
+              ? "No BGG candidates"
+              : buy && !pool
+                ? "No unowned candidates in your library"
+                : "No matching games"}
           </h2>
           <p>
-            {uncertain
-              ? "Try including unknown details or relaxing a constraint."
-              : "Try a different group size, time limit or game filter."}
+            {outside && !pool
+              ? ranked
+                ? "All top ranked games in the BGG rank file are in your library."
+                : "Upload a BGG rank file in Settings to get ideas from outside your library."
+              : uncertain
+                ? "Try including unknown details or relaxing a constraint."
+                : "Try a different group size, time limit or game filter."}
           </p>
         </article>
       ) : (
@@ -309,12 +341,18 @@ function Recommendations({
               {selected ? "Random pick" : "Top suggestion"}
             </div>
             <Details pick={featured} featured />
-            <button
-              className="link"
-              onClick={() => open({ kind: "games", item: featured.game })}
-            >
-              Game details <ArrowRight />
-            </button>
+            {featured.candidate ? (
+              <a className="link" {...bggLink(featured.candidate.id)}>
+                Open on BoardGameGeek <ArrowRight />
+              </a>
+            ) : (
+              <button
+                className="link"
+                onClick={() => open({ kind: "games", item: featured.game })}
+              >
+                Game details <ArrowRight />
+              </button>
+            )}
           </div>
         </article>
       )}
@@ -327,13 +365,15 @@ function Recommendations({
         </summary>
         <p>
           Weighted draws favor higher scoring matches. The score reflects the
-          reasons shown, including a confirmed fit and matching play
-          history. Missing details lower the weight. Uniform draws give every
-          match one chance, including the current pick.
+          reasons shown, including a confirmed fit and matching play history.
+          Missing details lower the weight. Uniform draws give every match one
+          chance, including the current pick.
         </p>
         <p>
           {buy
-            ? "Candidates come from unowned titles in this backup. Wishlist entries and gaps in your collection earn extra weight. No external marketplace is queried."
+            ? outside
+              ? "Candidates are the top 300 ranked base games in your BGG rank file that are not in your library. Designers and mechanics that you play, a fit for your table and the BGG rank add weight. Details show after the catalog refresh gets them from BGG. Only public game IDs go to BGG."
+              : "Candidates come from unowned titles in this backup. Wishlist entries and gaps in your collection earn extra weight. Select BGG top ranked for ideas from outside your library."
             : "The default favors owned games with few plays. Choose Group history to favor games you’ve played with the selected people."}
         </p>
         <p>
@@ -452,14 +492,20 @@ export default function Discover() {
     buy,
     query: view.query,
     records: catalogData.data.records,
+    candidates: catalogData.data.candidates,
   });
-  const weights = results.items.some((i) => i.weight !== undefined);
+  const weights =
+    results.items.some((i) => i.weight !== undefined) ||
+    !!catalogData.data.candidates?.some((c) => c.facts?.weight);
+  const credit = catalogData.data.enabled || !!catalogData.data.rankFile;
   return (
     <div className="detail-stack discovery">
       <div className="discovery-heading">
         <small>
           <SlidersHorizontal size={14} />{" "}
           {catalogData.data.enabled ? "BGG enabled" : "Local library"}
+          {credit && " · "}
+          {credit && <Credit />}
         </small>
       </div>
       {section === "Designers" ? (
@@ -468,7 +514,11 @@ export default function Discover() {
         <>
           <Controls choices={choices} buy={buy} weights={weights} />
           {catalogData.message && <small>{catalogData.message}</small>}
-          <Recommendations {...results} buy={buy} />
+          <Recommendations
+            {...results}
+            buy={buy}
+            ranked={!!catalogData.data.rankFile}
+          />
         </>
       )}
     </div>

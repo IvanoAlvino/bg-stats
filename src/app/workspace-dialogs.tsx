@@ -456,8 +456,18 @@ function CatalogRefresh({
       <h3>BoardGameGeek catalog</h3>
       <p>
         {status?.enabled
-          ? "Gets community ratings, weight and artwork for all matched games. Only public game IDs are sent to BGG."
-          : "Live access is disabled. Community ratings, weight and artwork are unavailable."}
+          ? "Gets ratings, complexity, mechanics, descriptions and player count advice for all matched games, and for the top ranked games of the rank file that are not in your library. Only public game IDs are sent to BGG."
+          : "Live access is disabled. Set BGG_ENABLED and BGG_API_TOKEN on the server to get complexity, mechanics and descriptions."}{" "}
+        {status?.enabled && (
+          <a
+            className="link"
+            href="https://boardgamegeek.com"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Data from BoardGameGeek
+          </a>
+        )}
       </p>
       <small>
         {status

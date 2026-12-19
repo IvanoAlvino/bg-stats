@@ -173,3 +173,68 @@ test("uniform and weighted draws use all matches, handle empty pools and respect
     matches[0],
   );
 });
+
+test("BGG candidates form a separate Buy pool and score on taste, fit and rank", () => {
+  const facts = (change = {}) => ({
+    name: "x",
+    designers: [],
+    mechanics: [],
+    categories: [],
+    ...change,
+  });
+  const games = [game(1, { designers: "Rae" }), game(2)];
+  const records = [
+    {
+      uuid: "game-1",
+      id: 11,
+      manual: false,
+      state: "ready",
+      facts: facts({ mechanics: ["Drafting"] }),
+    },
+  ];
+  const candidates = [
+    { id: 500, name: "Top", rank: 1 },
+    {
+      id: 501,
+      name: "Fit",
+      rank: 150,
+      facts: facts({
+        designers: ["Rae"],
+        mechanics: ["Drafting", "Cooperative Game"],
+        minPlayers: 1,
+        maxPlayers: 4,
+        maxMinutes: 45,
+        weight: 2.4,
+        bestPlayers: [3],
+      }),
+    },
+  ];
+  const all = [{ ...play(games[0], 30), players: [{}, {}, {}] }];
+  const buy = (choices) => find(games, choices, { buy: true, all, records, candidates });
+  // The default Buy pool stays local.
+  assert.equal(buy({ unknown: true }).pool, 0);
+  const known = buy({ scope: "BGG top ranked", players: 3 });
+  assert.equal(known.pool, 2);
+  assert.equal(known.uncertain, 1);
+  assert.deepEqual(ids(known), [-501]);
+  const [fit] = known.matches;
+  assert.equal(fit.game.cooperative, true);
+  assert.deepEqual(fit.reasons, [
+    "Fits your table",
+    "Best with 3 players",
+    "By Rae, a designer you play",
+    "Mechanics you play: Drafting",
+    "Not in your library · BGG rank #150",
+  ]);
+  assert.equal(fit.score, 1 + 3 + 2 + 3 + 1 + 2);
+  assert.deepEqual(
+    ids(buy({ scope: "BGG top ranked", players: 3, unknown: true })),
+    [-501, -500],
+  );
+  assert.deepEqual(
+    ids(buy({ scope: "BGG top ranked", complexity: "Heavy", unknown: true })),
+    [-500],
+  );
+  // Without candidates the pool is empty, not an error.
+  assert.equal(find(games, { scope: "BGG top ranked" }, { buy: true }).pool, 0);
+});

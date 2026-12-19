@@ -9,6 +9,16 @@ export const factsSchema = z
     designers: names,
     mechanics: names,
     categories: names,
+    families: names.optional(),
+    // Expansions that BGG lists for this game. Not proof of ownership.
+    expansions: z
+      .array(z.strictObject({ id: positive, name: z.string().min(1).max(512) }))
+      .max(200)
+      .optional(),
+    // From the BGG player count poll.
+    bestPlayers: z.array(positive).max(100).optional(),
+    recommendedPlayers: z.array(positive).max(100).optional(),
+    description: z.string().min(1).max(4000).optional(),
     year: positive.optional(),
     age: positive.optional(),
     minPlayers: positive.optional(),
@@ -40,9 +50,19 @@ export type CatalogRecord = {
   // From the uploaded BGG rank data dump. Independent of live access.
   community?: Community;
 };
+// A top ranked game from the rank file that is not in the library.
+export type Candidate = {
+  id: number;
+  name: string;
+  year?: number;
+  rank: number;
+  average?: number;
+  facts?: Facts;
+};
 export type CatalogStatus = {
   enabled: boolean;
   records: CatalogRecord[];
+  candidates?: Candidate[];
   rankFile?: RankStatus;
 };
 
