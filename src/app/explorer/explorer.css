@@ -754,3 +754,74 @@ dialog.play-popup .identity {
     width: calc(100vw - 32px);
   }
 }
+
+/* Team colors: the standings and the score sheet use the same tone per team. */
+.play-card .tone-0 {
+  --team: #4c8dff;
+}
+.play-card .tone-1 {
+  --team: #e0952a;
+}
+.play-card .tone-2 {
+  --team: #2fae7c;
+}
+.play-card .tone-3 {
+  --team: #d0509f;
+}
+.play-card .tone-4 {
+  --team: #8b6cf0;
+}
+.play-card .tone-5 {
+  --team: #1fa7b8;
+}
+.play-card .team-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px 3px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--team) 16%, transparent);
+  color: color-mix(in srgb, var(--team) 70%, var(--text));
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.play-card .team-chip i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--team);
+}
+.play-card .team-chip small {
+  color: var(--muted);
+  font-weight: 450;
+}
+/* Standings: a team is one block with a color bar on the left. */
+.play-card .team-row > * {
+  background: color-mix(in srgb, var(--team) 6%, var(--surface));
+}
+.play-card .team-row > :first-child {
+  box-shadow: inset 4px 0 var(--team);
+}
+.play-card .team-row.team-start > * {
+  border-top: 2px solid var(--surface);
+}
+.play-card .team-cell {
+  vertical-align: middle;
+}
+/* Score sheet: a team column has a color bar on top and a light tint. */
+.play-card .score-sheet thead th.team-col {
+  border-top: 3px solid var(--team);
+  white-space: normal;
+}
+.play-card .score-sheet thead th.team-col small {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-weight: 400;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.play-card .score-sheet td.team-col {
+  background: color-mix(in srgb, var(--team) 5%, var(--surface));
+}
