@@ -89,6 +89,7 @@ export async function savedSheets(gameId: number, revision: number) {
           select: {
             playUuid: true,
             rowIndex: true,
+            sourceKey: true,
             resultPosition: true,
             rawScore: true,
           },
@@ -119,7 +120,12 @@ export async function savedPlay(uuid: string, revision: number) {
         await tx.scoreRow.findMany({ where, orderBy: { position: "asc" } }),
         await tx.scoreCell.findMany({
           where,
-          select: { rowIndex: true, resultPosition: true, rawScore: true },
+          select: {
+            rowIndex: true,
+            sourceKey: true,
+            resultPosition: true,
+            rawScore: true,
+          },
         }),
       );
     },
