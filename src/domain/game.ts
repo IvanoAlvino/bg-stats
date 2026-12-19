@@ -58,19 +58,30 @@ type Entry = {
 };
 function figures(rows: Entry[], lowWins: boolean) {
   const known = rows.filter((r) => r.won !== undefined);
-  const wins = known.filter((r) => r.won).length;
+  const won = known.filter((r) => r.won);
+  const wins = won.length;
   const scores = rows.flatMap((r) => (r.score === undefined ? [] : [r.score]));
+  // The row of the best score. With equal scores, the first row counts.
+  const top = rows.reduce<Entry | undefined>(
+    (best, r) =>
+      r.score !== undefined &&
+      (best === undefined ||
+        (lowWins ? r.score < best.score! : r.score > best.score!))
+        ? r
+        : best,
+    undefined,
+  );
   return {
     plays: [...new Set(rows.map((r) => r.play))],
     wins,
+    /** The plays of the wins. */
+    won: [...new Set(won.map((r) => r.play))],
     resolved: known.length,
     rate: known.length ? wins / known.length : undefined,
     average: mean(scores),
-    best: scores.length
-      ? lowWins
-        ? Math.min(...scores)
-        : Math.max(...scores)
-      : undefined,
+    best: top?.score,
+    /** The play of the best score. */
+    bestPlay: top?.play,
   };
 }
 /**

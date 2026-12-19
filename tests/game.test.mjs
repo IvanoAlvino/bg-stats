@@ -114,6 +114,15 @@ test("results give wins, win rate, average and best score for each player", () =
     ],
   );
   assert.equal(r.players[1].rate, 2 / 3);
+  // The wins know their plays, so the page can list them.
+  assert.deepEqual(
+    r.players[1].won.map((p) => p.uuid),
+    ["b", "a"],
+  );
+  assert.deepEqual(r.players[2].won, []);
+  // The best score knows its play, so the page can open it.
+  assert.equal(r.players[1].bestPlay.uuid, "b");
+  assert.equal(r.players[2].bestPlay.uuid, "b");
   assert.deepEqual(r.roles, []);
 });
 test("the lowest score is the best score when low scores win", () => {
@@ -123,6 +132,7 @@ test("the lowest score is the best score when low scores win", () => {
     (p) => p.player.name === "Red",
   );
   assert.equal(red.best, 30);
+  assert.equal(red.bestPlay.uuid, "c");
 });
 test("results group by role, and by role for each player", () => {
   const withRoles = (p, roles) => ({
