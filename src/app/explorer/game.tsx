@@ -288,6 +288,13 @@ function Counts({ data }: { data: Data }) {
       >
         {data.counts.map((c, i) => {
           const share = (c.plays / total) * 100;
+          // A small gap divides two slices.
+          const dash = Math.max(
+            share - (data.counts.length > 1 ? 1.2 : 0),
+            0.5,
+          );
+          // The circle starts at 3 o'clock. The offset moves the start to
+          // 12 o'clock, then to the end of the slice before.
           const offset = 25 - start;
           start += share;
           return (
@@ -302,11 +309,9 @@ function Counts({ data }: { data: Data }) {
               cy="21"
               r="15.915"
               pathLength="100"
-              strokeDasharray={
-                // A small gap divides two slices.
-                Math.max(share - (data.counts.length > 1 ? 1.2 : 0), 0.5) +
-                " 100"
-              }
+              // Dash and gap are 100 together, so the pattern repeats and a
+              // slice that crosses the start of the circle shows in full.
+              strokeDasharray={dash + " " + (100 - dash)}
               strokeDashoffset={offset}
               onClick={() => pick(c.players)}
             >
