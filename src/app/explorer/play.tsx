@@ -67,6 +67,23 @@ function roleOf(r: Standing, team?: Team) {
   return [r.role, own].filter(Boolean).join(" · ");
 }
 
+/**
+ * A role label. With a tone it looks like a team label (colored dot and
+ * tint), so plays without teams use the same color language per player.
+ */
+function RoleChip({ label, tone }: { label: string; tone?: number }) {
+  if (tone === undefined) return <span className="role-chip">{label}</span>;
+  return (
+    <span className={"team-chip tone-" + tone}>
+      <i aria-hidden />
+      {label}
+    </span>
+  );
+}
+/** In plays without teams, each participant gets a color by recorded order. */
+const playerTone = (results: Standing[], r: Standing) =>
+  results.indexOf(r) % tones;
+
 /** compact: only the team name, for narrow places such as a column header. */
 function TeamChip({ team, compact }: { team: Team; compact?: boolean }) {
   return (
@@ -116,9 +133,19 @@ function Breakdown({
         position: r.position,
         total: r.score,
         winner: r.winner,
-        tone: undefined as number | undefined,
-        title: r.player.name,
-        head: <>{r.player.name}</>,
+        tone: r.role
+          ? playerTone(results, r)
+          : (undefined as number | undefined),
+        title: r.role ? r.player.name + ": " + r.role : r.player.name,
+        // Same layout as a team column: the colored role, the name below.
+        head: r.role ? (
+          <>
+            <RoleChip label={r.role} tone={playerTone(results, r)} />
+            <small>{r.player.name}</small>
+          </>
+        ) : (
+          <>{r.player.name}</>
+        ),
       }));
   const toneOf = (tone?: number) =>
     tone === undefined ? undefined : "team-col";
@@ -461,7 +488,14 @@ export function PlayDetails({
                       {roles && (
                         <td>
                           {roleOf(r, team) ? (
-                            <span className="role-chip">{roleOf(r, team)}</span>
+                            <RoleChip
+                              label={roleOf(r, team)}
+                              tone={
+                                teams.length
+                                  ? undefined
+                                  : playerTone(results, r)
+                              }
+                            />
                           ) : (
                             <span className="muted">—</span>
                           )}
