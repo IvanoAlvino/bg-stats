@@ -209,7 +209,7 @@ export function collection(
     Inactive: titles.filter((t) => t.inactive),
     "Highly rated, underplayed": underplayed,
     "Base games": titles.filter((t) => t.game.base),
-    Expansions: titles.filter((t) => t.game.expansion),
+    Expansions: titles.filter((t) => t.game.expansion && !t.game.base),
     Cooperative: titles.filter((t) => t.game.cooperative),
   };
   return {

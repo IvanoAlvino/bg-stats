@@ -57,7 +57,7 @@ function Hero({
     { num } = useFormat();
   const kinds = [
     game.base && "Base game",
-    game.expansion && "Expansion",
+    game.expansion && !game.base && "Expansion",
     game.cooperative && "Cooperative",
     game.year,
   ].filter(Boolean);
