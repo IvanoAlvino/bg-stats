@@ -431,7 +431,8 @@ export default function Dashboard({
                 </p>
               </div>
               {page !== "Goals" && target?.kind !== "play" && (
-                <div className="flex items-center gap-2">
+                // A page can add its own buttons here (see the Board).
+                <div id="page-actions" className="flex items-center gap-2">
                   <label className="period">
                     <CalendarDays size={17} />
                     <select

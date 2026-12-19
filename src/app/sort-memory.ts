@@ -10,6 +10,7 @@ export const sortChoices: Record<string, readonly string[]> = {
     "Fewest played",
     "Last played",
     "Longest since played",
+    "Newest acquisition",
     "Year",
     "Rating",
     "BGG rank",
