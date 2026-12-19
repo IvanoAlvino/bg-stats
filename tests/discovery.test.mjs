@@ -193,11 +193,14 @@ test("BGG candidates form a separate Buy pool and score on taste, fit and rank",
     },
   ];
   const candidates = [
-    { id: 500, name: "Top", rank: 1 },
+    { id: 500, name: "Top", rank: 1, top: true },
+    { id: 502, name: "Trend", rank: 4000, hot: 2 },
     {
       id: 501,
       name: "Fit",
       rank: 150,
+      top: true,
+      hot: 40,
       facts: facts({
         designers: ["Rae"],
         mechanics: ["Drafting", "Cooperative Game"],
@@ -210,7 +213,8 @@ test("BGG candidates form a separate Buy pool and score on taste, fit and rank",
     },
   ];
   const all = [{ ...play(games[0], 30), players: [{}, {}, {}] }];
-  const buy = (choices) => find(games, choices, { buy: true, all, records, candidates });
+  const buy = (choices) =>
+    find(games, choices, { buy: true, all, records, candidates });
   // The default Buy pool stays local.
   assert.equal(buy({ unknown: true }).pool, 0);
   const known = buy({ scope: "BGG top ranked", players: 3 });
@@ -225,8 +229,20 @@ test("BGG candidates form a separate Buy pool and score on taste, fit and rank",
     "By Rae, a designer you play",
     "Mechanics you play: Drafting",
     "Not in your library · BGG rank #150",
+    "On the BGG hot list",
   ]);
-  assert.equal(fit.score, 1 + 3 + 2 + 3 + 1 + 2);
+  assert.equal(fit.score, 1 + 3 + 2 + 3 + 1 + 2 + 1);
+  // The hot list is a different pool with its own reason.
+  const trend = buy({ scope: "BGG hot games", unknown: true });
+  assert.deepEqual(ids(trend), [-501, -502]);
+  assert.deepEqual(trend.matches[1].reasons, [
+    "Not in your library · #2 on the BGG hot list",
+    "BGG rank #4000",
+  ]);
+  assert.equal(
+    trend.matches[0].reasons.at(-2),
+    "Not in your library · #40 on the BGG hot list",
+  );
   assert.deepEqual(
     ids(buy({ scope: "BGG top ranked", players: 3, unknown: true })),
     [-501, -500],

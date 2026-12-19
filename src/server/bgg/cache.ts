@@ -9,6 +9,7 @@ import type { Community, RankStatus } from "../../domain/rankings.ts";
 import {
   allowed,
   batchSize,
+  hotList,
   lookupMany,
   type Access,
   type Result,
@@ -134,12 +135,20 @@ const libraryIds = async (tx: Prisma.TransactionClient) => [
 export async function candidateIds(tx: Prisma.TransactionClient) {
   return (await candidateRows(tx, await libraryIds(tx))).map((r) => r.bggId);
 }
+const hotRows = (tx: Prisma.TransactionClient, library: number[]) =>
+  tx.bggHot.findMany({
+    where: { bggId: { notIn: library } },
+    orderBy: { position: "asc" },
+  });
 // Every ID that the queue can request and publish.
 async function eligibleIds(tx: Prisma.TransactionClient) {
   const library = await libraryIds(tx);
   return [
-    ...library,
-    ...(await candidateRows(tx, library)).map((r) => r.bggId),
+    ...new Set([
+      ...library,
+      ...(await candidateRows(tx, library)).map((r) => r.bggId),
+      ...(await hotRows(tx, library)).map((r) => r.bggId),
+    ]),
   ];
 }
 export async function candidates(
@@ -147,7 +156,25 @@ export async function candidates(
   showFacts: boolean,
   now: Date,
 ): Promise<Candidate[]> {
-  const rows = await candidateRows(tx, await libraryIds(tx));
+  const library = await libraryIds(tx);
+  const top = await candidateRows(tx, library),
+    hot = await hotRows(tx, library);
+  const topIds = new Set(top.map((r) => r.bggId));
+  // The rank file can also have the games of the hot list.
+  const others = hot.map((h) => h.bggId).filter((id) => !topIds.has(id));
+  const ranked = new Map(
+    [
+      ...top,
+      ...(others.length
+        ? await tx.bggRanking.findMany({ where: { bggId: { in: others } } })
+        : []),
+    ].map((r) => [r.bggId, r]),
+  );
+  const position = new Map(hot.map((h) => [h.bggId, h.position]));
+  const rows = [
+    ...top.map((r) => ({ bggId: r.bggId, name: r.name, year: r.year })),
+    ...hot.filter((h) => !topIds.has(h.bggId)),
+  ];
   const entries =
     showFacts && rows.length
       ? await tx.bggCache.findMany({
@@ -165,12 +192,15 @@ export async function candidates(
     const short = facts.success
       ? { ...facts.data, description: undefined, expansions: undefined }
       : undefined;
+    const file = ranked.get(r.bggId);
     return {
       id: r.bggId,
       name: r.name,
       year: r.year ?? undefined,
-      rank: r.rank!,
-      average: r.average ?? undefined,
+      rank: file?.rank ?? undefined,
+      top: topIds.has(r.bggId) || undefined,
+      hot: position.get(r.bggId),
+      average: file?.average ?? undefined,
       ...(short ? { facts: short } : {}),
     };
   });
@@ -243,9 +273,55 @@ export class CatalogQueue {
     ]);
     return added.count + reset.count;
   }
+  // Get the BGG hot list when the stored list is older than 12 hours, then
+  // queue its games behind the other work. One attempt for each 12 hours.
+  private hotChecked = 0;
+  private async hot() {
+    const age = 12 * 3600000,
+      started = Date.now();
+    if (
+      !allowed(this.policy.access) ||
+      this.paused ||
+      started - this.hotChecked < age
+    )
+      return;
+    const newest = await this.db.bggHot.findFirst({
+      orderBy: { observedAt: "desc" },
+    });
+    if (newest && started - newest.observedAt.getTime() < age) return;
+    const wait = this.next - started;
+    if (wait > 120000) return;
+    if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+    this.hotChecked = Date.now();
+    const list = await hotList(this.policy.access, this.policy.transport);
+    const guidance = "retryAfter" in list ? list.retryAfter : undefined;
+    this.next = Date.now() + Math.max(this.policy.spacingMs, guidance ?? 0);
+    this.paused = list.state === "authorization";
+    if (list.state !== "ready" || !list.games.length) return;
+    const observedAt = new Date();
+    await this.db.$transaction([
+      this.db.bggHot.deleteMany(),
+      this.db.bggHot.createMany({
+        data: list.games.map(({ id, position, name, year }) => ({
+          bggId: id,
+          position,
+          name,
+          year,
+          observedAt,
+        })),
+      }),
+    ]);
+    await this.enqueue(
+      list.games.map((g) => g.id),
+      false,
+      2000,
+    );
+  }
   drain(revision: number) {
     // A replacement may enqueue new work while a previous lookup is in flight.
-    const run = this.running.then(() => this.process(revision));
+    const run = this.running
+      .then(() => this.hot().catch(() => {}))
+      .then(() => this.process(revision));
     this.running = run.catch(() => {});
     return run;
   }

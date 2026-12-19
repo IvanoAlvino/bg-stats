@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { lookup, lookupMany } from "../src/server/bgg/provider.ts";
+import { lookup, lookupMany, hotList } from "../src/server/bgg/provider.ts";
 import { retryDelay, access } from "../src/server/bgg/cache.ts";
 import { config, xml, response } from "./catalog-fixture.mjs";
 
@@ -33,10 +33,7 @@ test("disabled, missing credentials and nonnumeric targets never reach transport
   ]) {
     assert.equal((await lookup(id, config, transport)).state, "unavailable");
   }
-  assert.equal(
-    (await lookupMany([], config, transport)).state,
-    "unavailable",
-  );
+  assert.equal((await lookupMany([], config, transport)).state, "unavailable");
   assert.equal(
     (await lookupMany([42, 42], config, transport)).state,
     "unavailable",
@@ -99,7 +96,9 @@ test("description, player count poll, families and expansions become plain facts
   );
   assert.equal(result.state, "ready");
   const { facts } = result;
-  assert.ok(facts.description.startsWith("Build & trade.\n\n<b>Win—or lose. xxx"));
+  assert.ok(
+    facts.description.startsWith("Build & trade.\n\n<b>Win—or lose. xxx"),
+  );
   assert.equal(facts.description.length, 4000);
   assert.deepEqual(facts.bestPlayers, [3]);
   assert.deepEqual(facts.recommendedPlayers, [2, 3]);
@@ -306,4 +305,45 @@ test("covers accept only HTTPS links to the BGG image host", () => {
     "https://cf.geekdo-images.com/" + "a".repeat(2100),
   ])
     assert.equal(coverUrl(bad), undefined, String(bad).slice(0, 50));
+});
+
+test("the hot list is one fixed request and keeps only ID, position, name and year", async () => {
+  const urls = [];
+  const body = `<items termsofuse="x"><item id="9" rank="2"><thumbnail value="http://127.0.0.1/t.jpg"/><name value="Second"/><yearpublished value="2025"/></item>
+<item id="8" rank="1"><name value=" First "/></item><item id="7" rank="3"/></items>`;
+  const list = await hotList(config, async (url) => {
+    urls.push(url);
+    return response(body);
+  });
+  assert.deepEqual(urls, [
+    "https://boardgamegeek.com/xmlapi2/hot?type=boardgame",
+  ]);
+  assert.deepEqual(list, {
+    state: "ready",
+    games: [
+      { id: 8, position: 1, name: "First" },
+      { id: 9, position: 2, name: "Second", year: 2025 },
+    ],
+  });
+  let calls = 0;
+  const off = await hotList(
+    { enabled: false, token: "t" },
+    async () => calls++,
+  );
+  assert.equal(off.state, "disabled");
+  assert.equal(calls, 0);
+  for (const bad of [
+    body.replace('id="8"', 'id="9"'),
+    body.replace('rank="1"', 'rank="x"'),
+    "<html/>",
+  ])
+    assert.equal(
+      (await hotList(config, async () => response(bad))).state,
+      "invalid",
+    );
+  assert.equal(
+    (await hotList(config, async () => new Response(null, { status: 401 })))
+      .state,
+    "authorization",
+  );
 });

@@ -10,7 +10,7 @@ Since 2025-07-02 the BGG XML API requires an approved application and a bearer t
 
 | Rule | Value in this build |
 | --- | --- |
-| Operation | `GET https://boardgamegeek.com/xmlapi2/thing?id=<ids>&stats=1` only. No `www.` host name. |
+| Operations | `GET https://boardgamegeek.com/xmlapi2/thing?id=<ids>&stats=1` and `GET https://boardgamegeek.com/xmlapi2/hot?type=boardgame` only. No `www.` host name. |
 | Credential | `Authorization: Bearer <token>`. The token stays on the server. No API route returns it. |
 | Batch | At most 20 IDs for each request (`batchSize` in `src/server/bgg/provider.ts`). |
 | Pacing | One request for each 5 seconds, one worker (`spacingMs` in `src/server/bgg/service.ts`). The worker obeys `Retry-After`. |
@@ -26,6 +26,7 @@ Queue behaviour (`CatalogQueue` in `src/server/bgg/cache.ts`):
 
 - An import and the Refresh controls queue the resolved IDs of the library. A manual match wins over the imported ID.
 - **Buy ideas.** The top 300 ranked base games of the uploaded rank file that are not in the library are queued after the library. A refresh gets them again only after they expire. `GET /api/bgg` returns them as `candidates`, and Discover › Buy › "BGG top ranked" scores them. Without a rank file there are no candidates.
+- **Hot list.** A refresh also gets the BGG hot list, at most one time in 12 hours, and stores ID, position, name and year in `BggHot`. Its games that are not in the library are queued last. Discover › Buy › "BGG hot games" scores them. This source needs no rank file. The user confirmed on 2026-12-20 that the endpoint works with the token; the parser was written from the documented format, not from a saved reply.
 - An ID that BGG leaves out of a good reply becomes `unavailable`. One bad entry does not reject the other entries of the batch.
 - The worker checks the library revision and the eligible IDs before each publication. Failed refreshes preserve unexpired facts. An authorization failure pauses the worker until the server restarts.
 - Queued work survives a restart in `BggCache`. A catalog read continues it, and queues missing and expired entries, at most one time in 10 minutes.

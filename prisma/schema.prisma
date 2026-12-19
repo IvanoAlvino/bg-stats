@@ -250,6 +250,15 @@ model BggRanking {
   @@index([rank])
 }
 
+// The BGG hot list from the last catalog refresh.
+model BggHot {
+  bggId      Int      @id
+  position   Int
+  name       String
+  year       Int?
+  observedAt DateTime
+}
+
 model BggRankFile {
   id         Int      @id @default(1)
   observedOn DateTime @db.Date
