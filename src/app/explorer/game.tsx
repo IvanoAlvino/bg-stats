@@ -7,8 +7,13 @@ import {
   Puzzle,
   UsersRound,
 } from "lucide-react";
-import { dateText, emptyFilters, numberText } from "@/domain/workspace";
-import { byFrequency, type Game, type Play } from "@/domain/preview";
+import { dateText, emptyFilters, keyFor, numberText } from "@/domain/workspace";
+import {
+  byFrequency,
+  type Game,
+  type Play,
+  type Player,
+} from "@/domain/preview";
 import {
   gameProfile,
   gameResults,
@@ -479,6 +484,46 @@ function Record({ game, data }: { game: Game; data: Data }) {
             : []),
         ]}
       />
+    </article>
+  );
+}
+
+/**
+ * Each location where the game was played. A location opens its page at
+ * the Plays tab, with only this game in the filters, so the list has the
+ * plays that the card counts.
+ */
+function Locations({
+  game,
+  places,
+}: {
+  game: Game;
+  places: ReturnType<typeof byFrequency<Player>>;
+}) {
+  const { open } = useExplorer();
+  return (
+    <article>
+      <h2>Locations</h2>
+      <div className="ranking">
+        {places.map(({ item, count }) => (
+          <div key={item.id}>
+            <button
+              className="link entity"
+              title={"Show the plays of " + game.name + " at " + item.name}
+              onClick={() =>
+                open(
+                  { kind: "locations", item },
+                  { ...emptyFilters(), games: [keyFor(game)] },
+                  "Plays",
+                )
+              }
+            >
+              {item.name}
+            </button>
+            <span>{plural(count, "play")}</span>
+          </div>
+        ))}
+      </div>
     </article>
   );
 }
@@ -971,9 +1016,7 @@ export function GameProfile({ game }: { game: Game }) {
             </div>
             <div>
               <AtTheTable data={data} />
-              {!!places.length && (
-                <Ranking title="Locations" kind="locations" items={places} />
-              )}
+              {!!places.length && <Locations game={game} places={places} />}
               {!scope.scoped.length && recent}
               {!!hosts.length && (
                 <Ranking title="Used with" kind="games" items={hosts} />
