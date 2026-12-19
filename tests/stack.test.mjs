@@ -70,7 +70,7 @@ test(
       {
         name: "Sunday",
         sample: false,
-        filters: { ...emptyFilters("This week"), minPlayers: 2 },
+        filters: { ...emptyFilters("Last 7 days"), minPlayers: 2 },
       },
     ];
     try {

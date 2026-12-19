@@ -51,15 +51,10 @@ export const comparisons = ["Off", "Previous period", "Last year"] as const;
 export type Compare = (typeof comparisons)[number];
 const spans: Record<string, [string, string]> = {
   Today: ["Yesterday", "Same day last year"],
-  "This week": ["Previous week", "Same week last year"],
-  "This month": ["Previous month", "Same month last year"],
   "Previous month": ["Previous month", "Same month last year"],
-  "This quarter": ["Previous quarter", "Same quarter last year"],
 };
 const yearly = (period: string) =>
-  period === "This year" ||
-  period === "Previous year" ||
-  /^\d{4}$/.test(period);
+  period === "Previous year" || /^\d{4}$/.test(period);
 // Labels follow the period filter. For a year both comparisons give the same dates.
 export function compareLabel(period: string, compare: Compare) {
   if (compare === "Off") return "Off";
@@ -90,11 +85,7 @@ export function periodNames(
 ) {
   if (yearly(period) && bounds.start && prev?.start)
     return { now: bounds.start.slice(0, 4), then: prev.start.slice(0, 4) };
-  if (
-    (period === "This month" || period === "Previous month") &&
-    bounds.start &&
-    prev?.start
-  )
+  if (period === "Previous month" && bounds.start && prev?.start)
     return { now: monthName(bounds.start), then: monthName(prev.start) };
   return {
     now: period === "Custom" ? "Selected period" : period,

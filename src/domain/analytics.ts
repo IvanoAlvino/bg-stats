@@ -32,19 +32,6 @@ export function comparisonBounds(
   const days = 1 + (Date.parse(end) - Date.parse(start)) / 86400000;
   return { start: shiftDay(start, -days), end: shiftDay(start, -1) };
 }
-export function partialPeriod(
-  period: Filters["period"],
-  bounds: Bounds,
-  today: string,
-) {
-  if (bounds.end !== today) return false;
-  const next = shiftDay(today, 1);
-  if (period === "This week") return bounds.start !== shiftDay(today, -6);
-  if (period === "This month") return !next.endsWith("-01");
-  if (period === "This quarter") return !/-(01|04|07|10)-01$/.test(next);
-  return period === "This year" && !next.endsWith("-01-01");
-}
-
 export function hIndex(plays: Play[]) {
   return hCore(plays).size;
 }
