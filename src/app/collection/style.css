@@ -43,6 +43,10 @@
 .collection-cards {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
+/* Utilization, composition and the highly rated titles on one line. */
+.collection-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
 .collection-cards button {
   padding: 18px 16px;
   background: var(--surface);
@@ -261,6 +265,10 @@
   width: 38%;
 }
 @media (max-width: 1150px) {
+  /* Three cards are too narrow here: two on a line, as before. */
+  .collection-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .collection-cards {
     gap: 10px;
   }

@@ -60,19 +60,10 @@ test("my record has win rate, scores, streak and average time", () => {
   assert.deepEqual(p.time, { timed: 2, mean: 45 });
   assert.equal(p.longest.uuid, "c");
   assert.equal(p.scores.top.value, 80);
-  assert.equal(p.commonCount, 2);
   assert.deepEqual(p.counts, [
     { players: 2, plays: 2 },
     { players: 3, plays: 1 },
   ]);
-  assert.deepEqual(
-    p.players.map((r) => [r.player.name, r.plays.length, r.tally.wins]),
-    [
-      ["Blue", 3, 1],
-      ["Red", 3, 2],
-      ["Green", 1, 0],
-    ],
-  );
 });
 test("my win rate counts solo plays, plays against an NPC and team plays", () => {
   const solo = (uuid, date, winner, npcWins) => {
@@ -104,9 +95,6 @@ test("my win rate counts solo plays, plays against an NPC and team plays", () =>
   assert.equal(p.lifetime.length, 7);
   assert.equal(p.streak.current, 0);
   assert.equal(p.lastWin.uuid, "s1");
-  const blue = p.players.find((r) => r.player.name === "Blue");
-  assert.equal(blue.tally.wins, 2);
-  assert.equal(blue.tally.resolved, 4);
 });
 test("results give wins, win rate, average and best score for each player", () => {
   const r = gameResults(history, glass);
@@ -241,7 +229,6 @@ test("a game with no plays has empty figures", () => {
   assert.equal(p.first, undefined);
   assert.deepEqual(p.years, []);
   assert.equal(p.time.mean, undefined);
-  assert.equal(p.commonCount, undefined);
   assert.deepEqual(p.copies, []);
 });
 test("plays as an expansion count as uses but not as results", () => {
@@ -257,7 +244,6 @@ test("plays as an expansion count as uses but not as results", () => {
   assert.equal(p.own.length, 0);
   assert.equal(p.mine, undefined);
   assert.equal(p.scores.count, 0);
-  assert.equal(p.players.length, 2);
 });
 test("a pure expansion counts the players of the plays of its base game", () => {
   const autumn = { id: 5, name: "Autumn", expansion: true };

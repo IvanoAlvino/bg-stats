@@ -1678,8 +1678,7 @@ dialog.play-popup .identity {
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
-.game-rows > div,
-.table-players > div {
+.game-rows > div {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1688,8 +1687,7 @@ dialog.play-popup .identity {
   border-top: 1px solid var(--border);
   font-size: 13px;
 }
-.game-rows > div:first-child,
-.table-players > div:first-child {
+.game-rows > div:first-child {
   border-top: 0;
 }
 .game-rows dt {
@@ -1698,24 +1696,6 @@ dialog.play-popup .identity {
 .game-rows dd {
   text-align: right;
   font-variant-numeric: tabular-nums;
-}
-.table-players > div {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 76px 160px;
-}
-/* All bars start at one line and all percentages end at one line. */
-.table-players .a-meter {
-  display: grid;
-  grid-template-columns: 84px minmax(0, 1fr);
-  width: 100%;
-  text-align: right;
-}
-.table-players .a-meter span {
-  width: 84px;
-}
-.table-players > div > span {
-  color: var(--muted);
-  text-align: right;
 }
 .game-page .table-notes {
   margin-top: 10px;
@@ -1825,15 +1805,6 @@ dialog.play-popup .identity {
   .game-hero > .art {
     width: 84px;
     height: 84px;
-  }
-  .table-players > div {
-    grid-template-columns: minmax(0, 1fr) 64px 136px;
-  }
-  .table-players .a-meter {
-    grid-template-columns: 60px minmax(0, 1fr);
-  }
-  .table-players .a-meter span {
-    width: 60px;
   }
 }
 .explorer .game-hero .facts span {
