@@ -131,6 +131,16 @@ test(
       const shown = await fetch(picture + "?v=" + avatar);
       assert.equal(shown.headers.get("content-type"), "image/jpeg");
       assert.deepEqual(new Uint8Array(await shown.arrayBuffer()), jpeg);
+      // A second upload replaces the picture and gives a new version.
+      const webp = new TextEncoder().encode("RIFF\x04\0\0\0WEBPVP8 ");
+      await new Promise((done) => setTimeout(done, 5));
+      const replaced = await put(webp, { "Content-Type": "image/webp" });
+      assert.equal(replaced.status, 200);
+      const next = (await replaced.json()).avatar;
+      assert.notEqual(next, avatar);
+      const fresh = await fetch(picture + "?v=" + next);
+      assert.equal(fresh.headers.get("content-type"), "image/webp");
+      assert.deepEqual(new Uint8Array(await fresh.arrayBuffer()), webp);
       const report = {
         version: 1,
         name: "Favorites",
