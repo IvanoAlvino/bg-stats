@@ -1,6 +1,11 @@
 import type { ReactNode } from "react";
 import type { Play, Player } from "@/domain/preview";
-import { dateText, emptyFilters, numberText } from "@/domain/workspace";
+import {
+  dateText,
+  emptyFilters,
+  numberText,
+  type Filters,
+} from "@/domain/workspace";
 import { useExplorer } from "../explorer/shared";
 
 export function useFormat() {
@@ -43,11 +48,14 @@ export function Evidence({
   title,
   rows,
   full,
+  filters,
   children,
 }: {
   title: string;
   rows: Play[];
   full?: boolean;
+  /** The filters of the list that opens. Default: the header filters. */
+  filters?: Filters;
   children?: ReactNode;
 }) {
   const { inspect, view } = useExplorer();
@@ -57,7 +65,7 @@ export function Evidence({
       className="link"
       title={title}
       onClick={() =>
-        inspect(title, plays, full ? emptyFilters() : view.filters)
+        inspect(title, plays, filters ?? (full ? emptyFilters() : view.filters))
       }
     >
       {children ?? plays.length}

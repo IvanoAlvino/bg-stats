@@ -27,6 +27,21 @@ Combine different filter categories with AND. Within a category default to OR. P
 | Score distribution | Numeric scores only, including zero. Report sample size, median, mean, range, quartiles and sample standard deviation when at least two observations exist. Compare within compatible game, variant and scoring units. |
 | Winning margin | Difference between the best and runner-up scores in the correct direction. Use zero for a confirmed tie at the top. Suppress when manual outcomes contradict numeric order. |
 
+### Insights overview
+
+The Overview tab of Insights uses active plays in its own period and games selection. A selected expansion matches the plays that used it.
+
+| Figure | Rule |
+| --- | --- |
+| Plays, Days | Distinct plays and distinct local play dates. |
+| Locations | Distinct recorded locations. Plays without a location do not count. |
+| Players | Distinct named players. Anonymous players do not count. |
+| H-index | The rule above, for the plays of the selection. |
+| Time | Sum of the recorded minutes. |
+| Chart buckets | Month: days. Year: months. All: years, from the first play to the last play. Custom: days up to 31 days, months up to 366 days, years for a longer range. Empty buckets show as zero. |
+| Locations chart | The seven locations with the most plays, then "Other", then "No location". |
+| Wins and Win % of a player | Resolved competitive appearances only, as for the win rate. A player without such an appearance shows no value. |
+
 ### Worked checks
 
 - Four distinct games with counts 6, 4, 3 and 1 yield 14 plays and an H-index of 3.

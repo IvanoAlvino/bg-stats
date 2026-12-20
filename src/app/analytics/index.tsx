@@ -16,6 +16,7 @@ import { EmptyState } from "../ui";
 import { DataTable } from "../ui/table";
 import { Evidence, Meter, useFormat } from "./shared";
 import { Rivalries, Missions } from "./comparisons";
+import Overview from "./overview";
 
 const Rankings = dynamic(() => import("./rankings"), {
   loading: () => <article role="status">Calculating ratings…</article>,
@@ -214,6 +215,8 @@ function Conditions({
 export default function Insights() {
   const { view, plays, prefs, all } = useExplorer();
   const { section } = view;
+  // Overview has its own period and games. The header filters do not apply.
+  if (section === "Overview") return <Overview />;
   const scope = chronological(plays, prefs.timeZone).map((r) => r.play);
   const contests = scope.map(contest);
   let body: ReactNode;
