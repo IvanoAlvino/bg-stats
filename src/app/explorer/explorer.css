@@ -828,6 +828,50 @@ h1:focus {
   height: 62px;
   font-size: 22px;
 }
+/* The avatar of a player is also the control that uploads a picture. */
+.avatar-edit {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  max-width: 132px;
+  text-align: center;
+}
+.avatar-edit label {
+  position: relative;
+  display: block;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.avatar-edit label span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #fff;
+  background: rgb(0 0 0 / 0.5);
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.avatar-edit label:hover span,
+.avatar-edit label:has(:focus-visible) span,
+.avatar-edit[aria-busy="true"] label span {
+  opacity: 1;
+}
+.avatar-edit[aria-busy="true"] label {
+  cursor: progress;
+}
+.avatar-edit button {
+  color: var(--muted);
+  font-size: 12px;
+}
+.avatar-edit button:hover {
+  color: var(--accent);
+}
+.avatar-edit small {
+  color: var(--muted);
+  font-size: 12px;
+}
 .detail-stack p {
   margin-top: 6px;
   font-size: 13px;

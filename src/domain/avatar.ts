@@ -19,3 +19,12 @@ export const avatarVersion = (updatedAt: Date) =>
   updatedAt.getTime().toString(36);
 export const avatarUrl = (uuid: string, version: string) =>
   `/api/players/${uuid}/avatar?v=${version}`;
+/** The largest square in the center of an image. */
+export function cropBox(width: number, height: number) {
+  const size = Math.min(width, height);
+  return {
+    x: Math.floor((width - size) / 2),
+    y: Math.floor((height - size) / 2),
+    size,
+  };
+}

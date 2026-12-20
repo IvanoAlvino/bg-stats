@@ -21,3 +21,9 @@ test("version and url", () => {
   assert.equal(avatarVersion(new Date(36)), "10");
   assert.equal(avatarUrl("abc", "10"), "/api/players/abc/avatar?v=10");
 });
+test("center square", async () => {
+  const { cropBox } = await import("../src/domain/avatar.ts");
+  assert.deepEqual(cropBox(400, 300), { x: 50, y: 0, size: 300 });
+  assert.deepEqual(cropBox(300, 401), { x: 0, y: 50, size: 300 });
+  assert.deepEqual(cropBox(256, 256), { x: 0, y: 0, size: 256 });
+});
