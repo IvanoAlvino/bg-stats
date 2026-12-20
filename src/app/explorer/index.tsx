@@ -34,10 +34,6 @@ const loading = (text: string) => () => <article role="status">{text}</article>;
 const Reports = dynamic(() => import("../reports"), {
   loading: loading("Preparing report…"),
 });
-const Calendar = dynamic(
-  () => import("../activity/calendar").then((m) => m.Calendar),
-  { loading: loading("Loading calendar…") },
-);
 const Sessions = dynamic(
   () => import("../activity/sessions").then((m) => m.Sessions),
   { loading: loading("Loading sessions…") },
@@ -230,9 +226,7 @@ function Directory({ kind }: { kind: "players" | "locations" }) {
             <i className="avatar">
               {people ? item.name.slice(0, 1) : <MapPin size={16} />}
             </i>
-            <strong className="flex-1 text-left truncate">
-              {item.name}
-            </strong>
+            <strong className="flex-1 text-left truncate">{item.name}</strong>
             {numberText(frequency.get(item.id) ?? 0, prefs)} plays
             <ChevronRight size={16} />
           </button>
@@ -248,16 +242,10 @@ function Page() {
   const { page, section } = view;
   switch (page) {
     case "Plays":
-      return section === "Calendar" ? (
-        <div className="detail-stack activity">
-          <Calendar />
-        </div>
-      ) : section === "Sessions" ? (
+      return section === "Sessions" ? (
         <div className="detail-stack activity">
           <Sessions />
         </div>
-      ) : section === "Locations" ? (
-        <Directory kind="locations" />
       ) : (
         <PlaysView />
       );
@@ -273,6 +261,8 @@ function Page() {
       ) : (
         <Directory kind="players" />
       );
+    case "Locations":
+      return <Directory kind="locations" />;
     case "Insights":
       return <Insights />;
     case "Discover":

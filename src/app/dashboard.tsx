@@ -20,6 +20,7 @@ import {
   SlidersHorizontal,
   Search,
   ArrowLeft,
+  MapPin,
 } from "lucide-react";
 import ThemeMenu from "./theme-menu";
 import type { Correction } from "@/domain/sessions";
@@ -61,13 +62,15 @@ const pages = [
   ["Plays", History],
   ["Games", LibraryBig],
   ["Players", UsersRound],
+  ["Locations", MapPin],
   ["Insights", ChartNoAxesCombined],
   ["Discover", Compass],
 ] as const;
 const pageNotes: Partial<Record<Page, string>> = {
-  Plays: "Every recorded play, by list, calendar, game night or location.",
+  Plays: "Every recorded play, by list or game night.",
   Games: "Your library, how much you use it and what it cost.",
   Players: "Everyone you play with, their ratings and regular groups.",
+  Locations: "Every place you play at, and what you play there.",
   Insights:
     "An overview of your plays, then rivalries, co-op results and playing conditions.",
   Discover: "What to play next and what to buy.",
@@ -216,7 +219,6 @@ export default function Dashboard({
       query: "",
       drill: undefined,
       picked: undefined,
-      activityDate: undefined,
       sessionPlay: undefined,
       acquisitionPeriod: undefined,
     });

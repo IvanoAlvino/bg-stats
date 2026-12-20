@@ -17,16 +17,17 @@ The server stores normalized game, copy, player, location, play, expansion, resu
 
 ## Find your way
 
-The sidebar has six main pages. Each page has tabs below its title.
+The sidebar has seven main pages. Each page has tabs below its title.
 
-| Page         | Tabs                                                                | Use it to                                               |
-| ------------ | ------------------------------------------------------------------- | ------------------------------------------------------- |
-| **Home**     | —                                                                   | See your customizable dashboard.                        |
-| **Plays**    | History · Calendar · Sessions · Locations                           | Find plays by list, by date, by game night or by place. |
-| **Games**    | Library · Library statistics · Cost statistics                      | Browse the collection and see how much you use it.      |
-| **Players**  | Directory · Rankings · Groups                                       | Find people, ratings and regular groups.                |
-| **Insights** | Overview · Head-to-head · Co-op · Conditions                        | Summarize a period and compare players and games.       |
-| **Discover** | Play · Buy · Designers                                              | Choose what to play or buy.                             |
+| Page          | Tabs                                           | Use it to                                          |
+| ------------- | ---------------------------------------------- | -------------------------------------------------- |
+| **Home**      | —                                              | See your customizable dashboard.                   |
+| **Plays**     | History · Sessions                             | Find plays by list or by game night.               |
+| **Games**     | Library · Library statistics · Cost statistics | Browse the collection and see how much you use it. |
+| **Players**   | Directory · Rankings · Groups                  | Find people, ratings and regular groups.           |
+| **Locations** | —                                              | Find the places you play at and their plays.       |
+| **Insights**  | Overview · Head-to-head · Co-op · Conditions   | Summarize a period and compare players and games.  |
+| **Discover**  | Play · Buy · Designers                         | Choose what to play or buy.                        |
 
 **Reports** and **Settings** are at the bottom of the sidebar.
 
@@ -88,7 +89,7 @@ bg-stats does not need a BGG API key for covers, ranks and ratings. A key adds c
 
 ## Plays, groups and streaks
 
-- **Plays › Calendar** opens on your latest matching play. Choose Week, Month or Year, or select Lifetime to see every active year across all periods. Other filters still apply. The heatmap shows plays, distinct games or recorded minutes. Choose an active date or a lifetime month to see the plays behind it.
+- **Insights › Overview** shows the plays and the time played for each day, month or year. Select Month, Year, All or Custom, and step with the arrows. Select a bar, a pie slice or a play count to see the plays behind it.
 - **Plays › Sessions** suggests game nights, including those that cross midnight. It groups consecutive plays at a known common location with a shared identified player and at most 90 minutes between plays. Search and filters select whole sessions. **View session** in play details opens the corresponding game night.
 - **Split here**, **Join previous** and **Exclude** correct a suggestion. Excluding a play affects only sessions. Use **Reset correction** to return to automatic grouping. Server corrections follow the source play IDs across replacements. **Corrections needing review** lists inactive corrections when a play disappears or a joined pair stops being consecutive. Sample and browser-only changes are temporary.
 - **Players › Groups** shows exact lineups, attendance, individual results, cooperative outcomes and monthly trends. To follow a regular group with guests, select the core players in Filters and check **Include other players**. This switches player matching to All.

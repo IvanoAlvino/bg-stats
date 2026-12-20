@@ -45,24 +45,6 @@ export function periodStart(
     return shift(day, -((weekday(day) + (week === "Monday" ? 6 : 0)) % 7));
   return day;
 }
-export function calendarDays(
-  day: string,
-  unit: string,
-  week: Preferences["weekStart"],
-) {
-  const start = periodStart(day, unit, week);
-  // Count valid days without constructing a five-digit year in a date input.
-  const length = unit === "Week" ? 7 : unit === "Month" ? 31 : 366;
-  return Array.from({ length }, (_, i) => shift(start, i)).filter(
-    (date) =>
-      date.length === 10 &&
-      !date.startsWith("+") &&
-      !date.startsWith("-") &&
-      (unit === "Week" ||
-        date.slice(0, unit === "Year" ? 4 : 7) ===
-          start.slice(0, unit === "Year" ? 4 : 7)),
-  );
-}
 export function activityStreak(
   plays: Play[],
   today: string,
@@ -186,32 +168,4 @@ export function playResult(play: Play) {
   const names = winners.map((p) => p.name).join(", ");
   if (play.teams) return "Winning team: " + names;
   return (winners.length > 1 ? "Shared win: " : "Winner: ") + names;
-}
-// The calendar view that best shows a period. Named periods map by name, so
-// A custom range uses the smallest view that holds it.
-export function calendarMode(
-  period: string,
-  bounds: { start: string; end: string },
-) {
-  if (/^\d{4}$/.test(period)) return "Year";
-  const named: Record<string, string> = {
-    "All time": "Lifetime",
-    Today: "Week",
-    "Last 7 days": "Week",
-    "Last 30 days": "Month",
-    "Last 90 days": "Year",
-    "Last 365 days": "Year",
-  };
-  if (named[period]) return named[period];
-  if (!bounds.start || !bounds.end) return "Lifetime";
-  const days =
-    Math.round((Date.parse(bounds.end) - Date.parse(bounds.start)) / 86400000) +
-    1;
-  return days <= 7
-    ? "Week"
-    : days <= 31
-      ? "Month"
-      : days <= 366
-        ? "Year"
-        : "Lifetime";
 }

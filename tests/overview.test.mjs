@@ -176,14 +176,26 @@ test("figures count different locations, named players and days", () => {
     play(1, { place: club, date: "2025-01-04", players: [me, anon] }),
     play(2, { minutes: 0 }),
   ];
-  assert.deepEqual(overviewStats(rows), {
-    plays: 3,
-    locations: 2,
-    players: 2,
-    hIndex: 1,
-    minutes: 60,
-    days: 2,
-  });
+  const stats = overviewStats(rows, me);
+  assert.deepEqual(
+    [
+      stats.plays,
+      stats.locations,
+      stats.players,
+      stats.hIndex,
+      stats.minutes,
+      stats.days,
+    ],
+    [3, 2, 2, 1, 60, 2],
+  );
+  assert.deepEqual(stats.timed, rows.slice(0, 2));
+  // One game with one or more plays: the game with the most plays.
+  assert.deepEqual(stats.core, rows.slice(0, 2));
+  // Equal counts: the first name. The owner is not the top player.
+  assert.deepEqual(stats.topLocation, { name: "Club", count: 1 });
+  assert.deepEqual(stats.topPlayer, { name: "Leaf", count: 2 });
+  assert.deepEqual(overviewStats(rows).topPlayer, { name: "Sky", count: 3 });
+  assert.equal(overviewStats([]).topLocation, undefined);
 });
 
 test("game rows and player rows", () => {

@@ -1,6 +1,12 @@
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, ChevronLeft, ChevronRight, Dices } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Dices,
+  Info,
+} from "lucide-react";
 import type { Play } from "@/domain/preview";
 import {
   anchorLabel,
@@ -14,6 +20,7 @@ import {
   spans,
   stepAnchor,
   weekdayShares,
+  type Bucket,
   type Selection,
   type Share,
   type Span,
@@ -28,7 +35,9 @@ import {
   type Filters,
 } from "@/domain/workspace";
 import { duration, LinkTo, Switch, useExplorer } from "../explorer/shared";
-import { EmptyState, StatRow } from "../ui";
+import { EmptyState } from "../ui";
+import { Spark } from "../board/rows";
+import { metricColors, metricIcons } from "../metric-style";
 import { DataTable } from "../ui/table";
 import { Evidence, Meter } from "./shared";
 
@@ -136,6 +145,143 @@ function Shares({
   );
 }
 
+// The six key figures as cards, with the look of the cards on Home: an icon
+// in the color of the figure, the value, a small trend line and one caption.
+function Figures({
+  stats,
+  plays,
+  filters,
+  series,
+}: {
+  stats: ReturnType<typeof overviewStats>;
+  plays: Play[];
+  filters: Filters;
+  /** The buckets of the chart, for the trend lines. */
+  series: Bucket[];
+}) {
+  const { prefs, inspect } = useExplorer();
+  const number = (n: number) => numberText(n, prefs);
+  const most = (top?: { name: string; count: number }) =>
+    top ? "Most: " + top.name + " · " + plural(top.count, "play") : "—";
+  const cards: {
+    key: keyof typeof metricIcons;
+    name: string;
+    value: string;
+    note: string;
+    points?: number[];
+    rows?: Play[];
+    info?: string;
+  }[] = [
+    {
+      key: "plays",
+      name: "Plays",
+      value: number(stats.plays),
+      note: "On " + plural(stats.days, "different day"),
+      points: series.map((b) => b.plays.length),
+      rows: plays,
+    },
+    {
+      key: "locations",
+      name: "Locations",
+      value: number(stats.locations),
+      note: most(stats.topLocation),
+    },
+    {
+      key: "players",
+      name: "Players",
+      value: number(stats.players),
+      note: most(stats.topPlayer),
+    },
+    {
+      key: "hIndex",
+      name: "H-index",
+      value: number(stats.hIndex),
+      note:
+        plural(stats.hIndex, "game") +
+        " with " +
+        stats.hIndex +
+        " or more plays each",
+      rows: stats.core,
+      info:
+        "Your H-index is the largest number h for which you played h " +
+        "different games at least h times each. Example: an H-index of 5 " +
+        "means 5 games with 5 or more plays each.",
+    },
+    {
+      key: "minutes",
+      name: "Time",
+      value: duration(stats.minutes),
+      note: stats.timed.length
+        ? "Average " +
+          duration(Math.round(stats.minutes / stats.timed.length)) +
+          " for each play"
+        : "No duration recorded",
+      points: series.map((b) => b.minutes),
+      rows: stats.timed,
+    },
+    {
+      key: "days",
+      name: "Days",
+      value: number(stats.days),
+      note: plural(stats.plays, "play") + " in total",
+      rows: plays,
+    },
+  ];
+  return (
+    <div className="o-figures">
+      {cards.map((c) => {
+        const Icon = metricIcons[c.key],
+          color = metricColors[c.key];
+        const body = (
+          <>
+            <span className="metric-name">
+              <span style={{ color, backgroundColor: color + "1c" }}>
+                <Icon size={18} />
+              </span>
+              {c.name}
+            </span>
+            <span className="number">
+              <b>{c.value}</b>
+              {c.points && c.points.length > 1 && (
+                <Spark color={color} points={c.points} />
+              )}
+            </span>
+            <small>{c.note}</small>
+          </>
+        );
+        return (
+          <article key={c.key}>
+            {c.info && (
+              <span className="metric-info">
+                <button
+                  aria-label={"About " + c.name}
+                  aria-describedby={"o-tip-" + c.key}
+                >
+                  <Info size={15} />
+                </button>
+                <span role="tooltip" id={"o-tip-" + c.key}>
+                  {c.info}
+                </span>
+              </span>
+            )}
+            {c.rows?.length ? (
+              <button
+                className="figure"
+                title={"Show the plays · " + c.name}
+                onClick={() => inspect(c.name, c.rows!, filters)}
+              >
+                {body}
+              </button>
+            ) : (
+              <div className="figure">{body}</div>
+            )}
+          </article>
+        );
+      })}
+    </div>
+  );
+}
+
 function GamesFilter({
   games,
   selected,
@@ -225,7 +371,7 @@ function GamesFilter({
 }
 
 export default function Overview() {
-  const { all, today, prefs, view, update, inspect } = useExplorer();
+  const { all, today, prefs, view, update, inspect, library } = useExplorer();
   const selection: Selection = view.overview ?? {
     span: "Month",
     anchor: today,
@@ -276,10 +422,9 @@ export default function Overview() {
   }
   const unit = span === "Year" ? "Year" : "Month";
   const at = (day: string) => stepAnchor(day, unit, 0);
-  const stats = overviewStats(plays);
+  const stats = overviewStats(plays, library.me);
   const chart = selection.chart ?? "Play count";
   const table = selection.table ?? "Games";
-  const number = (n: number) => numberText(n, prefs);
   const time = chart === "Time played";
   const bars = buckets(plays, bounds, bucketUnit(span, bounds));
   return (
@@ -340,22 +485,11 @@ export default function Overview() {
         </EmptyState>
       ) : (
         <>
-          <StatRow
-            stats={[
-              {
-                label: "Plays",
-                value: (
-                  <Evidence title="Overview" rows={plays} filters={filters}>
-                    {number(stats.plays)}
-                  </Evidence>
-                ),
-              },
-              { label: "Locations", value: number(stats.locations) },
-              { label: "Players", value: number(stats.players) },
-              { label: "H-index", value: number(stats.hIndex) },
-              { label: "Time", value: duration(stats.minutes) },
-              { label: "Days", value: number(stats.days) },
-            ]}
+          <Figures
+            stats={stats}
+            plays={plays}
+            filters={filters}
+            series={bars}
           />
           <article>
             <div className="a-controls">

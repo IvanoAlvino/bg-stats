@@ -1,9 +1,7 @@
 .activity-line,
-.act-nav,
 .act-label,
 .activity-facts,
-.session-entry,
-.act-week {
+.session-entry {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -29,20 +27,9 @@
   width: 16px;
   height: 16px;
 }
-.act-label,
-.act-nav {
+.act-label {
   color: var(--muted);
   font-size: 13px;
-}
-.activity-date {
-  margin-top: 22px;
-}
-.activity-date .icon {
-  border: 1px solid var(--border);
-}
-.activity-date h2 {
-  min-width: 145px;
-  text-align: center;
 }
 .activity-facts {
   margin: 12px 0;
@@ -50,140 +37,12 @@
   font-size: 13px;
   color: var(--muted);
 }
-.activity-grid {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 7px;
-}
-.activity-grid > small,
-.life-grid small {
-  text-align: center;
-  padding: 5px 0;
-}
-.activity .activity-day {
-  position: relative;
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0;
-  min-height: 84px;
-  border-radius: 10px;
-  padding: 9px 11px;
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-  background: var(--bg);
-  border: 1px solid transparent;
-}
-.activity [data-level="0"] {
-  background: var(--bg);
-}
-.activity [data-level="1"] {
-  background: color-mix(in srgb, var(--brand) 22%, var(--surface));
-}
-.activity [data-level="2"] {
-  background: color-mix(in srgb, var(--brand) 42%, var(--surface));
-}
-.activity [data-level="3"] {
-  background: color-mix(in srgb, var(--brand) 88%, var(--surface));
-  color: var(--brand-ink);
-}
-.activity [data-level="4"] {
-  background: var(--brand-strong);
-  color: var(--brand-ink);
-}
-.activity .activity-day:enabled:hover,
-.activity .activity-day[aria-current] {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent);
-}
-.activity .activity-day:enabled:hover {
-  color: var(--text);
-  background: var(--active);
-}
-.activity .activity-day:disabled {
-  opacity: 1;
-  color: var(--muted);
-}
-.activity-day b {
-  font-weight: 600;
-}
-.activity-day > div {
-  position: absolute;
-  bottom: 10px;
-  display: flex;
-  align-items: center;
-}
-.activity-day .art {
-  width: 30px;
-  height: 30px;
-  border-radius: 6px;
-  box-shadow: 0 1px 5px #090e204a;
-}
-.activity-day .art + .art {
-  margin-left: -8px;
-}
-.activity-day div small {
-  color: inherit;
-  margin-left: 4px;
-}
-.activity-months {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-  gap: 24px;
-}
-.activity-grid.mini {
-  gap: 4px;
-}
-.activity-grid.mini .activity-day {
-  min-height: 0;
-  aspect-ratio: 1.5;
-  border-radius: 4px;
-  padding: 0;
-}
-.mini .activity-day:disabled,
-.heat-key i[data-level="0"] {
-  background: var(--hover);
-}
-.activity-day:enabled[data-level="0"] {
-  border: 1px dashed var(--accent);
-}
-.life-grid {
-  display: grid;
-  grid-template-columns: 56px repeat(12, minmax(48px, 1fr));
-  gap: 5px;
-}
-.life-grid .activity-day {
-  min-height: 40px;
-  padding: 4px;
-  align-items: center;
-  justify-content: center;
-}
-.heat-key {
-  margin-top: 16px;
-}
-.heat-key .act-nav {
-  gap: 5px;
-}
-.heat-key i {
-  width: 16px;
-  height: 14px;
-  border-radius: 3px;
-}
-.act-week,
 .session-entry {
   width: 100%;
   text-align: left;
   border-top: 1px solid var(--border);
   padding: 14px 0;
 }
-.act-week {
-  justify-content: flex-start;
-  flex-wrap: nowrap;
-}
-.act-week > span:last-child {
-  margin-left: auto;
-}
-.act-week .art,
 .session-entry .art {
   width: 42px;
   height: 42px;
@@ -201,8 +60,7 @@
   text-align: left;
   gap: 13px;
 }
-.session-entry .link,
-.activity .act-nav button {
+.session-entry .link {
   font-size: 12px;
 }
 .act-outcomes {
@@ -262,53 +120,11 @@
   .act-pair {
     grid-template-columns: minmax(0, 1fr);
   }
-  .activity-day .art {
-    width: 24px;
-    height: 24px;
-  }
-  .activity-day .art:nth-child(3),
-  .activity-day div small {
-    display: none;
-  }
-  .activity .activity-day {
-    padding: 7px;
-    min-height: 70px;
-  }
 }
 @media (max-width: 620px) {
-  .activity-grid {
-    gap: 4px;
-  }
-  .activity .activity-day {
-    min-height: 56px;
-    padding: 4px;
-    flex-direction: column;
-    align-items: center;
-    font-size: 12px;
-    border-radius: 6px;
-  }
-  .activity-day > div {
-    display: none;
-  }
-  .activity .activity-day b {
-    font-size: 11px;
-  }
-  .activity-date .act-nav {
-    gap: 6px;
-  }
-  .activity-date h2 {
-    font-size: 14px;
-    min-width: 0;
-  }
   .activity .tabs button {
     padding: 7px 8px;
     font-size: 12px;
-  }
-  .activity .life-grid .activity-day {
-    min-height: 32px;
-  }
-  .activity .act-nav {
-    max-width: 100%;
   }
 }
 

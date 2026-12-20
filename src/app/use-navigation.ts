@@ -9,10 +9,17 @@ import type { Selection } from "@/domain/overview";
 import { listOf, storedSort } from "./sort-memory";
 
 export type Page =
-  "Home" | "Plays" | "Games" | "Players" | "Insights" | "Discover" | "Reports";
+  | "Home"
+  | "Plays"
+  | "Games"
+  | "Players"
+  | "Locations"
+  | "Insights"
+  | "Discover"
+  | "Reports";
 // One list of tabs for each page. Pages without an entry have no tabs.
 export const sections: Partial<Record<Page, readonly string[]>> = {
-  Plays: ["History", "Calendar", "Sessions", "Locations"],
+  Plays: ["History", "Sessions"],
   Games: ["Library", "Library statistics", "Cost statistics"],
   Players: ["Directory", "Rankings", "Groups"],
   Insights: ["Overview", "Head-to-head", "Co-op", "Conditions"],
@@ -80,9 +87,6 @@ export type View = {
   report?: Options;
   reportPage?: number;
   reportTable?: ReportSection;
-  activityDate?: string;
-  activityMetric?: string;
-  calendar?: string;
   sessionPlay?: string;
   subset?: boolean;
   discovery?: Choices;
@@ -241,7 +245,7 @@ export function useNavigation(sample: boolean) {
         ? "Games"
         : target.kind === "players"
           ? "Players"
-          : "Plays",
+          : "Locations",
       target,
       "All",
       undefined,

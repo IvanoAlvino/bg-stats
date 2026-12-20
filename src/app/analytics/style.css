@@ -530,7 +530,70 @@
     margin-left: 0;
   }
 }
-.overview .stat-row .stat b {
-  font-size: 24px;
+/* The key figures: cards with the look of the cards on Home. */
+.overview .o-figures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.overview .o-figures article {
+  position: relative;
+  display: flex;
+  padding: 18px 20px;
+  transition: border-color 0.12s;
+}
+.overview .o-figures article:has(button.figure:hover) {
+  border-color: var(--accent);
+}
+.overview .figure {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  width: 100%;
+  min-width: 0;
+  text-align: left;
+  border-radius: 4px;
+}
+.overview .figure .metric-name {
+  color: var(--text);
+  font-size: 14px;
+}
+.overview .figure .number {
+  margin: 10px 0 6px;
+  min-height: 40px;
+}
+.overview .figure .number b {
+  font-size: clamp(23px, 2.1vw, 31px);
+}
+.overview .figure .number svg {
+  flex: 0 1 90px;
+  min-width: 0;
+}
+.overview .figure small {
+  margin-top: auto;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
+}
+@media (min-width: 1750px) {
+  .overview .o-figures {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .overview .o-figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .overview .o-figures article {
+    padding: 14px;
+  }
+}
+@media (max-width: 420px) {
+  .overview .o-figures {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
