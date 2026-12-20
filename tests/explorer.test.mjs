@@ -141,3 +141,20 @@ test("team score sheet cells go to every member of the team", () => {
     null,
   );
 });
+test("a player keeps the version of its picture in the list, in plays and as me", () => {
+  const normalized = normalize(JSON.stringify(fixture()));
+  const meId = normalized.meId;
+  assert.ok(meId != null);
+  const lib = explore({
+    ...normalized,
+    players: normalized.players.map((p) =>
+      p.id === meId ? { ...p, avatar: "10" } : p,
+    ),
+  });
+  assert.equal(lib.me.avatar, "10");
+  assert.equal(lib.players.find((p) => p.id === meId).avatar, "10");
+  const seen = lib.plays.flatMap((p) => p.players);
+  assert.ok(seen.some((p) => p.id === meId));
+  assert.ok(seen.every((p) => p.avatar === (p.id === meId ? "10" : undefined)));
+  assert.ok(lib.players.every((p) => p.id === meId || p.avatar === undefined));
+});

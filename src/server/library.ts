@@ -1,3 +1,4 @@
+import { avatarVersions } from "@/server/avatars";
 import { explore, playExtras, sheetDetails } from "@/domain/explorer";
 import { createHash, randomBytes } from "node:crypto";
 import type { Prisma } from "@prisma/client";
@@ -39,13 +40,15 @@ export async function savedLibrary(): Promise<{
       const info = describe(s);
       if (!info) return null;
       const identity = { id: true, uuid: true, name: true };
+      const pictures = await avatarVersions(tx);
+      const players = await tx.player.findMany({
+        select: { ...identity, npc: true, anonymous: true },
+      });
       const library = explore({
         meId: s.meId,
         games: await tx.game.findMany(),
         copies: await tx.gameCopy.findMany({ orderBy: { uuid: "asc" } }),
-        players: await tx.player.findMany({
-          select: { ...identity, npc: true, anonymous: true },
-        }),
+        players: players.map((p) => ({ ...p, avatar: pictures.get(p.uuid) })),
         locations: await tx.location.findMany({ select: identity }),
         plays: await tx.play.findMany({
           orderBy: [{ playedAt: "desc" }, { uuid: "asc" }],
