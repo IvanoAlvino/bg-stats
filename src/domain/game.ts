@@ -7,7 +7,7 @@ import {
   numeric,
 } from "./contests.ts";
 import { averageMinutes, scoreSummary, scoring } from "./scores.ts";
-import { costs } from "./collection.ts";
+import { copyPlays, costs } from "./collection.ts";
 import { gamesIn } from "./explorer.ts";
 
 const mean = (values: number[]) =>
@@ -245,12 +245,7 @@ export function gameProfile(
     copies: (game.copies ?? []).map((copy, index) => ({
       copy,
       index: index + 1,
-      ...costs(
-        copy,
-        lifetime.filter(
-          (p) => p.copyUuid === copy.uuid && p.game.id === game.id,
-        ),
-      ),
+      ...costs(copy, copyPlays(game, copy, lifetime)),
     })),
     // Plays where this game was added to another game.
     asExpansion: lifetime.filter((p) => p.game.id !== game.id),

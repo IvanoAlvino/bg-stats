@@ -43,16 +43,13 @@ test("offset timestamps follow the selected time zone while wall clocks stay loc
   assert.equal(playDay("2025-06-01 22:30:00", defaults), "2025-06-01");
   assert.equal(
     timestamp("2025-03-30T01:15:00Z", defaults),
-    "30/03/2025 · 03:15",
+    "30 Mar 2025 · 03:15",
   );
   assert.equal(
     timestamp("2025-03-30 01:15:00", defaults),
-    "30/03/2025 · 01:15",
+    "30 Mar 2025 · 01:15",
   );
-  assert.equal(
-    dateText("2024-03-08", { ...defaults, dateFormat: "MM/DD/YYYY" }),
-    "03/08/2024",
-  );
+  assert.equal(dateText("2024-03-08", defaults), "8 Mar 2024");
   assert.equal(numberText(1234.56, defaults), "1.234,56");
 });
 

@@ -1,4 +1,10 @@
-import { ArrowUpRight, BookOpen, Puzzle, CircleDashed } from "lucide-react";
+import {
+  ArrowUpRight,
+  BookOpen,
+  Dices,
+  Puzzle,
+  CircleDashed,
+} from "lucide-react";
 import type { Collection, TitleList, Usage } from "@/domain/collection";
 import { dateText } from "@/domain/workspace";
 import { rating } from "@/domain/game";
@@ -24,6 +30,12 @@ function Overview({ data }: Props) {
       value: data.titles.length,
       icon: BookOpen,
       action: () => library(),
+    },
+    {
+      label: "Base games",
+      value: lists["Base games"].length,
+      icon: Dices,
+      action: () => kind("Base games"),
     },
     {
       label: "Expansions",

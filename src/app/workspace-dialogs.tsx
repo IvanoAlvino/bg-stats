@@ -16,7 +16,6 @@ import {
   keyFor,
   search,
   appThemes,
-  dateFormats,
   numberFormats,
   timestamp,
   dateText,
@@ -198,7 +197,6 @@ export function SettingsDialog({
   const [failed, setFailed] = useState(false);
   const fields = [
     ["theme", "Theme", appThemes],
-    ["dateFormat", "Date format", dateFormats],
     ["clock", "Time format", ["24h", "12h"]],
     ["weekStart", "First day of week", ["Monday", "Sunday"]],
     ["timeZone", "Time zone", ["UTC", ...Intl.supportedValuesOf("timeZone")]],
