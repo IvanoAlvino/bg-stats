@@ -126,11 +126,22 @@ function Hero({
   };
   const ratings: Stat[] = [
     mine !== undefined && { label: "BGG rating", value: num(mine) },
-    bgg?.average && { label: "BGG average", value: num(bgg.average) },
     rank && {
       label: "BGG rank",
-      value: "#" + numberText(rank, prefs),
-      title: "Overall rank on BoardGameGeek",
+      // The BGG list of all games by rank has 100 games on each page.
+      value: (
+        <a
+          href={
+            "https://boardgamegeek.com/browse/boardgame/page/" +
+            Math.ceil(rank / 100)
+          }
+          target="_blank"
+          rel="noreferrer noopener"
+        >
+          {"#" + numberText(rank, prefs)}
+        </a>
+      ),
+      title: "Overall rank on BoardGameGeek. Opens the BGG rank list.",
     },
     weight && {
       label: "Complexity",
@@ -145,10 +156,6 @@ function Hero({
       note: best.length === 1 && best[0] === 1 ? "player" : "players",
       title: "From the BoardGameGeek player count poll",
     },
-    ...Object.entries(bgg?.categories ?? {}).map(([key, rank]) => ({
-      label: categoryLabel(key) + " rank",
-      value: "#" + numberText(rank, prefs),
-    })),
   ].filter((r) => !!r);
   return (
     <article className="game-hero">

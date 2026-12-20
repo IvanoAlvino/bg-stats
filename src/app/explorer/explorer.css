@@ -1877,3 +1877,10 @@ dialog.play-popup .identity {
     var(--border) var(--fill)
   );
 }
+.game-ratings dd a {
+  color: inherit;
+  text-decoration: none;
+}
+.game-ratings dd a:hover {
+  text-decoration: underline;
+}
