@@ -125,6 +125,61 @@ test("results give wins, win rate, average and best score for each player", () =
   assert.equal(r.players[2].bestPlay.uuid, "b");
   assert.deepEqual(r.roles, []);
 });
+test("a cooperative game gives each player the result of the party", () => {
+  const spirit = { id: 2, name: "Spirit", cooperative: true, copies: [] };
+  const coop = (uuid, humans, npc) => ({
+    uuid,
+    date: "2025-01-0" + uuid + " 18:30:00",
+    game: spirit,
+    players: [me, blue],
+    winners: humans ? [me, blue] : [],
+    minutes: 60,
+    coop: true,
+    results: [
+      { player: me, position: 0, npc: false, winner: humans, role: "River" },
+      { player: blue, position: 1, npc: false, winner: humans },
+      ...(npc === undefined
+        ? []
+        : [{ player: people[2], position: 2, npc: true, winner: npc }]),
+    ],
+  });
+  // A win, a loss against the game, and a play without a known result.
+  const plays = [coop("3", true), coop("2", false, true), coop("1", false)];
+  const r = gameResults(plays, spirit);
+  assert.deepEqual(
+    r.players.map((p) => [
+      p.player.name,
+      p.plays.length,
+      p.wins,
+      p.losses,
+      p.resolved,
+      p.rate,
+    ]),
+    [
+      ["Blue", 3, 1, 1, 2, 0.5],
+      ["Red", 3, 1, 1, 2, 0.5],
+    ],
+  );
+  assert.deepEqual(
+    r.players[0].lost.map((p) => p.uuid),
+    ["2"],
+  );
+  assert.deepEqual(
+    r.roles.map((x) => [x.role, x.wins, x.losses]),
+    [["River", 1, 1]],
+  );
+  // The game wins the play that the party loses.
+  assert.deepEqual(
+    [r.opponent.plays.length, r.opponent.wins, r.opponent.losses],
+    [3, 1, 1],
+  );
+  assert.deepEqual(
+    r.opponent.won.map((p) => p.uuid),
+    ["2"],
+  );
+  assert.equal(r.opponent.rate, 0.5);
+  assert.equal(gameResults(history, glass).opponent, undefined);
+});
 test("the lowest score is the best score when low scores win", () => {
   const low = { ...glass, highestWins: false };
   const plays = history.map((p) => ({ ...p, game: low }));

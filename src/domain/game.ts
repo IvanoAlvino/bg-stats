@@ -4,6 +4,7 @@ import {
   contest,
   cooperative,
   groupBy,
+  mission,
   numeric,
 } from "./contests.ts";
 import { averageMinutes, scoreSummary, scoring } from "./scores.ts";
@@ -51,7 +52,8 @@ export function rating(game: Game) {
 
 type Entry = {
   play: Play;
-  player: Player;
+  /** No player: the row of the game itself in a cooperative game. */
+  player?: Player;
   role?: string;
   won?: boolean;
   score?: number;
@@ -59,6 +61,7 @@ type Entry = {
 function figures(rows: Entry[], lowWins: boolean) {
   const known = rows.filter((r) => r.won !== undefined);
   const won = known.filter((r) => r.won);
+  const lost = known.filter((r) => !r.won);
   const wins = won.length;
   const scores = rows.flatMap((r) => (r.score === undefined ? [] : [r.score]));
   // The row of the best score. With equal scores, the first row counts.
@@ -76,6 +79,9 @@ function figures(rows: Entry[], lowWins: boolean) {
     wins,
     /** The plays of the wins. */
     won: [...new Set(won.map((r) => r.play))],
+    losses: lost.length,
+    /** The plays of the losses. */
+    lost: [...new Set(lost.map((r) => r.play))],
     resolved: known.length,
     rate: known.length ? wins / known.length : undefined,
     average: mean(scores),
@@ -88,6 +94,10 @@ function figures(rows: Entry[], lowWins: boolean) {
  * The results of one game for each player, for each role, and for each role
  * of each player. A win needs a known result (see `outcomes`). The best score
  * is the lowest score when low scores win.
+ *
+ * In a cooperative game the party wins or loses together: each player gets
+ * the result of the party. The game is an opponent of its own (`opponent`):
+ * it wins each play that the party loses.
  */
 export function gameResults(plays: Play[], game: Game) {
   const own = plays.filter((p) => !p.ignored && p.game.id === game.id);
@@ -102,13 +112,22 @@ export function gameResults(plays: Play[], game: Game) {
             play,
             player: r.player,
             role: r.role ?? r.teamRole,
-            won: won.get(r),
+            won: play.coop ? mission(play) : won.get(r),
             score: game.noPoints ? undefined : numeric(r.score),
           }))
       : play.players
           .filter((player) => !player.anonymous)
           .map((player) => ({ play, player })),
   );
+  const opponent = game.cooperative
+    ? figures(
+        own.map((play) => {
+          const success = mission(play);
+          return { play, won: success === undefined ? undefined : !success };
+        }),
+        false,
+      )
+    : undefined;
   const lowWins = game.highestWins === false;
   const byName = (a: string, b: string) =>
     a.localeCompare(b, "en", { numeric: true });
@@ -124,9 +143,10 @@ export function gameResults(plays: Play[], game: Game) {
         (a, b) => b.plays.length - a.plays.length || byName(a.role, b.role),
       );
   return {
-    players: [...groupBy(entries, (r) => r.player.id).values()]
+    opponent,
+    players: [...groupBy(entries, (r) => r.player!.id).values()]
       .map((group) => ({
-        player: group[0].player,
+        player: group[0].player!,
         ...figures(group, lowWins),
         roles: roles(group),
       }))
