@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 
 import {
   ChartNoAxesCombined,
@@ -35,6 +35,7 @@ import {
   keyFor,
   matchesPlay,
   playDay,
+  periods,
   timestamp,
   isLight,
   type Preferences,
@@ -47,6 +48,7 @@ import { useNavigation, sections, type Page } from "./use-navigation";
 import { Crumbs } from "./ui";
 import { SearchDialog, SettingsDialog } from "./workspace-dialogs";
 import { FilterDialog, periodOptions } from "./filter-dialog";
+import { rememberPeriod, storedPeriod } from "./period-memory";
 import { ImportDialog } from "./import-dialog";
 import type { LastImport } from "@/domain/import";
 import { Board } from "./board";
@@ -179,6 +181,21 @@ export default function Dashboard({
       matchesPlay(p, filters, bounds),
   );
   const active = chips(filters, items, prefs);
+  // Start with the period selected last. Only a period that exists now counts.
+  const restored = useRef(false);
+  useEffect(() => {
+    if (restored.current) return;
+    restored.current = true;
+    const period = storedPeriod();
+    if (
+      period &&
+      period !== filters.period &&
+      period !== "Custom" &&
+      (periods.some((p) => p === period) || years.includes(period))
+    )
+      apply({ ...filters, period });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   function choose(kind: Dimension, item: Player) {
     close();
     open({ kind, item });
@@ -422,7 +439,10 @@ export default function Dashboard({
                       onChange={(e) => {
                         const period = e.target.value;
                         if (period === "Custom") setPanel("custom");
-                        else apply({ ...filters, period });
+                        else {
+                          rememberPeriod(period);
+                          apply({ ...filters, period });
+                        }
                       }}
                     >
                       {(page === "Reports" &&

@@ -32,6 +32,16 @@ function divide(value: bigint, denominator: number) {
   const units = BigInt(denominator);
   return (value + units / 2n) / units;
 }
+// The plays of one copy. A game with a single copy also gets the plays that
+// name no copy, because only that copy can have been played.
+export function copyPlays(game: Game, copy: Copy, plays: Play[]) {
+  const only = (game.copies?.length ?? 0) === 1;
+  return plays.filter(
+    (p) =>
+      p.game.id === game.id &&
+      (p.copyUuid === copy.uuid || (only && !p.copyUuid)),
+  );
+}
 export function costs(copy: Copy, linked: Play[]) {
   const price = priceUnits(copy.price);
   const timed = linked.filter((p) => p.minutes > 0);
@@ -168,8 +178,12 @@ export function collection(
     if (allowed.size && !allowed.has(keyFor(game))) return [];
     const copies = (game.copies ?? []).flatMap((copy, index) => {
       if (!inCollection(copy)) return [];
-      const linked = (lifetime.byCopy.get(copy.uuid) ?? []).filter(
-        (p) => p.game.id === game.id,
+      const linked = copyPlays(
+        game,
+        copy,
+        game.copies?.length === 1
+          ? (lifetime.byGame.get(game.id) ?? [])
+          : (lifetime.byCopy.get(copy.uuid) ?? []),
       );
       return [{ game, copy, index: index + 1, ...costs(copy, linked) }];
     });

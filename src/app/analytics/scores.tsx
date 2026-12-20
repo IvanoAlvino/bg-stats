@@ -66,6 +66,17 @@ const distinct = (values: (string | undefined)[]) =>
     a.localeCompare(b, "en", { numeric: true }),
   );
 const all = { value: "", label: "All" };
+/** The board field lists several boards with this separator. */
+const boardSeparator = /\s*／\s*/;
+/** Every board and variant of a play, one by one. */
+const partsOf = (p: Play) => [
+  ...new Set(
+    [...(p.board?.split(boardSeparator) ?? []), p.variant ?? ""]
+      .map((v) => v.trim())
+      .filter(Boolean),
+  ),
+];
+const partPrefix = "part:";
 
 /**
  * The score filters of one game: number of players, board, variant and
@@ -78,11 +89,14 @@ export function useScoreScope(plays: Play[]) {
     (a, b) => a - b,
   );
   const boards = distinct(plays.map((p) => p.board)),
+    parts = distinct(plays.flatMap(partsOf)),
     variants = distinct(plays.map((p) => p.variant)),
     expansions = byFrequency(plays, (p) => p.expansions ?? []);
   // A choice from another game does not apply to this game.
   const count = counts.find((n) => n === view.scorePlayers),
-    board = boards.find((b) => b === view.scoreBoard),
+    board = [...boards, ...parts.map((b) => partPrefix + b)].find(
+      (b) => b === view.scoreBoard,
+    ),
     variant = variants.find((v) => v === view.scoreVariant),
     expansion = expansions.find(
       (e) => keyFor(e.item) === view.scoreExpansion,
@@ -90,7 +104,10 @@ export function useScoreScope(plays: Play[]) {
   /** The plays in all filters except the number of players. */
   const others = plays.filter(
     (p) =>
-      (!board || p.board === board) &&
+      (!board ||
+        (board.startsWith(partPrefix)
+          ? partsOf(p).includes(board.slice(partPrefix.length))
+          : p.board === board)) &&
       (!variant || p.variant === variant) &&
       (!expansion || p.expansions?.some((g) => g.id === expansion.id)),
   );
@@ -101,6 +118,7 @@ export function useScoreScope(plays: Play[]) {
     plays,
     counts,
     boards,
+    parts,
     variants,
     expansions,
     count,
@@ -114,6 +132,7 @@ export function useScoreScope(plays: Play[]) {
     bar:
       counts.length > 1 ||
       boards.length > 1 ||
+      parts.length > 1 ||
       variants.length > 1 ||
       expansions.length > 0,
     setCount: (n?: number) => update({ scorePlayers: n }),
@@ -129,31 +148,41 @@ export function useScoreScope(plays: Play[]) {
 export type ScoreScope = ReturnType<typeof useScoreScope>;
 
 type TableChoice = { value: string; label: string; plays: Play[] };
+type TableTab = { name: string; caption?: string; choices: TableChoice[] };
 /**
- * A select whose options are the rows of a small table: the name, the
- * average time and the number of plays.
+ * A select whose options are the rows of a small table (the name, the
+ * average time and the number of plays), in one or more tabs.
  */
 function TableSelect({
   label,
   value,
-  choices,
+  tabs,
   total,
   set,
 }: {
   label: string;
   value: string;
-  choices: TableChoice[];
+  tabs: TableTab[];
   /** The plays of the "All" row. */
   total: Play[];
   set: (v: string) => void;
 }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
+  const holding = tabs.findIndex((t) =>
+    t.choices.some((c) => c.value === value),
+  );
+  const [chosen, setChosen] = useState(0);
+  const tab = tabs[holding >= 0 && !open ? holding : chosen] ?? tabs[0];
   const rows: TableChoice[] = [
     { value: "", label: "All", plays: total },
-    ...choices,
+    ...tab.choices,
   ];
-  const current = rows.find((r) => r.value === value) ?? rows[0];
+  const shown =
+    tabs.flatMap((t) => t.choices).find((c) => c.value === value)?.label ??
+    "All";
+  const trigger = () =>
+    root.current?.querySelector<HTMLElement>(".table-select-button");
   useEffect(() => {
     if (!open) return;
     const away = (e: PointerEvent) => {
@@ -165,7 +194,7 @@ function TableSelect({
   const pick = (v: string) => {
     set(v);
     setOpen(false);
-    (root.current?.querySelector("button") as HTMLElement | null)?.focus();
+    trigger()?.focus();
   };
   return (
     <div
@@ -175,9 +204,7 @@ function TableSelect({
         if (e.key === "Escape" && open) {
           e.stopPropagation();
           setOpen(false);
-          (
-            root.current?.querySelector("button") as HTMLElement | null
-          )?.focus();
+          trigger()?.focus();
         }
       }}
     >
@@ -186,18 +213,37 @@ function TableSelect({
         className="table-select-button"
         aria-haspopup="listbox"
         aria-expanded={open}
-        onClick={() => setOpen(!open)}
+        onClick={() => {
+          if (!open) setChosen(Math.max(holding, 0));
+          setOpen(!open);
+        }}
       >
         <span>{label}</span>
-        <strong>{current.label}</strong>
+        <strong>{shown}</strong>
         <ChevronDown size={15} aria-hidden />
       </button>
       {open && (
         <div className="table-select-menu">
-          <table role="listbox" aria-label={label}>
+          {tabs.length > 1 && (
+            <div className="table-select-tabs" role="tablist">
+              {tabs.map((t, n) => (
+                <button
+                  key={t.name}
+                  type="button"
+                  role="tab"
+                  aria-selected={t === tab}
+                  onClick={() => setChosen(n)}
+                >
+                  {t.name}
+                </button>
+              ))}
+            </div>
+          )}
+          {tab.caption && <p className="table-select-caption">{tab.caption}</p>}
+          <table role="listbox" aria-label={tab.name}>
             <thead>
               <tr>
-                <th scope="col">{label}</th>
+                <th scope="col">{tab.name}</th>
                 <th scope="col">Average time</th>
                 <th scope="col">Plays</th>
               </tr>
@@ -205,17 +251,18 @@ function TableSelect({
             <tbody>
               {rows.map((r) => {
                 const time = averageMinutes(r.plays).mean;
+                const on = r.value === value;
                 return (
                   <tr
                     key={r.value}
                     role="option"
-                    aria-selected={r === current}
-                    className={r === current ? "picked" : undefined}
+                    aria-selected={on}
+                    className={on ? "picked" : undefined}
                   >
                     <td>
                       <button
                         type="button"
-                        autoFocus={r === current}
+                        autoFocus={on}
                         onClick={() => pick(r.value)}
                       >
                         {r.label}
@@ -238,7 +285,7 @@ function TableSelect({
 
 export function ScoreFilters({ scope }: { scope: ScoreScope }) {
   const { update } = useExplorer();
-  const { plays, counts, boards, variants, expansions, scoped } = scope;
+  const { plays, counts, boards, parts, variants, expansions, scoped } = scope;
   const { count, board, variant, expansion, filtered } = scope;
   if (!scope.bar) return null;
   return (
@@ -253,17 +300,32 @@ export function ScoreFilters({ scope }: { scope: ScoreScope }) {
             set={(v) => scope.setCount(v === "All" ? undefined : Number(v))}
           />
         )}
-        {boards.length > 1 && (
+        {(boards.length > 1 || parts.length > 1) && (
           <TableSelect
             label="Board"
             value={board ?? ""}
             set={(v) => update({ scoreBoard: v || undefined })}
             total={plays}
-            choices={boards.map((b) => ({
-              value: b,
-              label: b,
-              plays: plays.filter((p) => p.board === b),
-            }))}
+            tabs={[
+              {
+                name: "Boards/Variants",
+                choices: parts.map((b) => ({
+                  value: partPrefix + b,
+                  label: b,
+                  plays: plays.filter((p) => partsOf(p).includes(b)),
+                })),
+              },
+              {
+                name: "Played sets",
+                caption:
+                  "A played set is a combination of boards/variants used in a play",
+                choices: boards.map((b) => ({
+                  value: b,
+                  label: b.split(boardSeparator).join(" + "),
+                  plays: plays.filter((p) => p.board === b),
+                })),
+              },
+            ]}
           />
         )}
         {variants.length > 1 && (

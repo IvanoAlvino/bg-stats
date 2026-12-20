@@ -145,15 +145,24 @@ export function numberText(n: number, p: Preferences) {
     )
     .replaceAll("\u202f", " ");
 }
-export function dateText(day: string, p: Preferences) {
+const months = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+// "2025-03-08" → "8 Mar 2025". Every date of the app uses this form.
+export function dateText(day: string, _p?: Preferences) {
   const [y, m, d] = day.slice(0, 10).split("-");
-  if (p.dateFormat === "DD/MM/YYYY") return [d, m, y].join("/");
-  if (p.dateFormat === "MM/DD/YYYY") return [m, d, y].join("/");
-  if (p.dateFormat === "YYYY-MM-DD") return [y, m, d].join("-");
-  return new Date(day.slice(0, 10) + "T12:00Z").toLocaleDateString("en-GB", {
-    dateStyle: "medium",
-    timeZone: "UTC",
-  });
+  return `${Number(d)} ${months[Number(m) - 1]} ${y}`;
 }
 const dayFormats = new Map<string, Intl.DateTimeFormat>();
 export function dayInZone(instant: Date, p: Preferences) {

@@ -40,9 +40,9 @@
   gap: 16px;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-/* Three cards, each one third of the width. */
+/* Four cards, each one quarter of the width. */
 .collection-cards {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 /* Utilization, composition and the highly rated titles on one line. */
 .collection-grid {
@@ -59,9 +59,12 @@
   --tint: var(--accent);
 }
 .collection-cards button:nth-child(2) {
-  --tint: var(--mint);
+  --tint: var(--amber, #f0a23b);
 }
 .collection-cards button:nth-child(3) {
+  --tint: var(--mint);
+}
+.collection-cards button:nth-child(4) {
   --tint: var(--blue);
 }
 .collection-cards button > span {
@@ -287,6 +290,9 @@
 @media (max-width: 1150px) {
   /* Three cards are too narrow here: two on a line, as before. */
   .collection-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .collection-cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .collection-cards {
