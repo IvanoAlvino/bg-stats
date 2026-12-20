@@ -11,7 +11,7 @@ import type { Play } from "@/domain/preview";
 // Sessions are built automatically and only those with 2 or more plays show.
 // Saved corrections from earlier versions are ignored.
 export function Sessions() {
-  const { prefs, view, update, all, plays, open, library } = useExplorer();
+  const { prefs, view, update, all, plays, open } = useExplorer();
   const entries = useMemo(
     () => timeline(all, prefs.timeZone),
     [all, prefs.timeZone],
@@ -103,10 +103,10 @@ export function Sessions() {
                     {flags.length > 0 && <small>{flags.join(" · ")}</small>}
                   </span>
                 </button>
-                {result(play, library.me?.id) && (
+                {result(play) && (
                   <span className="session-result">
                     <Trophy size={14} aria-hidden />
-                    {result(play, library.me?.id)}
+                    {result(play)}
                   </span>
                 )}
               </div>

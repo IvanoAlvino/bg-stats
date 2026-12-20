@@ -172,9 +172,7 @@ export function winnersOf(play: Play): Player[] {
     : play.winners;
 }
 // The result of one play in plain words, or nothing when it is unknown.
-export function playResult(play: Play, me?: number) {
-  const name = (p: { id: number; name: string }) =>
-    p.id === me ? "You" : p.name;
+export function playResult(play: Play) {
   if (play.coop) {
     const won = mission(play);
     return won === true
@@ -185,7 +183,7 @@ export function playResult(play: Play, me?: number) {
   }
   const winners = winnersOf(play);
   if (!winners.length) return;
-  const names = winners.map(name).join(", ");
+  const names = winners.map((p) => p.name).join(", ");
   if (play.teams) return "Winning team: " + names;
   return (winners.length > 1 ? "Shared win: " : "Winner: ") + names;
 }
