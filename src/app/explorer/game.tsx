@@ -1141,6 +1141,9 @@ export function GameProfile({ game }: { game: Game }) {
     [data.period, subject.id, prefs.timeZone],
   );
   const scope = useScoreScope(own);
+  // The plays in the score filters, newest first. The Recent plays card and
+  // the Plays tab show the same plays.
+  const recent = [...scope.scoped].reverse();
   const scored =
     !subject.noPoints &&
     scoring(scope.scoped, new Map()).scores.some((s) => !s.player.anonymous);
@@ -1223,7 +1226,7 @@ export function GameProfile({ game }: { game: Game }) {
                     Then who wins, then the scores of one player in time. */}
                 <div className="game-cols">
                   <ScoreSummary scope={scope} />
-                  {recentCard([...scope.scoped].reverse())}
+                  {recentCard(recent)}
                 </div>
                 <ResultsCard plays={scope.scoped} game={subject} />
                 {scored && <ScoreHistory plays={scope.scoped} />}
@@ -1256,9 +1259,21 @@ export function GameProfile({ game }: { game: Game }) {
         </>
       )}
       {section === "Plays" && (
-        <article>
-          <HistoryList items={data.period} />
-        </article>
+        <div className="detail-stack">
+          <ScoreFilters scope={scope} />
+          {/* Without a score filter, the list also has the plays with this
+              game as an expansion. */}
+          {scope.filtered && !recent.length ? (
+            <EmptyState title="No plays match these filters">
+              Change the number of players, the board, the variant or the
+              expansion.
+            </EmptyState>
+          ) : (
+            <article>
+              <HistoryList items={scope.filtered ? recent : data.period} />
+            </article>
+          )}
+        </div>
       )}
     </div>
   );

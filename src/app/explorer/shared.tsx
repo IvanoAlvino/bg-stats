@@ -2,7 +2,6 @@ import type { ReportState } from "@/domain/templates";
 import type { Correction } from "@/domain/sessions";
 import { createContext, useContext, type ReactNode } from "react";
 import {
-  ArrowDownUp,
   ChevronLeft,
   ChevronRight,
   Clock3,
@@ -104,36 +103,6 @@ export function Select({
         <option key={v}>{v}</option>
       ))}
     </select>
-  );
-}
-// A select box with a visible label inside one control, e.g. "Sort by
-// Newest first". Stored values stay short; labels say what they do.
-export function LabeledSelect({
-  label,
-  value,
-  choices,
-  set,
-  sort,
-}: {
-  label: string;
-  value: string;
-  choices: readonly { value: string; label: string }[];
-  set: (v: string) => void;
-  /** Show the sort icon. */
-  sort?: boolean;
-}) {
-  return (
-    <label className="labeled-select">
-      {sort && <ArrowDownUp size={15} aria-hidden />}
-      <span>{label}</span>
-      <select value={value} onChange={(e) => set(e.target.value)}>
-        {choices.map((c) => (
-          <option key={c.value} value={c.value}>
-            {c.label}
-          </option>
-        ))}
-      </select>
-    </label>
   );
 }
 // On/off filter buttons in one group, e.g. "Show only: First plays, With notes".

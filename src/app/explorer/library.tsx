@@ -22,13 +22,13 @@ import {
 } from "@/domain/workspace";
 import {
   Find,
-  LabeledSelect,
   LinkTo,
   NoRows,
   useExplorer,
   usePage,
 } from "./shared";
 import type { View } from "../use-navigation";
+import { TableSelect } from "../ui/select";
 import { listOf, rememberSort } from "../sort-memory";
 
 export function ownership(game: Game) {
@@ -333,7 +333,7 @@ export function LibraryView() {
             )}
           </div>
         </details>
-        <LabeledSelect
+        <TableSelect
           sort
           label="Sort by"
           value={sort}
@@ -341,9 +341,14 @@ export function LibraryView() {
             rememberSort(listOf(view.page, view.section), sort);
             update({ sort });
           }}
-          choices={[...sorts, ...(community.size ? ["BGG rank"] : [])].map(
-            (s) => ({ value: s, label: s }),
-          )}
+          tabs={[
+            {
+              name: "Sort by",
+              choices: [...sorts, ...(community.size ? ["BGG rank"] : [])].map(
+                (s) => ({ value: s, label: s }),
+              ),
+            },
+          ]}
         />
         <div className="tabs modes" aria-label="Library layout" role="group">
           {modes.map(([name, Icon]) => (
