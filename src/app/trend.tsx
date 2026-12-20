@@ -13,7 +13,7 @@ export default function Trend({
   unit,
   name,
   compare,
-  light,
+  theme,
   pick,
 }: {
   labels: string[];
@@ -23,17 +23,24 @@ export default function Trend({
   name?: string;
   /** The compared period, drawn as a dashed amber line. */
   compare?: { name: string; labels: string[]; points: (number | null)[] };
-  light: boolean;
+  /** The app theme. The chart reads its colors again when this changes. */
+  theme: string;
   pick: (index: number) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = ref.current!;
     const chart = init(el, null, { renderer: "svg" });
-    const color = light ? "#5943de" : "#9281ff";
-    const amber = light ? "#a86a00" : "#f0b350";
+    const css = getComputedStyle(el);
+    const token = (name: string, fallback: string) =>
+      css.getPropertyValue(name).trim() || fallback;
+    const color = token("--accent", "#9281ff");
+    const amber = token("--period-then", "#f0b350");
+    // The area gradient needs a six-digit hex color to add the alpha to.
+    const brand = token("--brand", "");
+    const fill = /^#[0-9a-f]{6}$/i.test(brand) ? brand : "#8066ff";
     const label = {
-      color: light ? "#475569" : "#9aa5bb",
+      color: token("--muted", "#9aa5bb"),
       fontSize: 12,
       fontFamily: "inherit",
       margin: 14,
@@ -82,7 +89,7 @@ export default function Trend({
         minInterval: unit === "Hours" ? 0.01 : 1,
         axisLabel: label,
         splitLine: {
-          lineStyle: { type: "dashed", color: light ? "#dee3ef" : "#30384d" },
+          lineStyle: { type: "dashed", color: token("--border", "#30384d") },
         },
       },
       series: [
@@ -96,13 +103,13 @@ export default function Trend({
           itemStyle: {
             color,
             borderWidth: 1.6,
-            borderColor: light ? "white" : "#171e30",
+            borderColor: token("--surface", "#171e30"),
           },
           lineStyle: { color, width: 3 },
           areaStyle: {
             color: new graphic.LinearGradient(0, 0, 0, 1, [
-              { offset: 0, color: "#8066ff99" },
-              { offset: 1, color: "#8066ff01" },
+              { offset: 0, color: fill + "99" },
+              { offset: 1, color: fill + "01" },
             ]),
           },
           data: points,
@@ -134,7 +141,7 @@ export default function Trend({
       watcher.disconnect();
       chart.dispose();
     };
-  }, [labels, points, unit, name, compare, light, pick]);
+  }, [labels, points, unit, name, compare, theme, pick]);
   return (
     <>
       <div className="trend" aria-hidden ref={ref} />

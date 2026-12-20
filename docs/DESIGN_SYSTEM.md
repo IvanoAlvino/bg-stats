@@ -4,7 +4,7 @@
 
 ## Direction
 
-A desktop-first analytics workspace with prominent cover artwork. Deep navy surfaces, restrained borders, clear type and vivid chart series give the games visual emphasis. Use light and dark themes. Prefer alignment and whitespace to decoration. Reserve gradients for selected highlights and retrospective slides.
+A desktop-first analytics workspace with prominent cover artwork. Deep navy surfaces, restrained borders, clear type and vivid chart series give the games visual emphasis. Use five themes: Dark and Light (violet), Ember (warm charcoal, orange-coral), Lagoon (deep teal, cyan) and Sand (warm cream, terracotta). Sand shares the light style rules. Prefer alignment and whitespace to decoration. Reserve gradients for selected highlights and retrospective slides.
 
 ## Proposed tokens
 
@@ -71,4 +71,4 @@ Distinguish first import, no matches, missing measurements, insufficient sample,
 
 Proposed editable defaults are dark theme, DD/MM/YYYY, 24-hour time, Monday week start, Europe/Rome, EUR, comma decimals and period thousands grouping. Preserve imported titles by default. Display formatting cannot alter a stored currency, score or date.
 
-Verify keyboard-only import and dashboard editing, visible focus, screen-reader chart summaries, reduced motion, both themes, 200% zoom, narrow screens and long titles. Restore focus after drawers and dialogs close.
+Verify keyboard-only import and dashboard editing, visible focus, screen-reader chart summaries, reduced motion, all themes, 200% zoom, narrow screens and long titles. Restore focus after drawers and dialogs close.

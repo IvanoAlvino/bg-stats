@@ -3,6 +3,18 @@
 body {
   background: #0b0f1b;
 }
+body:has(.shell.light) {
+  background: #f4f6fc;
+}
+body:has(.shell.ember) {
+  background: #14100e;
+}
+body:has(.shell.lagoon) {
+  background: #071a1f;
+}
+body:has(.shell.sand) {
+  background: #f6f0e4;
+}
 .shell {
   --bg: #0c101c;
   --nav: #101523;
@@ -13,6 +25,13 @@ body {
   --accent: #a798ff;
   --active: #28254b;
   --hover: #20283c;
+  /* Filled controls and chart marks. --brand-ink is the text on --brand. */
+  --brand: #7156e9;
+  --brand-strong: #5e45d4;
+  --brand-soft: #a293ff;
+  --brand-ink: white;
+  /* The compared period. It must not look like the accent. */
+  --period-then: #f0b350;
   display: grid;
   grid-template-columns: 224px minmax(0, 1fr);
   color: var(--text);
@@ -32,7 +51,56 @@ body {
   --accent: #5940d5;
   --active: #efebff;
   --hover: #f1f3fc;
+  --period-then: #a86a00;
   color-scheme: light;
+}
+/* Ember: warm charcoal with an orange-coral accent. */
+.shell.ember {
+  --bg: #14100e;
+  --nav: #1a1512;
+  --surface: #221b17;
+  --border: #3a2e27;
+  --text: #fbf3ec;
+  --muted: #b8a79a;
+  --accent: #ff9466;
+  --active: #472a1d;
+  --hover: #2e241e;
+  --brand: #d24a22;
+  --brand-strong: #b83d19;
+  --brand-soft: #ff9a6b;
+  --period-then: #7cc4ff;
+}
+/* Lagoon: deep teal with a bright cyan accent. */
+.shell.lagoon {
+  --bg: #071a1f;
+  --nav: #0a2026;
+  --surface: #0f2a31;
+  --border: #1e434c;
+  --text: #eafcff;
+  --muted: #94b8bf;
+  --accent: #4fe0e6;
+  --active: #0f4650;
+  --hover: #153840;
+  --brand: #19b9c6;
+  --brand-strong: #3fd0d8;
+  --brand-soft: #7df0ee;
+  --brand-ink: #03252b;
+}
+/* Sand: warm cream with a terracotta accent. It also has the light class. */
+.shell.sand {
+  --bg: #f6f0e4;
+  --nav: #fdf9f1;
+  --surface: #fffcf6;
+  --border: #e4d9c5;
+  --text: #2b2118;
+  --muted: #6f6152;
+  --accent: #b0481f;
+  --active: #f6e2d3;
+  --hover: #f3eadb;
+  --brand: #b4502a;
+  --brand-strong: #9a4120;
+  --brand-soft: #dd8a5c;
+  --period-then: #1f6f9c;
 }
 button,
 select,
@@ -102,9 +170,9 @@ footer {
   flex-shrink: 0;
 }
 .brand div {
-  color: white;
-  background: linear-gradient(145deg, #9d8aff, #6346ec);
-  box-shadow: 0 3px 14px #6346ec3a;
+  color: var(--brand-ink);
+  background: linear-gradient(145deg, var(--brand-soft), var(--brand));
+  box-shadow: 0 3px 14px color-mix(in srgb, var(--brand) 23%, transparent);
 }
 nav {
   margin-top: 22px;
@@ -147,8 +215,12 @@ aside button[aria-current] {
 }
 .profile i,
 .avatar {
-  color: #e5ddff;
-  background: linear-gradient(150deg, #6154b5, #342972);
+  color: color-mix(in srgb, var(--brand-soft) 30%, white);
+  background: linear-gradient(
+    150deg,
+    color-mix(in srgb, var(--brand) 78%, #1a1a2a),
+    color-mix(in srgb, var(--brand) 45%, #14141f)
+  );
   font-weight: 600;
   font-style: normal;
   border-radius: 50%;
@@ -177,15 +249,15 @@ strong {
 }
 .primary {
   font-weight: 550;
-  background: #7156e9;
-  color: white;
+  background: var(--brand);
+  color: var(--brand-ink);
   padding: 10px 15px;
   border-radius: 9px;
   box-shadow: inset 0 1px #ffffff30;
 }
 .primary:hover {
-  background: #5e45d4;
-  color: white;
+  background: var(--brand-strong);
+  color: var(--brand-ink);
 }
 .content {
   padding: 30px 3.2%;
@@ -343,7 +415,7 @@ h3 {
 .legend i {
   width: 8px;
   height: 8px;
-  background: #9281ff;
+  background: var(--brand-soft);
   border-radius: 50%;
 }
 .trend {
@@ -377,7 +449,7 @@ h3 {
   margin-top: 8px;
 }
 .track span {
-  background: linear-gradient(90deg, #735bec, #a293ff);
+  background: linear-gradient(90deg, var(--brand), var(--brand-soft));
   display: block;
   height: 100%;
   border-radius: 10px;
@@ -1089,4 +1161,66 @@ dialog p {
   aside .bottom button {
     padding-inline: 1px;
   }
+}
+/* Theme menu in the header. */
+.theme-menu {
+  position: relative;
+}
+.theme-list {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 30;
+  display: grid;
+  gap: 2px;
+  min-width: 168px;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.25);
+}
+.theme-list button {
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+}
+.theme-list button:hover {
+  background: var(--hover);
+}
+.theme-list button[aria-pressed="true"] {
+  background: var(--active);
+  color: var(--accent);
+}
+.theme-list svg {
+  margin-left: auto;
+}
+/* Each swatch shows the page color and the accent of its theme. */
+.theme-swatch {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: linear-gradient(135deg, var(--a) 50%, var(--b) 50%);
+}
+.theme-swatch.dark {
+  --a: #161c2c;
+  --b: #a798ff;
+}
+.theme-swatch.light {
+  --a: #ffffff;
+  --b: #5940d5;
+}
+.theme-swatch.ember {
+  --a: #221b17;
+  --b: #ff9466;
+}
+.theme-swatch.lagoon {
+  --a: #0f2a31;
+  --b: #4fe0e6;
+}
+.theme-swatch.sand {
+  --a: #f6f0e4;
+  --b: #b0481f;
 }

@@ -400,7 +400,7 @@ export function ScoreHistory({ plays }: { plays: Play[] }) {
           labels={line.labels}
           points={line.points}
           unit="Score"
-          light={prefs.theme === "light"}
+          theme={prefs.theme}
           pick={line.pick}
         />
       </div>
