@@ -7,6 +7,7 @@ import {
   comparison,
   contest,
   cooperative,
+  mission,
   individual,
   summary,
   tally,
@@ -199,7 +200,9 @@ test("numeric inference requires a verified direction and consistent outcomes", 
 });
 test("mission totals count the party once and unknown results reset streaks", () => {
   const win = play("w", [1, 1], { coop: true });
-  const unknown = play("u", [2, 2], { coop: true });
+  // No winner flags: unknown. Nobody won, with or without an NPC: a loss.
+  const unknown = play("u", [undefined, undefined], { coop: true });
+  assert.equal(mission(play("n", [2, 2], { coop: true })), false);
   const loss = play("l", [2, 2, 1], { coop: true });
   loss.results[2].npc = true;
   assert.deepEqual(cooperative([loss, win, win, unknown, win]), {

@@ -189,6 +189,9 @@ export function comparison(contests: Contest[], a: Player, b: Player) {
   };
 }
 
+// The result of the party in a cooperative play. All humans won and no NPC
+// won: a success. No human won (each flag is an explicit "no"): a loss, with
+// or without an NPC opponent. Missing or mixed flags: unknown.
 export function mission(play: Play) {
   const humans = play.results?.filter((r) => !r.npc) ?? [];
   const opponents = play.results?.filter((r) => r.npc) ?? [];
@@ -198,11 +201,7 @@ export function mission(play: Play) {
     !opponents.some((r) => r.winner)
   )
     return true;
-  if (
-    humans.every((r) => r.winner === false) &&
-    opponents.some((r) => r.winner)
-  )
-    return false;
+  if (humans.every((r) => r.winner === false)) return false;
 }
 export function cooperative(plays: Play[]) {
   let wins = 0,
