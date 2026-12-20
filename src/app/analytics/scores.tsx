@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   averageMinutes,
   byPlayerCount,
@@ -16,7 +16,7 @@ import {
   duration,
   useExplorer,
 } from "../explorer/shared";
-import { Table2 } from "lucide-react";
+import { ChevronDown, Table2 } from "lucide-react";
 import { DataTable, type Column } from "../ui/table";
 import { Modal } from "../workspace-dialogs";
 import Trend from "../trend";
@@ -128,6 +128,114 @@ export function useScoreScope(plays: Play[]) {
 }
 export type ScoreScope = ReturnType<typeof useScoreScope>;
 
+type TableChoice = { value: string; label: string; plays: Play[] };
+/**
+ * A select whose options are the rows of a small table: the name, the
+ * average time and the number of plays.
+ */
+function TableSelect({
+  label,
+  value,
+  choices,
+  total,
+  set,
+}: {
+  label: string;
+  value: string;
+  choices: TableChoice[];
+  /** The plays of the "All" row. */
+  total: Play[];
+  set: (v: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const rows: TableChoice[] = [
+    { value: "", label: "All", plays: total },
+    ...choices,
+  ];
+  const current = rows.find((r) => r.value === value) ?? rows[0];
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => {
+      if (!root.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", away);
+    return () => document.removeEventListener("pointerdown", away);
+  }, [open]);
+  const pick = (v: string) => {
+    set(v);
+    setOpen(false);
+    (root.current?.querySelector("button") as HTMLElement | null)?.focus();
+  };
+  return (
+    <div
+      className="table-select"
+      ref={root}
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && open) {
+          e.stopPropagation();
+          setOpen(false);
+          (
+            root.current?.querySelector("button") as HTMLElement | null
+          )?.focus();
+        }
+      }}
+    >
+      <button
+        type="button"
+        className="table-select-button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        <span>{label}</span>
+        <strong>{current.label}</strong>
+        <ChevronDown size={15} aria-hidden />
+      </button>
+      {open && (
+        <div className="table-select-menu">
+          <table role="listbox" aria-label={label}>
+            <thead>
+              <tr>
+                <th scope="col">{label}</th>
+                <th scope="col">Average time</th>
+                <th scope="col">Plays</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => {
+                const time = averageMinutes(r.plays).mean;
+                return (
+                  <tr
+                    key={r.value}
+                    role="option"
+                    aria-selected={r === current}
+                    className={r === current ? "picked" : undefined}
+                  >
+                    <td>
+                      <button
+                        type="button"
+                        autoFocus={r === current}
+                        onClick={() => pick(r.value)}
+                      >
+                        {r.label}
+                      </button>
+                    </td>
+                    <td>
+                      {time === undefined ? "—" : duration(Math.round(time))}
+                    </td>
+                    <td>{r.plays.length}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function ScoreFilters({ scope }: { scope: ScoreScope }) {
   const { update } = useExplorer();
   const { plays, counts, boards, variants, expansions, scoped } = scope;
@@ -146,11 +254,16 @@ export function ScoreFilters({ scope }: { scope: ScoreScope }) {
           />
         )}
         {boards.length > 1 && (
-          <LabeledSelect
+          <TableSelect
             label="Board"
             value={board ?? ""}
             set={(v) => update({ scoreBoard: v || undefined })}
-            choices={[all, ...boards.map((b) => ({ value: b, label: b }))]}
+            total={plays}
+            choices={boards.map((b) => ({
+              value: b,
+              label: b,
+              plays: plays.filter((p) => p.board === b),
+            }))}
           />
         )}
         {variants.length > 1 && (

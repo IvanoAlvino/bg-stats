@@ -149,7 +149,30 @@
   height: 100%;
   min-width: 3px;
   border-radius: inherit;
-  background: linear-gradient(90deg, var(--brand), var(--brand-soft));
+  background: linear-gradient(
+    90deg,
+    var(--bar),
+    color-mix(in srgb, var(--bar) 65%, white)
+  );
+}
+/* One color for each of the six bars, in the order of the rows. */
+.score-bars > div:nth-child(1) b {
+  --bar: #8b6cf0;
+}
+.score-bars > div:nth-child(2) b {
+  --bar: #e5677d;
+}
+.score-bars > div:nth-child(3) b {
+  --bar: #f0a23b;
+}
+.score-bars > div:nth-child(4) b {
+  --bar: #3fb98a;
+}
+.score-bars > div:nth-child(5) b {
+  --bar: #3b9fe0;
+}
+.score-bars > div:nth-child(6) b {
+  --bar: #d65fb5;
 }
 .score-bars strong,
 .score-bars strong .link {
@@ -191,4 +214,82 @@
 .score-line {
   position: relative;
   overflow: hidden;
+}
+
+/* A select whose options are the rows of a table. */
+.table-select {
+  position: relative;
+  display: inline-block;
+}
+.table-select-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 11px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 13px;
+}
+.table-select-button strong {
+  color: var(--text);
+  font-weight: 550;
+}
+.table-select-button[aria-expanded="true"] {
+  border-color: var(--accent);
+}
+.table-select-menu {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 100%;
+  max-height: 340px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.28);
+}
+.table-select-menu table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.table-select-menu th {
+  position: sticky;
+  top: 0;
+  padding: 8px 14px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+  font-weight: 500;
+  text-align: left;
+}
+.table-select-menu td {
+  padding: 0 14px;
+  height: 36px;
+  color: var(--muted);
+}
+.table-select-menu th:not(:first-child),
+.table-select-menu td:not(:first-child) {
+  text-align: right;
+}
+.table-select-menu td:first-child {
+  padding: 0;
+}
+.table-select-menu td button {
+  width: 100%;
+  height: 36px;
+  padding: 0 14px;
+  text-align: left;
+  color: var(--text);
+  font-weight: 550;
+}
+.table-select-menu tr:hover,
+.table-select-menu tr.picked {
+  background: var(--active);
 }
