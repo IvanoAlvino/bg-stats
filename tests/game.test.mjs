@@ -144,7 +144,7 @@ test("a cooperative game gives each player the result of the party", () => {
     ],
   });
   // A win, a loss against the game, and a play without a known result.
-  const plays = [coop("3", true), coop("2", false, true), coop("1", false)];
+  const plays = [coop("3", true), coop("2", false, true), coop("1", undefined)];
   const r = gameResults(plays, spirit);
   assert.deepEqual(
     r.players.map((p) => [
@@ -271,10 +271,11 @@ test("a co-op game reports the success rate of the party", () => {
   ]);
   assert.equal(p.mine, undefined);
   assert.equal(p.mission.wins, 2);
-  // A loss needs a winning NPC. Without one the result is unknown.
-  assert.equal(p.mission.unknown, 1);
-  assert.equal(p.mission.decided, 2);
-  assert.equal(p.mission.rate, 1);
+  // Nobody won: a loss, also without an NPC opponent.
+  assert.equal(p.mission.losses, 1);
+  assert.equal(p.mission.unknown, 0);
+  assert.equal(p.mission.decided, 3);
+  assert.equal(p.mission.rate, 2 / 3);
   assert.equal(p.streak, undefined);
 });
 const h0 = (game) => ({ ...history[0], game });
