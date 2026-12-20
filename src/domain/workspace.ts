@@ -74,8 +74,13 @@ export const dateFormats = [
 export const numberFormats = ["1.234,56", "1,234.56", "1 234,56"] as const;
 const currencies = new Set(Intl.supportedValuesOf("currency"));
 const timeZones = new Set(["UTC", ...Intl.supportedValuesOf("timeZone")]);
+export const appThemes = ["dark", "light", "ember", "lagoon", "sand"] as const;
+export type AppTheme = (typeof appThemes)[number];
+/** Themes with dark text on a light page. They share the light style rules. */
+export const isLight = (theme: AppTheme) =>
+  theme === "light" || theme === "sand";
 export const preferencesSchema = z.strictObject({
-  theme: z.enum(["dark", "light"]),
+  theme: z.enum(appThemes),
   collapsed: z.boolean(),
   covers: z.boolean(),
   dateFormat: z.enum(dateFormats),

@@ -9,6 +9,9 @@ datasource db {
 enum Theme {
   dark
   light
+  ember
+  lagoon
+  sand
 }
 
 model Settings {

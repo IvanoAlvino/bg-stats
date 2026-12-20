@@ -391,7 +391,7 @@ function Activity({ widget: w, population: s, board }: TileProps) {
             unit={hours ? "Hours" : "Plays"}
             name={compare ? s.names.now : undefined}
             compare={compare}
-            light={board.prefs.theme === "light"}
+            theme={board.prefs.theme}
             pick={pick}
           />
         </>

@@ -15,14 +15,13 @@ import {
   ChevronDown,
   ArrowRight,
   Upload,
-  Sun,
-  Moon,
   PanelLeft,
   X,
   SlidersHorizontal,
   Search,
   ArrowLeft,
 } from "lucide-react";
+import ThemeMenu from "./theme-menu";
 import type { Correction } from "@/domain/sessions";
 import { annual, type ReportState } from "@/domain/templates";
 import { demo } from "@/domain/sample";
@@ -37,6 +36,7 @@ import {
   matchesPlay,
   playDay,
   timestamp,
+  isLight,
   type Preferences,
   type Dimension,
   type Filters,
@@ -104,7 +104,6 @@ export default function Dashboard({
   const { page, filters, target } = view;
   const [prefs, setPrefs] = useState(initialPrefs);
   const { collapsed } = prefs;
-  const light = prefs.theme === "light";
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [board, setBoard] = useState(initialBoard);
@@ -261,7 +260,7 @@ export default function Dashboard({
   return (
     <Covers.Provider value={prefs.covers}>
       <div
-        className={`shell ${light ? "light" : ""} ${collapsed ? "compact" : ""}`}
+        className={`shell ${prefs.theme} ${isLight(prefs.theme) ? "light" : ""} ${collapsed ? "compact" : ""}`}
       >
         <aside>
           <div className="brand">
@@ -362,14 +361,11 @@ export default function Dashboard({
               <span>Search library</span>
               <kbd>Ctrl K</kbd>
             </button>
-            <button
-              className="icon"
-              aria-label="Toggle theme"
+            <ThemeMenu
+              theme={prefs.theme}
               disabled={saving}
-              onClick={() => toggle({ theme: light ? "dark" : "light" })}
-            >
-              {light ? <Moon /> : <Sun />}
-            </button>
+              pick={(theme) => toggle({ theme })}
+            />
             <button className="primary" onClick={() => setModal("open")}>
               <Upload size={16} />
               Open backup

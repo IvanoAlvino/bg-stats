@@ -574,12 +574,10 @@
 /* Period comparison: one color per period, the same in every card. */
 .board {
   --period-now: var(--accent);
-  --period-then: #f0b350;
   --change-gain: #52cdbd;
   --change-decline: #ff8a8a;
 }
 .light .board {
-  --period-then: #a86a00;
   --change-gain: #087767;
   --change-decline: #c23b3b;
 }

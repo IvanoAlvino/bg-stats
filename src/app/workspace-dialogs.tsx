@@ -15,6 +15,7 @@ import {
   type Preferences,
   keyFor,
   search,
+  appThemes,
   dateFormats,
   numberFormats,
   timestamp,
@@ -196,7 +197,7 @@ export function SettingsDialog({
   const [draft, setDraft] = useState(current);
   const [failed, setFailed] = useState(false);
   const fields = [
-    ["theme", "Theme", ["dark", "light"]],
+    ["theme", "Theme", appThemes],
     ["dateFormat", "Date format", dateFormats],
     ["clock", "Time format", ["24h", "12h"]],
     ["weekStart", "First day of week", ["Monday", "Sunday"]],
