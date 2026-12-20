@@ -51,6 +51,25 @@ import {
   toneOf,
   useExplorer,
 } from "./shared";
+const months = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+// "2025-03-08" → "8 Mar 2025".
+const shortDate = (day: string) => {
+  const [y, m, d] = day.slice(0, 10).split("-");
+  return `${Number(d)} ${months[Number(m) - 1]} ${y}`;
+};
 
 // "5 weeks ago" for a day in the past. Both values are calendar days.
 function ago(day: string, today: string) {
@@ -421,7 +440,7 @@ function useStats(game: Game, data: Data): Stat[] {
     },
     {
       label: "Last played",
-      value: last ? dateText(last.date, prefs) : "—",
+      value: last ? shortDate(last.date) : "—",
       note: last ? ago(last.date, today) : "Never played",
     },
     priced
