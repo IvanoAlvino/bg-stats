@@ -50,7 +50,7 @@ Future web editing, play logging and collection management require an explicit r
 | Collection Insights | Separate analysis of ownership, acquisition, editions, unplayed games, spending, cost per play/hour, utilization, composition, neglected titles and highly rated underplayed titles. |
 | Plays | Table, cards, timeline, sessions and calendar. Include notes, expansions, teams, standings, roles, first plays and available rating changes. Recompute summary on filter changes. |
 | Sessions and locations | Suggest game nights across midnight, allow corrections, display attendance, venues, playtime, individual results and group trends. |
-| Players | Personal profile from the export, game history, ratings, records, companions, preferences, rivalries and cooperative performance. Players need no accounts. |
+| Players | Personal profile from the export, game history, ratings, records, companions, preferences, rivalries and cooperative performance. Players need no accounts. The owner can upload a picture for each player, and the picture stays after a new import. |
 | Rankings and comparisons | Traditional and adjusted metrics, per-game TrueSkill, team results, experimental overall ratings, comparison charts, pairwise matrix and sample thresholds. |
 | Statistics | Cross-game trends, activity, scoring variation, records, player counts, cooperative outcomes, expansion and starting-position comparisons. |
 | Calendar | Week, month, year, heatmap and lifetime views. Include streaks, anniversaries, seasonal patterns and On This Day. |

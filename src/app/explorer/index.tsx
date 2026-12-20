@@ -2,6 +2,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useRef } from "react";
 import { MapPin, ChevronRight } from "lucide-react";
 import { SectionTabs } from "../ui";
+import { PlayerAvatar } from "../avatar";
 import { TableSelect } from "../ui/select";
 import { enter, sections } from "../use-navigation";
 import { listOf, rememberSort } from "../sort-memory";
@@ -246,9 +247,13 @@ function Directory({ kind }: { kind: "players" | "locations" }) {
       <div className="games directory">
         {rows.map((item) => (
           <button key={item.id} onClick={() => open({ kind, item })}>
-            <i className="avatar">
-              {people ? item.name.slice(0, 1) : <MapPin size={16} />}
-            </i>
+            {people ? (
+              <PlayerAvatar player={item} />
+            ) : (
+              <i className="avatar">
+                <MapPin size={16} />
+              </i>
+            )}
             <strong className="flex-1 text-left truncate">{item.name}</strong>
             {numberText(frequency.get(item.id) ?? 0, prefs)} plays
             <ChevronRight size={16} />

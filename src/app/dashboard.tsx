@@ -23,6 +23,7 @@ import {
   MapPin,
 } from "lucide-react";
 import ThemeMenu from "./theme-menu";
+import { Face } from "./avatar";
 import type { Correction } from "@/domain/sessions";
 import { annual, type ReportState } from "@/domain/templates";
 import { demo } from "@/domain/sample";
@@ -328,7 +329,10 @@ export default function Dashboard({
               disabled={!library.me}
               onClick={() => library.me && choose("players", library.me)}
             >
-              <i>{library.me?.name.slice(0, 1).toUpperCase() || "?"}</i>
+              <i>
+                <Face player={library.me} />
+                {library.me?.name.slice(0, 1).toUpperCase() || "?"}
+              </i>
               <span className="min-w-0">
                 <strong className="truncate block">
                   {library.me?.name || "Guest"}

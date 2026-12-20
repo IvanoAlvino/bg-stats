@@ -22,6 +22,7 @@ import { Evidence, Meter, useFormat } from "../analytics/shared";
 import { DataTable, type Column } from "../ui/table";
 import { EmptyState, SectionTabs, StatRow } from "../ui";
 import { profileSections } from "../use-navigation";
+import { AvatarEditor } from "../avatar";
 import { LinkTo, HistoryList, duration, useExplorer } from "./shared";
 
 export function Ranking({
@@ -219,7 +220,7 @@ export function Profile({
   item: Player;
   kind: Exclude<Dimension, "games">;
 }) {
-  const { plays, prefs, view, update } = useExplorer(),
+  const { plays, prefs, view, update, revision } = useExplorer(),
     { percent } = useFormat();
   const player = kind === "players";
   const history = plays.filter((p) =>
@@ -242,7 +243,14 @@ export function Profile({
   return (
     <div className="detail-stack">
       <article className="identity">
-        <i className="avatar">{player ? item.name.slice(0, 1) : <MapPin />}</i>
+        {player ? (
+          // Only a player of the saved library can have a picture.
+          <AvatarEditor player={item} editable={revision !== undefined} />
+        ) : (
+          <i className="avatar">
+            <MapPin />
+          </i>
+        )}
         <div className="flex-1">
           <h2>
             {player ? "Player" : "Location"}

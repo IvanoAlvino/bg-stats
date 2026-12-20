@@ -22,6 +22,7 @@ import { shiftDay, utilization } from "@/domain/analytics";
 import { memories } from "@/domain/activity";
 import type { Filters } from "@/domain/workspace";
 import { Art } from "../art";
+import { PlayerAvatar } from "../avatar";
 import { metricColors, metricIcons } from "../metric-style";
 import { GameList, Plays, Spark } from "./rows";
 import type { BoardProps, Population } from "./index";
@@ -750,7 +751,7 @@ export function Tile(props: TileProps) {
               }
             >
               {who ? (
-                <i className="avatar">{item.name.slice(0, 1)}</i>
+                <PlayerAvatar player={item} />
               ) : (
                 <MapPin size={16} />
               )}
