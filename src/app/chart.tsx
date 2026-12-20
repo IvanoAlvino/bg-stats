@@ -120,17 +120,20 @@ export function Bars({
   return (
     <>
       <div className="trend" aria-hidden ref={ref} />
-      <table className="sr-only">
-        <caption>{name}</caption>
-        <tbody>
-          {bars.map((b) => (
-            <tr key={b.title}>
-              <th>{b.title}</th>
-              <td>{b.text}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      {/* The box hides the table. A table does not obey the 1px width itself. */}
+      <div className="sr-only">
+        <table>
+          <caption>{name}</caption>
+          <tbody>
+            {bars.map((b) => (
+              <tr key={b.title}>
+                <th>{b.title}</th>
+                <td>{b.text}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </>
   );
 }
