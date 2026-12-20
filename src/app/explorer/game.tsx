@@ -1144,19 +1144,20 @@ export function GameProfile({ game }: { game: Game }) {
   const scored =
     !subject.noPoints &&
     scoring(scope.scoped, new Map()).scores.some((s) => !s.player.anonymous);
-  // The newest plays of the lifetime history. They show next to the score
-  // summary, or with the history cards when no play is in the filters.
-  const recent = (
+  // The newest plays. Next to the score summary they are the plays of the
+  // statistics, so they obey the global filters and the score filters. With
+  // the history cards, when no play is in the filters, they are lifetime.
+  const recentCard = (items: Play[]) => (
     <article>
       <div className="heading">
         <h2>Recent plays</h2>
-        {data.lifetime.length > 5 && (
+        {items.length > 5 && (
           <button className="link" onClick={() => update({ section: "Plays" })}>
             View all
           </button>
         )}
       </div>
-      <HistoryList items={data.lifetime.slice(0, 5)} />
+      <HistoryList items={items.slice(0, 5)} />
     </article>
   );
   if (!data.lifetime.length)
@@ -1222,7 +1223,7 @@ export function GameProfile({ game }: { game: Game }) {
                     Then who wins, then the scores of one player in time. */}
                 <div className="game-cols">
                   <ScoreSummary scope={scope} />
-                  {recent}
+                  {recentCard([...scope.scoped].reverse())}
                 </div>
                 <ResultsCard plays={scope.scoped} game={subject} />
                 {scored && <ScoreHistory plays={scope.scoped} />}
@@ -1247,7 +1248,7 @@ export function GameProfile({ game }: { game: Game }) {
             <Record game={game} data={data} />
             <Copies game={game} data={data} />
             {!!places.length && <Locations game={game} places={places} />}
-            {!scope.scoped.length && recent}
+            {!scope.scoped.length && recentCard(data.lifetime)}
             {!!hosts.length && (
               <Ranking title="Used with" kind="games" items={hosts} />
             )}
