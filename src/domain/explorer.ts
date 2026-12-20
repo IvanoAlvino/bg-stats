@@ -144,11 +144,12 @@ type Source = {
   >[];
   expansions: Normalized["expansions"];
 };
-const identity = ({ id, name, uuid, anonymous }: Player) => ({
+const identity = ({ id, name, uuid, anonymous, avatar }: Player) => ({
   id,
   name,
   uuid,
   anonymous,
+  avatar,
 });
 
 function enabled(v: unknown) {

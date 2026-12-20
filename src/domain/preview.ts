@@ -108,6 +108,8 @@ export type PlayExtras = {
 };
 export type Player = {
   anonymous?: boolean;
+  /** Version of the uploaded picture. Absent if the player has none. */
+  avatar?: string;
   id: number;
   uuid?: string;
   name: string;
