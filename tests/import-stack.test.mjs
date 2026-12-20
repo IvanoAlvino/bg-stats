@@ -98,6 +98,39 @@ test(
       assert.equal((await confirm(b, initial.token)).status, 409);
       assert.equal((await confirm(a, initial.token)).status, 200);
       assert.equal((await confirm(a, initial.token)).status, 409);
+      // A picture for a player: checks of the request, then upload and read.
+      const face = a.players[0].uuid;
+      const picture = base + "/api/players/" + face + "/avatar";
+      const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 16, 74, 70, 73, 70]);
+      const put = (body, headers = {}, url = picture) =>
+        fetch(url, {
+          method: "PUT",
+          body,
+          headers: { "Content-Type": "image/jpeg", Origin: base, ...headers },
+        });
+      assert.equal((await fetch(picture)).status, 404);
+      assert.equal(
+        (await put(jpeg, { Origin: "https://outside.invalid" })).status,
+        403,
+      );
+      assert.equal(
+        (await put(jpeg, { "Content-Type": "image/png" })).status,
+        415,
+      );
+      assert.equal((await put(new Uint8Array(262145))).status, 413);
+      assert.equal((await put(new Uint8Array([1, 2, 3, 4]))).status, 422);
+      assert.equal(
+        (await put(jpeg, {}, picture.replace(face, crypto.randomUUID())))
+          .status,
+        404,
+      );
+      assert.equal((await fetch(base + "/api/players/x/avatar")).status, 400);
+      const savedFace = await put(jpeg);
+      assert.equal(savedFace.status, 200);
+      const { avatar } = await savedFace.json();
+      const shown = await fetch(picture + "?v=" + avatar);
+      assert.equal(shown.headers.get("content-type"), "image/jpeg");
+      assert.deepEqual(new Uint8Array(await shown.arrayBuffer()), jpeg);
       const report = {
         version: 1,
         name: "Favorites",
@@ -301,6 +334,15 @@ test(
       }
       assert.deepEqual(await one('SELECT * FROM "Settings"'), settings);
       assert.equal((await current()).revision, 3);
+      // The picture stays after two more full replacements of the library.
+      assert.equal((await fetch(picture)).status, 200);
+      assert.equal((await fetch(picture, { method: "DELETE" })).status, 403);
+      assert.equal(
+        (await fetch(picture, { method: "DELETE", headers: { Origin: base } }))
+          .status,
+        200,
+      );
+      assert.equal((await fetch(picture)).status, 404);
       assert.equal((await details(1)).status, 409);
       assert.equal((await sheets(1)).status, 409);
       assert.equal((await details(3)).status, 404);

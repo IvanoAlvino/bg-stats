@@ -89,6 +89,15 @@ model Player {
   results   PlayResult[]
 }
 
+// A picture for a player. The key is the uuid from the backup and there is
+// no relation, so that an import does not delete the picture.
+model Avatar {
+  playerUuid String   @id
+  type       String
+  image      Bytes
+  updatedAt  DateTime @default(now()) @updatedAt
+}
+
 model Location {
   id    Int    @id
   uuid  String @unique

@@ -30,6 +30,7 @@ A BGG game ID links catalog information. Multiple local records may share that I
 | Game | Source UUID and ID, optional BGG ID, name, original title, year, designer text, player and duration ranges, age, scoring flags, raw rating and image references |
 | GameCopy | Source UUID, game FK, edition and collection IDs, version label, independent ownership and wishlist flags, acquisition date, decimal price, currency and copy rating |
 | Player | Source UUID and ID, display name, anonymous and NPC flags. Keep optional external names private. |
+| Avatar | Picture that the owner uploads for a player: player source UUID as key, content type, image bytes and update time. No FK to Player, because an import replaces all players and the picture must stay. |
 | Location | Source UUID and ID, display name and authorized metadata |
 | Play | Source UUID, game FK, optional location and copy FKs, source date/time, precision, duration, board, comments, rounds, source mode, team, ignored and manual-winner flags |
 | PlayExpansion | Play FK, expansion game FK, source ordinal. Retain the original association even for dual-purpose titles. |
