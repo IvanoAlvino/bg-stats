@@ -1171,6 +1171,10 @@ dialog.play-popup .identity {
 .explorer .score-sheet table {
   margin-inline: auto;
 }
+/* The score sheet shows in full: only the dialog or the page scrolls. */
+.explorer .score-sheet {
+  max-height: none;
+}
 @media (max-width: 1000px) {
   dialog.play-popup {
     width: calc(100vw - 32px);
