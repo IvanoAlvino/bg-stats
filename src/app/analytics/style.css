@@ -179,7 +179,16 @@
   font-size: 15px;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
+}
+.score-bars strong {
   color: var(--text);
+}
+/* A number that opens its play has the link color. An average does not. */
+.score-bars strong .link {
+  color: var(--accent);
+}
+.score-bars strong .link:hover {
+  text-decoration: underline;
 }
 .score-bars small {
   overflow: hidden;

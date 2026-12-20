@@ -1741,6 +1741,11 @@ dialog.play-popup .identity {
   border-radius: inherit;
   background: linear-gradient(90deg, var(--brand), var(--brand-soft));
 }
+.year-bars .link {
+  justify-content: flex-end;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
 .year-bars strong {
   text-align: right;
   font-weight: 600;
@@ -1883,4 +1888,12 @@ dialog.play-popup .identity {
 }
 .game-ratings dd a:hover {
   text-decoration: underline;
+}
+/* The game itself as the opponent in a cooperative game. */
+.results-card .who.the-game {
+  font-weight: 600;
+}
+.results-card .who.the-game i {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
 }

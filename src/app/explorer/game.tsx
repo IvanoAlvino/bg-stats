@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   CalendarDays,
   Clock3,
+  Dices,
   ExternalLink,
   Info,
   Puzzle,
@@ -461,7 +462,7 @@ function Rows({ rows }: { rows: [string, React.ReactNode][] }) {
 }
 
 function Record({ game, data }: { game: Game; data: Data }) {
-  const { prefs, library, open } = useExplorer();
+  const { prefs, library, open, inspect } = useExplorer();
   const { mine, mission, streak, lastWin, time, longest } = data;
   const max = Math.max(...data.years.map((y) => y.plays), 1);
   const me = library.me;
@@ -476,21 +477,31 @@ function Record({ game, data }: { game: Game; data: Data }) {
       {!!data.years.length && (
         <>
           <h3 className="sub">Plays per year</h3>
-          <div
-            className="year-bars"
-            role="img"
-            aria-label={
-              "Plays per year: " +
-              data.years.map((y) => y.year + " " + y.plays).join(", ")
-            }
-          >
+          <div className="year-bars" role="group" aria-label="Plays per year">
             {data.years.map((y) => (
               <div key={y.year}>
                 <span>{y.year}</span>
                 <i>
                   <b style={{ width: (y.plays / max) * 100 + "%" }} />
                 </i>
-                <strong>{plural(y.plays, "play")}</strong>
+                {y.plays ? (
+                  // The number opens the plays of this game in that year.
+                  <button
+                    className="link"
+                    title={"Show the plays of " + y.year}
+                    onClick={() =>
+                      inspect(
+                        game.name + " · " + y.year,
+                        data.lifetime.filter((p) => p.date.startsWith(y.year)),
+                        { ...emptyFilters(y.year), games: [keyFor(game)] },
+                      )
+                    }
+                  >
+                    {plural(y.plays, "play")}
+                  </button>
+                ) : (
+                  <strong>{plural(y.plays, "play")}</strong>
+                )}
               </div>
             ))}
           </div>
@@ -834,6 +845,19 @@ function ResultsCard({ plays, game }: { plays: Play[]; game: Game }) {
       .map((role, i) => [role, i % tones]),
   );
   type Figures = Omit<RoleRow, "role">;
+  const heading = (
+    <div className="heading">
+      <h2>Results</h2>
+      {!!results.roles.length && (
+        <Switch
+          name="Results by"
+          options={[...resultTabs]}
+          selected={shown}
+          set={(v) => setTab(v as typeof tab)}
+        />
+      )}
+    </div>
+  );
   // The number of wins opens the list of the plays won.
   const wins = (f: Figures, title: string) =>
     f.resolved ? (
@@ -913,6 +937,105 @@ function ResultsCard({ plays, game }: { plays: Play[]; game: Game }) {
       },
     ];
   }
+  // A cooperative game: the party wins or loses together, and the game is
+  // an opponent of its own. Each tab has the same columns and starts with
+  // the row of the game, in every order.
+  const { opponent } = results;
+  if (opponent && results.players.length) {
+    type Party = {
+      key: string;
+      name: string;
+      label: React.ReactNode;
+      title: string;
+      f: Pick<Figures, "plays" | "wins" | "won" | "losses" | "lost" | "rate">;
+      sub?: Party[];
+    };
+    const ofRole = (r: RoleRow, player?: PlayerRow): Party => ({
+      key: (player ? player.player.id + "/" : "role/") + r.role,
+      name: r.role,
+      label: chip(r.role),
+      title:
+        game.name + (player ? " · " + player.player.name : "") + " · " + r.role,
+      f: r,
+    });
+    const ofPlayer = (p: PlayerRow, roles: boolean): Party => ({
+      key: "player/" + p.player.id,
+      name: p.player.name,
+      label: name(p),
+      title: game.name + " · " + p.player.name,
+      f: p,
+      sub: roles ? p.roles.map((r) => ofRole(r, p)) : undefined,
+    });
+    const rows =
+      shown === "Role"
+        ? results.roles.map((r) => ofRole(r))
+        : results.players.map((p) => ofPlayer(p, shown === "Player + Role"));
+    const first = shown === "Player + Role" ? "Player › Role" : shown;
+    const count = (l: Party, what: string, plays: Play[]) => (
+      <Evidence title={l.title + " · " + what} rows={plays} />
+    );
+    return (
+      <article className="results-card">
+        {heading}
+        <DataTable<Party>
+          name={"Results by " + shown.toLowerCase()}
+          className={shown === "Player + Role" ? "grouped" : undefined}
+          columns={[
+            { label: first, sort: (l) => l.name, cell: (l) => l.label },
+            {
+              label: "Win %",
+              sort: (l) => l.f.rate,
+              cell: (l) =>
+                l.f.rate === undefined ? (
+                  percent(undefined)
+                ) : (
+                  <Meter rate={l.f.rate} />
+                ),
+            },
+            {
+              label: "Plays",
+              sort: (l) => l.f.plays.length,
+              cell: (l) => count(l, "plays", l.f.plays),
+            },
+            {
+              label: "Wins",
+              sort: (l) => l.f.wins,
+              cell: (l) => count(l, "wins", l.f.won),
+            },
+            {
+              label: "Losses",
+              sort: (l) => l.f.losses,
+              cell: (l) => count(l, "losses", l.f.lost),
+            },
+          ]}
+          pinned={[
+            {
+              key: "game",
+              name: "The game",
+              label: (
+                <span className="who the-game">
+                  <i aria-hidden="true">
+                    <Dices size={15} />
+                  </i>
+                  The game
+                </span>
+              ),
+              title: game.name + " · The game",
+              f: opponent,
+            },
+          ]}
+          rows={rows}
+          sub={shown === "Player + Role" ? (l) => l.sub ?? [] : undefined}
+          rowKey={(l) => l.key}
+        />
+        <p className="table-notes">
+          The party wins or loses together, so each player has the result of the
+          party. The game wins when the party loses. A play without a known
+          result counts as a play only.
+        </p>
+      </article>
+    );
+  }
   const lineOf = (l: Line) => l.role ?? l.player;
   const lineTitle = (l: Line) =>
     game.name +
@@ -921,17 +1044,7 @@ function ResultsCard({ plays, game }: { plays: Play[]; game: Game }) {
     (l.role ? " · " + l.role.role : "");
   return (
     <article className="results-card">
-      <div className="heading">
-        <h2>Results</h2>
-        {!!results.roles.length && (
-          <Switch
-            name="Results by"
-            options={[...resultTabs]}
-            selected={shown}
-            set={(v) => setTab(v as typeof tab)}
-          />
-        )}
-      </div>
+      {heading}
       {!results.players.length ? (
         <p>No identified players in these plays.</p>
       ) : shown === "Player" ? (
@@ -989,9 +1102,8 @@ function ResultsCard({ plays, game }: { plays: Play[]; game: Game }) {
         />
       )}
       <p className="table-notes">
-        {game.cooperative
-          ? "A co-op play has no winner between players. The success of the party is in Record."
-          : "A shared win counts as a win. In a team play, each teammate receives the result of the team."}{" "}
+        A shared win counts as a win. In a team play, each teammate receives the
+        result of the team.{" "}
         {game.highestWins === false && !game.noPoints && "Low scores win."}
       </p>
     </article>
