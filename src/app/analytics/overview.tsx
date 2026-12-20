@@ -493,58 +493,6 @@ export default function Overview() {
           />
           <article>
             <div className="a-controls">
-              <h2>Activity</h2>
-              <Switch
-                name="Chart value"
-                options={["Play count", "Time played"]}
-                selected={chart}
-                set={(v) => change({ chart: v })}
-              />
-            </div>
-            <Bars
-              name={
-                (time ? "Hours played" : "Plays") +
-                " by " +
-                bucketUnit(span, bounds).toLowerCase()
-              }
-              theme={prefs.theme}
-              bars={bars.map((b) => ({
-                label: b.label,
-                title: b.title,
-                value: time
-                  ? Math.round((b.minutes / 60) * 100) / 100
-                  : b.plays.length,
-                text: time
-                  ? duration(b.minutes) === "—"
-                    ? "0m"
-                    : duration(b.minutes)
-                  : plural(b.plays.length, "play"),
-              }))}
-              pick={(i) => {
-                if (bars[i]?.plays.length)
-                  inspect(bars[i].title, bars[i].plays, filters);
-              }}
-            />
-            <small className="o-note">
-              {time ? "Hours played" : "Number of plays"} for each{" "}
-              {bucketUnit(span, bounds).toLowerCase()}. Select a bar to see its
-              plays.
-            </small>
-          </article>
-          <div className="o-pair">
-            <Shares
-              title="Days of week"
-              shares={weekdayShares(plays, prefs.weekStart)}
-              filters={filters}
-            />
-            <Shares
-              title="Locations"
-              shares={locationShares(plays)}
-              filters={filters}
-            />
-          </div>
-          <article>
-            <div className="a-controls">
               <h2>{table}</h2>
               <Switch
                 name="Table"
@@ -644,6 +592,58 @@ export default function Overview() {
               </small>
             )}
           </article>
+          <article>
+            <div className="a-controls">
+              <h2>Activity</h2>
+              <Switch
+                name="Chart value"
+                options={["Play count", "Time played"]}
+                selected={chart}
+                set={(v) => change({ chart: v })}
+              />
+            </div>
+            <Bars
+              name={
+                (time ? "Hours played" : "Plays") +
+                " by " +
+                bucketUnit(span, bounds).toLowerCase()
+              }
+              theme={prefs.theme}
+              bars={bars.map((b) => ({
+                label: b.label,
+                title: b.title,
+                value: time
+                  ? Math.round((b.minutes / 60) * 100) / 100
+                  : b.plays.length,
+                text: time
+                  ? duration(b.minutes) === "—"
+                    ? "0m"
+                    : duration(b.minutes)
+                  : plural(b.plays.length, "play"),
+              }))}
+              pick={(i) => {
+                if (bars[i]?.plays.length)
+                  inspect(bars[i].title, bars[i].plays, filters);
+              }}
+            />
+            <small className="o-note">
+              {time ? "Hours played" : "Number of plays"} for each{" "}
+              {bucketUnit(span, bounds).toLowerCase()}. Select a bar to see its
+              plays.
+            </small>
+          </article>
+          <div className="o-pair">
+            <Shares
+              title="Days of week"
+              shares={weekdayShares(plays, prefs.weekStart)}
+              filters={filters}
+            />
+            <Shares
+              title="Locations"
+              shares={locationShares(plays)}
+              filters={filters}
+            />
+          </div>
         </>
       )}
     </div>
