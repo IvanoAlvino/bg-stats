@@ -25,7 +25,7 @@ The sidebar has six main pages. Each page has tabs below its title.
 | **Plays**    | History · Calendar · Sessions · Locations                           | Find plays by list, by date, by game night or by place. |
 | **Games**    | Library · Library statistics · Cost statistics                      | Browse the collection and see how much you use it.      |
 | **Players**  | Directory · Rankings · Groups                                       | Find people, ratings and regular groups.                |
-| **Insights** | Head-to-head · Co-op · Conditions                                   | Compare results across players and games.               |
+| **Insights** | Overview · Head-to-head · Co-op · Conditions                        | Summarize a period and compare players and games.       |
 | **Discover** | Play · Buy · Designers                                              | Choose what to play or buy.                             |
 
 **Reports** and **Settings** are at the bottom of the sidebar.

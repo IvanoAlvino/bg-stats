@@ -27,10 +27,11 @@ Use locally served Geist Sans, with tabular figures and selective Geist Mono for
 
 ## Shell and navigation
 
-- Collapsible sidebar with six main pages: **Home**, **Plays** (history, calendar, sessions, locations), **Games** (library, library statistics, cost statistics), **Players** (directory, rankings, groups), **Insights** (head-to-head, co-op, conditions) and **Discover** (play, buy, designers). **Reports** and **Settings** sit in the bottom group. The tab list for each page is in `sections` in `src/app/use-navigation.ts`.
+- Collapsible sidebar with six main pages: **Home**, **Plays** (history, calendar, sessions, locations), **Games** (library, library statistics, cost statistics), **Players** (directory, rankings, groups), **Insights** (overview, head-to-head, co-op, conditions) and **Discover** (play, buy, designers). **Reports** and **Settings** sit in the bottom group. The tab list for each page is in `sections` in `src/app/use-navigation.ts`.
 - One place for each question. An entity page (game, player, location) answers questions about that entity. **Insights** answers questions across entities. Do not add a top-level page for a new feature: add a tab to the page that owns the data.
 - Entity pages belong to their list page in the sidebar. A game page highlights **Games**. A player page highlights **Players**. A location or play page highlights **Plays**.
 - Use the shared components in `src/app/ui`: `SectionTabs`, `StatRow`, `EmptyState` and `Crumbs`. Use `Table` from `src/app/analytics/shared.tsx` for data tables.
+- **Insights › Overview** has its own controls in one row below the tabs: the period (Month, Year, All, Custom) with arrows to step a month or a year, and a games filter. The header Period and Filters do not apply to this tab and do not show there. The selection stays when the user goes to another page and comes back.
 - Header contains page title, global search, period, filter summary and relevant page actions. Search distinguishes games, players and locations. Keep last import and calculation status easy to find.
 - Use breadcrumbs and browser history. Preserve active filters, table sorting, view, pagination and scroll position when returning from detail pages. Keep sensitive names and notes out of shareable URLs.
 - At compact widths collapse navigation to a drawer and stack panels. Allow tables to scroll inside a labeled region. Keep touch and keyboard access even though desktop is primary.

@@ -69,7 +69,7 @@ const pageNotes: Partial<Record<Page, string>> = {
   Games: "Your library, how much you use it and what it cost.",
   Players: "Everyone you play with, their ratings and regular groups.",
   Insights:
-    "Rivalries, co-op results and playing conditions across games and players.",
+    "An overview of your plays, then rivalries, co-op results and playing conditions.",
   Discover: "What to play next and what to buy.",
 };
 export default function Dashboard({
@@ -181,6 +181,10 @@ export default function Dashboard({
       matchesPlay(p, filters, bounds),
   );
   const active = chips(filters, items, prefs);
+  // The Overview tab of Insights has its own period and games filter. The
+  // Period and the Filters of the header do not apply there.
+  const ownControls =
+    page === "Insights" && view.section === "Overview" && !target;
   // Start with the period selected last. Only a period that exists now counts.
   const restored = useRef(false);
   useEffect(() => {
@@ -431,40 +435,44 @@ export default function Dashboard({
               {target?.kind !== "play" && (
                 // A page can add its own buttons here (see the Board).
                 <div id="page-actions" className="flex items-center gap-2">
-                  <label className="period">
-                    <CalendarDays size={17} />
-                    <select
-                      aria-label="Period"
-                      value={filters.period}
-                      onChange={(e) => {
-                        const period = e.target.value;
-                        if (period === "Custom") setPanel("custom");
-                        else {
-                          rememberPeriod(period);
-                          apply({ ...filters, period });
-                        }
-                      }}
-                    >
-                      {(page === "Reports" &&
-                      view.report &&
-                      annual(view.report.format)
-                        ? periodOptions(years, filters.period).filter((y) =>
-                            /^\d{4}$/.test(y),
-                          )
-                        : periodOptions(years, filters.period)
-                      ).map((y) => (
-                        <option key={y}>{y}</option>
-                      ))}
-                    </select>
-                    <ChevronDown size={16} />
-                  </label>
-                  <button
-                    className="filter-button"
-                    onClick={() => setPanel("filters")}
-                  >
-                    <SlidersHorizontal size={16} />
-                    Filters
-                  </button>
+                  {!ownControls && (
+                    <>
+                      <label className="period">
+                        <CalendarDays size={17} />
+                        <select
+                          aria-label="Period"
+                          value={filters.period}
+                          onChange={(e) => {
+                            const period = e.target.value;
+                            if (period === "Custom") setPanel("custom");
+                            else {
+                              rememberPeriod(period);
+                              apply({ ...filters, period });
+                            }
+                          }}
+                        >
+                          {(page === "Reports" &&
+                          view.report &&
+                          annual(view.report.format)
+                            ? periodOptions(years, filters.period).filter((y) =>
+                                /^\d{4}$/.test(y),
+                              )
+                            : periodOptions(years, filters.period)
+                          ).map((y) => (
+                            <option key={y}>{y}</option>
+                          ))}
+                        </select>
+                        <ChevronDown size={16} />
+                      </label>
+                      <button
+                        className="filter-button"
+                        onClick={() => setPanel("filters")}
+                      >
+                        <SlidersHorizontal size={16} />
+                        Filters
+                      </button>
+                    </>
+                  )}
                 </div>
               )}
             </header>
@@ -477,7 +485,7 @@ export default function Dashboard({
                 </button>
               </div>
             )}
-            {target?.kind !== "play" && !!active.length && (
+            {target?.kind !== "play" && !ownControls && !!active.length && (
               <div className="chips active-filters">
                 {page === "Reports" ? (
                   <small>

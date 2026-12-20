@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Play, Player } from "@/domain/preview";
 import type { LibraryTab } from "@/domain/explorer";
 import { emptyFilters, type Dimension, type Filters } from "@/domain/workspace";
+import type { Selection } from "@/domain/overview";
 import { listOf, storedSort } from "./sort-memory";
 
 export type Page =
@@ -14,7 +15,7 @@ export const sections: Partial<Record<Page, readonly string[]>> = {
   Plays: ["History", "Calendar", "Sessions", "Locations"],
   Games: ["Library", "Library statistics", "Cost statistics"],
   Players: ["Directory", "Rankings", "Groups"],
-  Insights: ["Head-to-head", "Co-op", "Conditions"],
+  Insights: ["Overview", "Head-to-head", "Co-op", "Conditions"],
   Discover: ["Play", "Buy", "Designers"],
 };
 export const profileSections: Record<Dimension, readonly string[]> = {
@@ -109,6 +110,8 @@ export type View = {
   overall?: boolean;
   ratingPlayer?: number;
   trendPlayer?: number;
+  /** The period and the games of the Overview tab of Insights. */
+  overview?: Selection;
   expandedCopy?: string;
   columns: string[];
   status: string;
@@ -197,6 +200,8 @@ export function useNavigation(sample: boolean) {
       ...enter(page, section),
       ...analysis,
       ...(section ? { section } : {}),
+      // The Overview selection stays when the user leaves and comes back.
+      overview: view.overview,
       page,
       target,
       expandedCopy: target?.kind === "games" ? target.copy : undefined,
