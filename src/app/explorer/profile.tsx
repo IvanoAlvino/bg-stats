@@ -245,7 +245,12 @@ export function Profile({
       <article className="identity">
         {player ? (
           // Only a player of the saved library can have a picture.
-          <AvatarEditor player={item} editable={revision !== undefined} />
+          // The key resets the error text when the profile shows another player.
+          <AvatarEditor
+            key={item.id}
+            player={item}
+            editable={revision !== undefined}
+          />
         ) : (
           <i className="avatar">
             <MapPin />
