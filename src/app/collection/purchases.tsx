@@ -260,21 +260,18 @@ export function Acquisitions({ data }: Props) {
           currency. */}
       {!!selected.totals.length && (
         <div className="collection-total">
-          {selected.totals.map(([code, { total, count }]) => (
+          {selected.totals.map(([code, { total }]) => (
             <div key={code}>
               <small>Total spent</small>
               <strong>{money(total, code)}</strong>
-              <small>
-                {count} priced {count === 1 ? "copy" : "copies"}
-              </small>
             </div>
           ))}
         </div>
       )}
       <div className="collection-tags">
         <span>
-          {data.copies.length - undated} of {data.copies.length} dated across
-          all years
+          {selected.priced} of {rows.length} priced{" "}
+          {rows.length === 1 ? "copy" : "copies"}
         </span>
         <button onClick={() => copies("Missing date")}>
           Missing date · {undated}
