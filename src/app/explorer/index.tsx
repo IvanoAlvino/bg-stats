@@ -232,7 +232,6 @@ function Directory({ kind }: { kind: "players" | "locations" }) {
             </i>
             <strong className="flex-1 text-left truncate">
               {item.name}
-              {people && library.me?.id === item.id ? " · You" : ""}
             </strong>
             {numberText(frequency.get(item.id) ?? 0, prefs)} plays
             <ChevronRight size={16} />
