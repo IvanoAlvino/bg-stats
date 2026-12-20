@@ -288,8 +288,7 @@ function PlayOutcome({
   score?: boolean;
   empty?: string;
 }) {
-  const { library } = useExplorer();
-  const text = playResult(play, library.me?.id);
+  const text = playResult(play);
   if (!text)
     return empty ? <span className="play-outcome none">{empty}</span> : null;
   const won = play.coop ? mission(play) === true : true;

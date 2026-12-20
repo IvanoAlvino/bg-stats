@@ -219,7 +219,7 @@ export function Profile({
   item: Player;
   kind: Exclude<Dimension, "games">;
 }) {
-  const { plays, prefs, view, update, library } = useExplorer(),
+  const { plays, prefs, view, update } = useExplorer(),
     { percent } = useFormat();
   const player = kind === "players";
   const history = plays.filter((p) =>
@@ -245,11 +245,7 @@ export function Profile({
         <i className="avatar">{player ? item.name.slice(0, 1) : <MapPin />}</i>
         <div className="flex-1">
           <h2>
-            {player
-              ? library.me?.id === item.id
-                ? "Your profile"
-                : "Player"
-              : "Location"}
+            {player ? "Player" : "Location"}
           </h2>
           {first && last && (
             <p>

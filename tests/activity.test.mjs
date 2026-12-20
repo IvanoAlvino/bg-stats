@@ -227,11 +227,14 @@ test("calendar view follows the period name, or the length of a custom range", (
   assert.equal(custom("2026-01-01", "2026-12-31"), "Year");
   assert.equal(custom("2024-01-01", "2026-12-31"), "Lifetime");
 });
-test("play result names the winners and you", () => {
+test("play result names the winners", () => {
   const p = { players: [a, b], winners: [b], game: { id: 1 } };
-  assert.equal(playResult(p, 2), "Winner: You");
   assert.equal(
-    playResult({ ...p, winners: [a, b] }, 9),
+    playResult({ ...p, winners: [{ ...b, name: "Bea" }] }),
+    "Winner: Bea",
+  );
+  assert.equal(
+    playResult({ ...p, winners: [a, b] }),
     "Shared win: " + [a, b].map((v) => v.name).join(", "),
   );
   assert.equal(playResult({ ...p, winners: [] }), undefined);
