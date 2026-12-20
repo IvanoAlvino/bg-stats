@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   averageMinutes,
   byPlayerCount,
@@ -10,13 +10,9 @@ import {
 import { groupBy } from "@/domain/contests";
 import { byFrequency, type Play, type SheetRow } from "@/domain/preview";
 import { dateText, keyFor } from "@/domain/workspace";
-import {
-  LabeledSelect,
-  Switch,
-  duration,
-  useExplorer,
-} from "../explorer/shared";
-import { ChevronDown, Table2 } from "lucide-react";
+import { Switch, duration, useExplorer } from "../explorer/shared";
+import { Table2 } from "lucide-react";
+import { TableSelect } from "../ui/select";
 import { DataTable, type Column } from "../ui/table";
 import { Modal } from "../workspace-dialogs";
 import Trend from "../trend";
@@ -65,7 +61,6 @@ const distinct = (values: (string | undefined)[]) =>
   [...new Set(values.flatMap((v) => (v ? [v] : [])))].sort((a, b) =>
     a.localeCompare(b, "en", { numeric: true }),
   );
-const all = { value: "", label: "All" };
 /** The board field lists several boards with this separator. */
 const boardSeparator = /\s*／\s*/;
 /** Every board and variant of a play, one by one. */
@@ -147,142 +142,6 @@ export function useScoreScope(plays: Play[]) {
 }
 export type ScoreScope = ReturnType<typeof useScoreScope>;
 
-type TableChoice = { value: string; label: string; plays: Play[] };
-type TableTab = { name: string; caption?: string; choices: TableChoice[] };
-/**
- * A select whose options are the rows of a small table (the name, the
- * average time and the number of plays), in one or more tabs.
- */
-function TableSelect({
-  label,
-  value,
-  tabs,
-  total,
-  set,
-}: {
-  label: string;
-  value: string;
-  tabs: TableTab[];
-  /** The plays of the "All" row. */
-  total: Play[];
-  set: (v: string) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const root = useRef<HTMLDivElement>(null);
-  const holding = tabs.findIndex((t) =>
-    t.choices.some((c) => c.value === value),
-  );
-  const [chosen, setChosen] = useState(0);
-  const tab = tabs[holding >= 0 && !open ? holding : chosen] ?? tabs[0];
-  const rows: TableChoice[] = [
-    { value: "", label: "All", plays: total },
-    ...tab.choices,
-  ];
-  const shown =
-    tabs.flatMap((t) => t.choices).find((c) => c.value === value)?.label ??
-    "All";
-  const trigger = () =>
-    root.current?.querySelector<HTMLElement>(".table-select-button");
-  useEffect(() => {
-    if (!open) return;
-    const away = (e: PointerEvent) => {
-      if (!root.current?.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener("pointerdown", away);
-    return () => document.removeEventListener("pointerdown", away);
-  }, [open]);
-  const pick = (v: string) => {
-    set(v);
-    setOpen(false);
-    trigger()?.focus();
-  };
-  return (
-    <div
-      className="table-select"
-      ref={root}
-      onKeyDown={(e) => {
-        if (e.key === "Escape" && open) {
-          e.stopPropagation();
-          setOpen(false);
-          trigger()?.focus();
-        }
-      }}
-    >
-      <button
-        type="button"
-        className="table-select-button"
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        onClick={() => {
-          if (!open) setChosen(Math.max(holding, 0));
-          setOpen(!open);
-        }}
-      >
-        <span>{label}</span>
-        <strong>{shown}</strong>
-        <ChevronDown size={15} aria-hidden />
-      </button>
-      {open && (
-        <div className="table-select-menu">
-          {tabs.length > 1 && (
-            <div className="table-select-tabs" role="tablist">
-              {tabs.map((t, n) => (
-                <button
-                  key={t.name}
-                  type="button"
-                  role="tab"
-                  aria-selected={t === tab}
-                  onClick={() => setChosen(n)}
-                >
-                  {t.name}
-                </button>
-              ))}
-            </div>
-          )}
-          {tab.caption && <p className="table-select-caption">{tab.caption}</p>}
-          <table role="listbox" aria-label={tab.name}>
-            <thead>
-              <tr>
-                <th scope="col">{tab.name}</th>
-                <th scope="col">Average time</th>
-                <th scope="col">Plays</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => {
-                const time = averageMinutes(r.plays).mean;
-                const on = r.value === value;
-                return (
-                  <tr
-                    key={r.value}
-                    role="option"
-                    aria-selected={on}
-                    className={on ? "picked" : undefined}
-                  >
-                    <td>
-                      <button
-                        type="button"
-                        autoFocus={on}
-                        onClick={() => pick(r.value)}
-                      >
-                        {r.label}
-                      </button>
-                    </td>
-                    <td>
-                      {time === undefined ? "—" : duration(Math.round(time))}
-                    </td>
-                    <td>{r.plays.length}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </div>
-  );
-}
-
 export function ScoreFilters({ scope }: { scope: ScoreScope }) {
   const { update } = useExplorer();
   const { plays, counts, boards, parts, variants, expansions, scoped } = scope;
@@ -329,24 +188,40 @@ export function ScoreFilters({ scope }: { scope: ScoreScope }) {
           />
         )}
         {variants.length > 1 && (
-          <LabeledSelect
+          <TableSelect
             label="Variant"
             value={variant ?? ""}
             set={(v) => update({ scoreVariant: v || undefined })}
-            choices={[all, ...variants.map((v) => ({ value: v, label: v }))]}
+            total={plays}
+            tabs={[
+              {
+                name: "Variants",
+                choices: variants.map((v) => ({
+                  value: v,
+                  label: v,
+                  plays: plays.filter((p) => p.variant === v),
+                })),
+              },
+            ]}
           />
         )}
         {expansions.length > 0 && (
-          <LabeledSelect
+          <TableSelect
             label="Expansion"
             value={expansion ? keyFor(expansion) : ""}
             set={(v) => update({ scoreExpansion: v || undefined })}
-            choices={[
-              all,
-              ...expansions.map(({ item, count }) => ({
-                value: keyFor(item),
-                label: item.name + " (" + count + ")",
-              })),
+            total={plays}
+            tabs={[
+              {
+                name: "Expansions",
+                choices: expansions.map(({ item }) => ({
+                  value: keyFor(item),
+                  label: item.name,
+                  plays: plays.filter((p) =>
+                    p.expansions?.some((g) => g.id === item.id),
+                  ),
+                })),
+              },
             ]}
           />
         )}

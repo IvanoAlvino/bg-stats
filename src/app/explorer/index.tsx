@@ -2,6 +2,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useRef } from "react";
 import { MapPin, ChevronRight } from "lucide-react";
 import { SectionTabs } from "../ui";
+import { TableSelect } from "../ui/select";
 import { enter, sections } from "../use-navigation";
 import { listOf, rememberSort } from "../sort-memory";
 import {
@@ -20,7 +21,6 @@ import {
   Context,
   useExplorer,
   Find,
-  LabeledSelect,
   Switch,
   Toggles,
   NoRows,
@@ -81,13 +81,13 @@ function PlaysView() {
     ),
   ].sort();
   const term = normalizeSearch(query);
-  const found = plays.filter((p) => {
-    if (
-      (notes && !p.hasNotes) ||
-      (expansion && !p.expansions?.some((g) => keyFor(g) === expansion))
-    )
-      return false;
-    if (role && !p.results?.some((r) => r.role === role)) return false;
+  const withExpansion = (p: Play, key: string) =>
+    !key || !!p.expansions?.some((g) => keyFor(g) === key);
+  const withRole = (p: Play, name: string) =>
+    !name || !!p.results?.some((r) => r.role === name);
+  // The plays in the filters other than the expansion and the role.
+  const others = plays.filter((p) => {
+    if (notes && !p.hasNotes) return false;
     if (firstOnly && !p.results?.some((r) => r.first)) return false;
     return (
       !term ||
@@ -102,6 +102,9 @@ function PlaysView() {
       ).includes(term)
     );
   });
+  const found = others.filter(
+    (p) => withExpansion(p, expansion) && withRole(p, role),
+  );
   if (sort === "Oldest") found.reverse();
   if (sort === "Longest") found.sort((a, b) => b.minutes - a.minutes);
   if (sort === "Title")
@@ -111,7 +114,7 @@ function PlaysView() {
     <article>
       <div className="toolbar">
         <Find placeholder="Game, player or location" />
-        <LabeledSelect
+        <TableSelect
           sort
           label="Sort by"
           value={sort}
@@ -119,7 +122,7 @@ function PlaysView() {
             rememberSort(listOf(view.page, view.section), sort);
             update({ sort });
           }}
-          choices={playSorts}
+          tabs={[{ name: "Sort by", choices: playSorts }]}
         />
         <Switch
           name="Play layout"
@@ -145,27 +148,42 @@ function PlaysView() {
           ]}
         />
         {single && !!expansions.length && (
-          <LabeledSelect
+          <TableSelect
             label="Expansion"
             value={expansion}
             set={(expansion) => update({ expansion })}
-            choices={[
-              { value: "", label: "All" },
-              ...expansions.map(({ item }) => ({
-                value: keyFor(item),
-                label: item.name,
-              })),
+            total={others.filter((p) => withRole(p, role))}
+            tabs={[
+              {
+                name: "Expansions",
+                choices: expansions.map(({ item }) => ({
+                  value: keyFor(item),
+                  label: item.name,
+                  plays: others.filter(
+                    (p) => withExpansion(p, keyFor(item)) && withRole(p, role),
+                  ),
+                })),
+              },
             ]}
           />
         )}
         {single && !!roles.length && (
-          <LabeledSelect
+          <TableSelect
             label="Role"
             value={role}
             set={(role) => update({ role })}
-            choices={[
-              { value: "", label: "All" },
-              ...roles.map((r) => ({ value: r, label: r })),
+            total={others.filter((p) => withExpansion(p, expansion))}
+            tabs={[
+              {
+                name: "Roles",
+                choices: roles.map((r) => ({
+                  value: r,
+                  label: r,
+                  plays: others.filter(
+                    (p) => withRole(p, r) && withExpansion(p, expansion),
+                  ),
+                })),
+              },
             ]}
           />
         )}
@@ -202,13 +220,18 @@ function Directory({ kind }: { kind: "players" | "locations" }) {
     <article>
       <div className="toolbar">
         <Find placeholder={"Search " + kind} />
-        <LabeledSelect
+        <TableSelect
           sort
           label="Sort by"
           value={view.sort}
-          choices={[
-            { value: "Most plays", label: "Most plays first" },
-            { value: "Name", label: "Name (A–Z)" },
+          tabs={[
+            {
+              name: "Sort by",
+              choices: [
+                { value: "Most plays", label: "Most plays first" },
+                { value: "Name", label: "Name (A–Z)" },
+              ],
+            },
           ]}
           set={(sort) => {
             rememberSort(listOf(view.page, view.section), sort);
