@@ -145,18 +145,21 @@ export default function Trend({
   return (
     <>
       <div className="trend" aria-hidden ref={ref} />
-      <table className="sr-only">
-        <caption>{unit} over time</caption>
-        <tbody>
-          {labels.map((v, i) => (
-            <tr key={v}>
-              <th>{v}</th>
-              <td>{points[i] ?? "—"}</td>
-              {compare && <td>{compare.points[i] ?? "—"}</td>}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      {/* The box hides the table. A table does not obey the 1px width itself. */}
+      <div className="sr-only">
+        <table>
+          <caption>{unit} over time</caption>
+          <tbody>
+            {labels.map((v, i) => (
+              <tr key={v}>
+                <th>{v}</th>
+                <td>{points[i] ?? "—"}</td>
+                {compare && <td>{compare.points[i] ?? "—"}</td>}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </>
   );
 }
