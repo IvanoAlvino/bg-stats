@@ -24,7 +24,7 @@ export const sortChoices: Record<string, readonly string[]> = {
     "Highest cost per hour",
   ],
   "Plays/History": ["Newest", "Oldest", "Longest", "Title"],
-  "Plays/Locations": ["Most plays", "Name"],
+  "Locations/Overview": ["Most plays", "Name"],
   "Players/Directory": ["Most plays", "Name"],
 };
 export const listOf = (page: string, section: string) => page + "/" + section;

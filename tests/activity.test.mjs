@@ -3,8 +3,6 @@ import assert from "node:assert/strict";
 import { sessions, timeline } from "../src/domain/sessions.ts";
 import {
   activityStreak,
-  calendarDays,
-  calendarMode,
   playResult,
   gamingGroups,
   measure,
@@ -125,10 +123,6 @@ test("manual corrections retain their UUID anchors and can be restored after rep
   );
 });
 test("weeks, months, years, leap days and streaks follow the local calendar", () => {
-  assert.equal(calendarDays("2024-02-01", "Month", "Monday").length, 29);
-  assert.equal(calendarDays("2024-02-01", "Year", "Monday").length, 366);
-  assert.equal(calendarDays("2024-12-31", "Week", "Monday")[0], "2024-12-30");
-  assert.equal(calendarDays("2024-12-31", "Week", "Sunday")[0], "2024-12-29");
   const list = [
     "2024-12-29",
     "2024-12-30",
@@ -209,24 +203,6 @@ test("personal streaks count shared wins once and skip ineligible results", () =
   assert.equal(r.skipped, 1);
 });
 
-test("the last calendar year stays within the four digit date range", () => {
-  assert.equal(calendarDays("9999-12-01", "Month", "Monday").length, 31);
-  assert.equal(calendarDays("9999-04-04", "Year", "Monday").length, 365);
-});
-
-test("calendar view follows the period name, or the length of a custom range", () => {
-  const none = { start: "", end: "" };
-  assert.equal(calendarMode("All time", none), "Lifetime");
-  assert.equal(calendarMode("2025", none), "Year");
-  assert.equal(calendarMode("Last 7 days", none), "Week");
-  assert.equal(calendarMode("Last 30 days", none), "Month");
-  assert.equal(calendarMode("Last 365 days", none), "Year");
-  const custom = (start, end) => calendarMode("Custom", { start, end });
-  assert.equal(custom("2026-01-01", "2026-01-07"), "Week");
-  assert.equal(custom("2026-01-01", "2026-01-31"), "Month");
-  assert.equal(custom("2026-01-01", "2026-12-31"), "Year");
-  assert.equal(custom("2024-01-01", "2026-12-31"), "Lifetime");
-});
 test("play result names the winners", () => {
   const p = { players: [a, b], winners: [b], game: { id: 1 } };
   assert.equal(

@@ -1,20 +1,6 @@
 import dynamic from "next/dynamic";
 import { useState } from "react";
-import {
-  ArrowRight,
-  Boxes,
-  CalendarDays,
-  Clock3,
-  Dices,
-  Hourglass,
-  Info,
-  MapPin,
-  Medal,
-  Puzzle,
-  Star,
-  TrendingUp,
-  UsersRound,
-} from "lucide-react";
+import { ArrowRight, Info, MapPin } from "lucide-react";
 import { byFrequency, type Play } from "@/domain/preview";
 import {
   dateText,
@@ -33,9 +19,10 @@ import {
   titles,
 } from "@/domain/layout";
 import { shiftDay, utilization } from "@/domain/analytics";
-import { calendarMode, memories } from "@/domain/activity";
+import { memories } from "@/domain/activity";
 import type { Filters } from "@/domain/workspace";
 import { Art } from "../art";
+import { metricColors, metricIcons } from "../metric-style";
 import { GameList, Plays, Spark } from "./rows";
 import type { BoardProps, Population } from "./index";
 
@@ -47,30 +34,8 @@ const Trend = dynamic(() => import("../trend"), {
     </div>
   ),
 });
-const icons = {
-  plays: Dices,
-  games: Boxes,
-  minutes: Clock3,
-  winRate: Medal,
-  hIndex: TrendingUp,
-  first: Star,
-  mean: Hourglass,
-  days: CalendarDays,
-  players: UsersRound,
-  expansions: Puzzle,
-};
-const colors = {
-  plays: "#9885ff",
-  games: "#43cebf",
-  minutes: "#f5ad60",
-  winRate: "#64a4ff",
-  hIndex: "#bc88ef",
-  first: "#f1967f",
-  mean: "#4cc8af",
-  days: "#60b2ff",
-  players: "#64a4ff",
-  expansions: "#43cebf",
-};
+const icons = metricIcons,
+  colors = metricColors;
 type TileProps = { widget: Widget; population: Population; board: BoardProps };
 function valueText(key: Metric, n: number | null, p: Preferences) {
   if (n === null) return "—";
@@ -96,11 +61,6 @@ function follow(
   if (key === "games") board.show("Games", filters, library, "Played");
   else if (key === "players")
     board.show("Players", filters, { section: "Directory" });
-  else if (key === "days")
-    board.show("Plays", filters, {
-      section: "Calendar",
-      calendar: calendarMode(filters.period, filters),
-    });
   else board.inspect(title, rows, filters);
 }
 function Figure({

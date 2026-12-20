@@ -1,5 +1,5 @@
 import type { Game, Play, Player } from "./preview";
-import { hIndex } from "./analytics.ts";
+import { hCore } from "./analytics.ts";
 import { appearances, contest, groupBy, summary } from "./contests.ts";
 import { days, months, periodStart, shift, weekday } from "./activity.ts";
 import { dateText, keyFor, type Preferences } from "./workspace.ts";
@@ -157,15 +157,52 @@ const named = (p: Play) => p.players.filter((v) => !v.anonymous);
 const distinct = (items: Player[]) => new Set(items.map(keyFor)).size;
 const minutesOf = (rows: Play[]) => rows.reduce((sum, p) => sum + p.minutes, 0);
 
-/** The six figures on top of the Overview tab. */
-export function overviewStats(plays: Play[]) {
+type Top = { name: string; count: number };
+// The record with the most plays. Equal counts: the first name wins.
+function top(groups: Map<string, { item: Player; count: number }>) {
+  let best: Top | undefined;
+  for (const { item, count } of groups.values())
+    if (
+      !best ||
+      count > best.count ||
+      (count === best.count && item.name.localeCompare(best.name, "en") < 0)
+    )
+      best = { name: item.name, count };
+  return best;
+}
+function tally(plays: Play[], get: (p: Play) => Player[], skip?: Player) {
+  const groups = new Map<string, { item: Player; count: number }>();
+  for (const play of plays)
+    for (const item of new Map(get(play).map((v) => [keyFor(v), v])).values()) {
+      const key = keyFor(item);
+      if (skip && key === keyFor(skip)) continue;
+      if (!groups.has(key)) groups.set(key, { item, count: 0 });
+      groups.get(key)!.count++;
+    }
+  return groups;
+}
+
+// The six figures on top of the Overview tab, with the data for their
+// captions. `me` is the owner of the library: the most frequent player is
+// the most frequent other player.
+export function overviewStats(plays: Play[], me?: Player) {
+  const places = tally(plays, (p) => (p.place ? [p.place] : []));
+  const people = tally(plays, named);
+  const core = hCore(plays);
+  const timed = plays.filter((p) => p.minutes > 0);
   return {
     plays: plays.length,
-    locations: distinct(plays.flatMap((p) => (p.place ? [p.place] : []))),
-    players: distinct(plays.flatMap(named)),
-    hIndex: hIndex(plays),
+    locations: places.size,
+    players: people.size,
+    hIndex: core.size,
     minutes: minutesOf(plays),
     days: new Set(plays.map((p) => p.date.slice(0, 10))).size,
+    /** The plays with a recorded duration. */
+    timed,
+    /** The plays of the games that make the H-index. */
+    core: plays.filter((p) => core.has(p.game.id)),
+    topLocation: top(places),
+    topPlayer: top(tally(plays, named, me)),
   };
 }
 
