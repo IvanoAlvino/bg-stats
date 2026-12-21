@@ -1,5 +1,3 @@
-import { initialOptions } from "../src/domain/templates.ts";
-import { emptyFilters } from "../src/domain/workspace.ts";
 import { checkQueue } from "./catalog-stack.mjs";
 import { initialDashboard } from "../src/domain/layout.ts";
 import { createHash } from "node:crypto";
@@ -141,37 +139,6 @@ test(
       const fresh = await fetch(picture + "?v=" + next);
       assert.equal(fresh.headers.get("content-type"), "image/webp");
       assert.deepEqual(new Uint8Array(await fresh.arrayBuffer()), webp);
-      const report = {
-        version: 1,
-        name: "Favorites",
-        options: initialOptions,
-        filters: { ...emptyFilters("2025"), games: [a.games[0].uuid] },
-      };
-      const saveReports = (patch = {}, origin = base) =>
-        fetch(base + "/api/reports", {
-          method: "PUT",
-          headers: { "Content-Type": "application/json", Origin: origin },
-          body: JSON.stringify({
-            libraryRevision: 1,
-            revision: 0,
-            templates: [report],
-            ...patch,
-          }),
-        });
-      assert.equal(
-        (await saveReports({}, "https://other.invalid")).status,
-        403,
-      );
-      assert.equal(
-        (
-          await saveReports({
-            templates: [{ ...report, privacy: { names: true } }],
-          })
-        ).status,
-        422,
-      );
-      const reportWrites = await Promise.all([saveReports(), saveReports()]);
-      assert.deepEqual(reportWrites.map((r) => r.status).sort(), [200, 409]);
       const sessionEdits = (revision) =>
         fetch(base + "/api/sessions?revision=" + revision);
       const playUuid = a.plays[0].uuid;
@@ -380,19 +347,6 @@ test(
         200,
       );
       assert.deepEqual(await (await sessionEdits(3)).json(), []);
-      assert.equal(
-        (await saveReports({ revision: 1, templates: [] })).status,
-        409,
-      );
-      assert.deepEqual(
-        await one('SELECT revision,templates FROM "ReportState" WHERE id=1'),
-        { revision: 1, templates: [report] },
-      );
-      assert.equal(
-        (await saveReports({ revision: 1, libraryRevision: 3, templates: [] }))
-          .status,
-        200,
-      );
       const saved = await one(
         'SELECT revision,data FROM "DashboardState" WHERE id=2',
       );

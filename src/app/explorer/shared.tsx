@@ -1,4 +1,3 @@
-import type { ReportState } from "@/domain/templates";
 import type { Correction } from "@/domain/sessions";
 import { createContext, useContext, type ReactNode } from "react";
 import {
@@ -38,8 +37,6 @@ export type ExplorerProps = {
   showSession: (id: string) => void;
   view: View;
   today: string;
-  reports: ReportState | null;
-  storeReports: (s: ReportState) => void;
   inspect: (title: string, rows: Play[], filters: Filters) => void;
   analyze: (item: Partial<View>) => void;
   update: (patch: Partial<View>) => void;

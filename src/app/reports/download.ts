@@ -59,9 +59,8 @@ async function raster(page: Page, type: string) {
     URL.revokeObjectURL(url);
   }
 }
-export async function picture(page: Page, format: "PNG" | "SVG") {
-  if (format === "SVG") save(vector(page), "page.svg");
-  else save(await raster(page, "image/png"), "page.png");
+export async function picture(page: Page) {
+  save(await raster(page, "image/png"), "page.png");
 }
 export async function pdf(
   pages: Page[],
@@ -89,6 +88,6 @@ export async function pdf(
   }
   save(
     new Blob([new Uint8Array(await doc.save())], { type: "application/pdf" }),
-    name.toLowerCase() + ".pdf",
+    name.toLowerCase().replaceAll(" ", "-") + ".pdf",
   );
 }

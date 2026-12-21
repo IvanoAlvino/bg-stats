@@ -1,63 +1,93 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useContext, useMemo, useState } from "react";
 import {
-  Bookmark,
   ChevronLeft,
   ChevronRight,
   Download,
-  Presentation,
+  Maximize2,
   ShieldCheck,
 } from "lucide-react";
-import { comparisons } from "@/domain/layout";
 import { playDay } from "@/domain/workspace";
-import { makeReport, type Report, type Table } from "@/domain/report";
-import { reportPages, type Page } from "@/domain/report-pages";
 import {
-  annual,
-  defaultsPrivacy,
+  makeReport,
+  playYears,
+  reportYear,
+  type Report,
+  type Table,
+} from "@/domain/report";
+import { palettes, reportPages, type Page } from "@/domain/report-pages";
+import {
   formats,
-  initialOptions,
-  sections,
+  readOptions,
+  spans,
   themes,
   type Options,
   type Section,
-} from "@/domain/templates";
-import {
-  NoRows,
-  Select,
-  Switch,
-  useExplorer,
-  usePage,
-} from "../explorer/shared";
+} from "@/domain/report-options";
+import { Covers } from "../art";
+import { Switch, useExplorer, usePage } from "../explorer/shared";
+import { EmptyState } from "../ui";
 import { Modal } from "../workspace-dialogs";
-import { Templates } from "./templates";
 import { dataDownload, pdf, picture } from "./download";
+import { reportPics, usePictures } from "./images";
 import "./style.css";
 
-function DataTable({ table, report }: { table: Table; report: Report }) {
-  const { update } = useExplorer();
-  const { rows, pager } = usePage(table.rows, 18);
+const notes: Partial<Record<Section, string>> = {
+  Players: "Wins and eligible plays count individual results only.",
+  Collection:
+    "Games that you own now. Uses count plays with the game or with it as an expansion.",
+};
+
+/** A small cover or player picture before the name in a data table. */
+function Thumb({
+  pic,
+  name,
+  round,
+}: {
+  pic?: string;
+  name: string;
+  round?: boolean;
+}) {
+  const [failed, setFailed] = useState(false);
+  if (pic && !failed)
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        className={"report-thumb" + (round ? " round" : "")}
+        src={pic}
+        alt=""
+        loading="lazy"
+        referrerPolicy="no-referrer"
+        onError={() => setFailed(true)}
+      />
+    );
   return (
-    <article>
-      <div className="report-row">
-        <h2>Data preview</h2>
-        <Select
-          name="Report table"
-          choices={report.tables.map((t) => t.title)}
-          value={table.title}
-          set={(v) => update({ reportTable: v as Section })}
-        />
-        <span>{table.rows.length} rows</span>
-      </div>
-      {table.title === "Collection" && (
-        <p>
-          Currently owned titles in the game selection. Uses include expansions
-          and follow all play filters.
-        </p>
-      )}
-      {table.title === "Players" && (
-        <p>Wins and eligible plays count individual results only.</p>
-      )}
+    <i className={"report-thumb" + (round ? " round" : "")} aria-hidden>
+      {round ? Array.from(name)[0] : ""}
+    </i>
+  );
+}
+
+function DataView({ report, table }: { report: Report; table: Table }) {
+  const { update } = useExplorer();
+  const { rows, pager } = usePage(
+    table.rows.map((row, i) => ({ row, pic: table.pics?.[i] })),
+    18,
+  );
+  const pictured = !!table.pics;
+  const round = table.title === "Players";
+  return (
+    <article className="report-data">
+      <Switch
+        name="Table"
+        options={report.tables.map((t) => t.title)}
+        selected={table.title}
+        set={(v) => update({ reportTable: v as Section, index: 0 })}
+      />
+      <p className="report-note">
+        {table.rows.length} {table.rows.length === 1 ? "row" : "rows"}
+        {notes[table.title] ? " · " + notes[table.title] : ""}
+      </p>
       {rows.length ? (
         <div className="table-box" tabIndex={0}>
           <table>
@@ -70,10 +100,19 @@ function DataTable({ table, report }: { table: Table; report: Report }) {
               </tr>
             </thead>
             <tbody>
-              {rows.map((row, i) => (
+              {rows.map(({ row, pic }, i) => (
                 <tr key={i}>
                   {row.map((v, j) => (
-                    <td key={j}>{v}</td>
+                    <td key={j}>
+                      {j === 0 && pictured ? (
+                        <span className="report-name">
+                          <Thumb pic={pic} name={String(v)} round={round} />
+                          {v}
+                        </span>
+                      ) : (
+                        v
+                      )}
+                    </td>
                   ))}
                 </tr>
               ))}
@@ -81,14 +120,16 @@ function DataTable({ table, report }: { table: Table; report: Report }) {
           </table>
         </div>
       ) : (
-        <p>No matching rows.</p>
+        <p className="report-note">No rows in this period.</p>
       )}
       {pager}
     </article>
   );
 }
+
 function Sheet({ page }: { page: Page }) {
   return (
+    // eslint-disable-next-line @next/next/no-img-element
     <img
       alt={page.description}
       width={page.width}
@@ -97,7 +138,8 @@ function Sheet({ page }: { page: Page }) {
     />
   );
 }
-function Gallery({
+
+function Pages({
   pages,
   index,
   move,
@@ -107,46 +149,36 @@ function Gallery({
   move: (n: number) => void;
 }) {
   const [present, setPresent] = useState(false);
-  const [stack, setStack] = useState(false);
   const page = pages[index];
-  const nav = (
-    <div className="report-row report-nav">
-      <button
-        aria-label="Previous sheet"
-        disabled={!index}
-        onClick={() => move(index - 1)}
-      >
-        <ChevronLeft />
-      </button>
-      <span aria-live="polite">
-        {index + 1} / {pages.length} · {page.label}
-      </span>
-      <button
-        aria-label="Next sheet"
-        disabled={index >= pages.length - 1}
-        onClick={() => move(index + 1)}
-      >
-        <ChevronRight />
-      </button>
-    </div>
-  );
+  const step = (by: number) =>
+    move(Math.max(0, Math.min(pages.length - 1, index + by)));
   return (
-    <article className="report-gallery">
+    <article className="report-pages">
+      <div className="report-stage-frame">
+        <Sheet page={page} />
+        <button
+          className="report-present"
+          aria-label="Present full screen"
+          title="Present"
+          onClick={() => setPresent(true)}
+        >
+          <Maximize2 size={16} />
+        </button>
+      </div>
       {pages.length > 1 && (
-        <div className="report-row">
-          {nav}
-          <button aria-pressed={stack} onClick={() => setStack(!stack)}>
-            All pages
-          </button>
-          <button onClick={() => setPresent(true)}>
-            <Presentation size={16} />
-            Present
-          </button>
+        <div className="report-strip" role="group" aria-label="Slides">
+          {pages.map((p, i) => (
+            <button
+              key={i}
+              aria-label={p.label}
+              aria-current={i === index ? "true" : undefined}
+              onClick={() => move(i)}
+            >
+              <Sheet page={p} />
+            </button>
+          ))}
         </div>
       )}
-      {(stack ? pages : [page]).map((v, i) => (
-        <Sheet key={i} page={v} />
-      ))}
       {present && (
         <Modal title="Presentation" close={() => setPresent(false)}>
           <div
@@ -156,20 +188,32 @@ function Gallery({
             onKeyDown={(e) => {
               if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
                 e.preventDefault();
-                move(
-                  Math.max(
-                    0,
-                    Math.min(
-                      pages.length - 1,
-                      index + (e.key === "ArrowLeft" ? -1 : 1),
-                    ),
-                  ),
-                );
+                step(e.key === "ArrowLeft" ? -1 : 1);
               }
             }}
           >
             <Sheet page={page} />
-            {nav}
+            {pages.length > 1 && (
+              <div className="report-step">
+                <button
+                  aria-label="Previous slide"
+                  disabled={!index}
+                  onClick={() => step(-1)}
+                >
+                  <ChevronLeft size={18} />
+                </button>
+                <span aria-live="polite">
+                  {index + 1} / {pages.length}
+                </span>
+                <button
+                  aria-label="Next slide"
+                  disabled={index >= pages.length - 1}
+                  onClick={() => step(1)}
+                >
+                  <ChevronRight size={18} />
+                </button>
+              </div>
+            )}
           </div>
         </Modal>
       )}
@@ -178,302 +222,198 @@ function Gallery({
 }
 
 export default function Reports() {
-  const { all, library, view, update, today, prefs, reports } = useExplorer();
-  const options = view.report ?? initialOptions;
-  const { format, comparison, theme } = options;
-  const [privacy, setPrivacy] = useState(defaultsPrivacy);
-  const [templates, setTemplates] = useState(false);
-  const [preview, setPreview] = useState(false);
+  const { all, library, view, update, today, prefs } = useExplorer();
+  const covers = useContext(Covers);
+  const options = readOptions(view.report);
+  const { format, theme } = options;
+  const data = format === "Data";
+  const yearly = format === "Wrapped" || options.span === "Year";
   const [progress, setProgress] = useState("");
   const [error, setError] = useState("");
-  const { filters } = view;
+  const years = playYears(all, today);
+  const year = reportYear(options, all, today);
   const report = useMemo(
     () =>
       makeReport({
         all,
         games: library.games ?? [],
-        filters,
         options,
-        privacy,
         today,
+        covers,
         cutoff: library.exportedAt
           ? playDay(library.exportedAt, prefs)
           : undefined,
         weekStart: prefs.weekStart,
       }),
-    [all, library, filters, options, privacy, today, prefs],
+    // `options` is a new object on each render; its values are the key.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [all, library, JSON.stringify(options), today, prefs, covers],
   );
+  const images = usePictures(data ? [] : reportPics(report));
   const { pages, issue } = useMemo(() => {
+    if (data) return { pages: [] };
     try {
-      return { pages: reportPages(report, options) };
+      return { pages: reportPages(report, options, images) };
     } catch (e) {
       return {
         pages: [],
-        issue: e instanceof Error ? e.message : "Cannot render pages.",
+        issue: e instanceof Error ? e.message : "Cannot show the pages.",
       };
     }
-  }, [report, options]);
-  const index = Math.min(view.reportPage ?? 0, pages.length - 1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [report, data, theme, format, images]);
+  const index = Math.max(0, Math.min(view.reportPage ?? 0, pages.length - 1));
   const page = pages[index];
   const table =
     report.tables.find((t) => t.title === view.reportTable) ?? report.tables[0];
-  const data = format === "Report";
-  const book = format === "Yearbook";
-  const empty =
-    !report.stats.plays &&
-    !(
-      data &&
-      options.sections.includes("Collection") &&
-      report.collection.length
-    );
+  const empty = !report.stats.plays && !(data && report.collection.length);
   function patch(change: Partial<Options>) {
-    const next = { ...options, ...change };
-    if (annual(next.format) && next.comparison === "Previous period")
-      next.comparison = "Last year";
-    const year =
-      all.find((p) => !p.ignored && p.date <= today)?.date.slice(0, 4) ??
-      today.slice(0, 4);
-    const period =
-      annual(next.format) && !/^\d{4}$/.test(filters.period)
-        ? year
-        : filters.period;
     setError("");
-    update({ report: next, reportPage: 0, filters: { ...filters, period } });
+    update({ report: { ...options, ...change }, reportPage: 0 });
   }
   async function download(task: () => void | Promise<void>) {
     setError("");
-    setProgress("Preparing download…");
+    setProgress("Preparing the download…");
     try {
       await task();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not create download.");
+      setError(e instanceof Error ? e.message : "Could not make the download.");
     } finally {
       setProgress("");
     }
   }
-  const move = (reportPage: number) => update({ reportPage });
+  const busy = !!progress;
+  const name = format + (yearly ? " " + year : "");
   return (
     <div className="detail-stack reports">
-      <article className="report-tools">
-        <div className="report-row">
+      <div className="report-controls">
+        <Switch
+          name="Format"
+          options={formats}
+          selected={format}
+          set={(v) => patch({ format: v as Options["format"] })}
+        />
+        {format !== "Wrapped" && (
           <Switch
-            name="Report format"
-            options={formats}
-            selected={format}
-            set={(v) => patch({ format: v as Options["format"] })}
+            name="Period"
+            options={spans}
+            selected={options.span}
+            set={(v) => patch({ span: v as Options["span"] })}
           />
-          <button disabled={!reports} onClick={() => setTemplates(true)}>
-            <Bookmark size={16} />
-            Templates
-          </button>
-        </div>
-        {!reports && <p>Saved templates unavailable. Reload to try again.</p>}
-        <div className="report-row">
-          <label>
-            Theme{" "}
-            <Select
-              name="Report theme"
-              choices={themes}
-              value={theme}
-              set={(v) => patch({ theme: v as Options["theme"] })}
-            />
-          </label>
-          {(((data || book) && options.sections.includes("Summary")) ||
-            format === "Wrapped") &&
-            filters.period !== "All time" && (
-              <label>
-                Compare{" "}
-                <Select
-                  name="Compare"
-                  choices={annual(format) ? ["Off", "Last year"] : comparisons}
-                  value={
-                    annual(format) && comparison !== "Off"
-                      ? "Last year"
-                      : comparison
-                  }
-                  set={(v) => patch({ comparison: v as Options["comparison"] })}
-                />
-              </label>
-            )}
-          {(data || book) && (
-            <details>
-              <summary>
-                {book ? "Appendix" : "Sections"} · {options.sections.length}
-              </summary>
-              <div className="report-row">
-                {sections.map((s) => {
-                  const checked = options.sections.includes(s);
-                  return (
-                    <label key={s}>
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        disabled={checked && options.sections.length === 1}
-                        onChange={() =>
-                          patch({
-                            sections: sections.filter((t) =>
-                              t === s ? !checked : options.sections.includes(t),
-                            ),
-                          })
-                        }
-                      />
-                      {s}
-                    </label>
-                  );
-                })}
-              </div>
-            </details>
-          )}
-        </div>
-        <div className="report-privacy">
-          <div className="report-row">
-            <strong>
-              <ShieldCheck size={17} />
-              Privacy
-            </strong>
-            <label>
-              <input
-                type="checkbox"
-                checked={privacy.names}
-                onChange={() =>
-                  setPrivacy({ ...privacy, names: !privacy.names })
-                }
-              />
-              Use player names
-            </label>
-            <label>
-              <input
-                type="checkbox"
-                checked={privacy.locations}
-                onChange={() =>
-                  setPrivacy({ ...privacy, locations: !privacy.locations })
-                }
-              />
-              Include locations in play log
-            </label>
-            <label>
-              <input
-                type="checkbox"
-                checked={privacy.hideGames}
-                onChange={() =>
-                  setPrivacy({ ...privacy, hideGames: !privacy.hideGames })
-                }
-              />
-              Hide game titles
-            </label>
+        )}
+        {yearly && (
+          <div className="report-step">
+            <button
+              aria-label="Previous year"
+              disabled={year <= years.first}
+              onClick={() => patch({ year: String(Number(year) - 1) })}
+            >
+              <ChevronLeft size={18} />
+            </button>
+            <strong aria-live="polite">{year}</strong>
+            <button
+              aria-label="Next year"
+              disabled={year >= years.last}
+              onClick={() => patch({ year: String(Number(year) + 1) })}
+            >
+              <ChevronRight size={18} />
+            </button>
           </div>
-          <p>
-            {privacy.names ? "Player names" : "Player aliases"} ·{" "}
-            {privacy.locations ? "Locations in play log" : "Locations hidden"} ·{" "}
-            {privacy.hideGames ? "Game aliases" : "Game titles visible"} ·
-            Notes, costs and photos always omitted.
-          </p>
-        </div>
-      </article>
-      {empty ? (
-        <NoRows>No plays in this selection.</NoRows>
-      ) : (
-        <>
-          <div className="report-row report-download">
-            <div>
-              <h2>
-                {report.partial ? "Partial year · " : ""}
-                {report.period}
-              </h2>
-              <p>
-                {report.stats.plays}{" "}
-                {report.stats.plays === 1 ? "play" : "plays"} ·{" "}
-                {report.stats.games} primary{" "}
-                {report.stats.games === 1 ? "game" : "games"} ·{" "}
-                {report.stats.days} active{" "}
-                {report.stats.days === 1 ? "day" : "days"}
-              </p>
-            </div>
-            {data && (
+        )}
+        {!data && (
+          <div className="report-themes" role="group" aria-label="Theme">
+            {themes.map((t) => {
+              const [bg, , , accent] = palettes[t];
+              return (
+                <button
+                  key={t}
+                  aria-label={t + " theme"}
+                  title={t}
+                  aria-pressed={t === theme}
+                  style={{
+                    background: `linear-gradient(135deg, ${bg} 55%, ${accent} 55%)`,
+                  }}
+                  onClick={() => patch({ theme: t })}
+                />
+              );
+            })}
+          </div>
+        )}
+        <button
+          className="report-safe"
+          aria-pressed={options.shareSafe}
+          title="Player aliases, no locations and no player pictures"
+          onClick={() => patch({ shareSafe: !options.shareSafe })}
+        >
+          <ShieldCheck size={16} />
+          Share-safe
+        </button>
+        {!empty && (
+          <div className="report-downloads">
+            {data ? (
               <>
                 <button
-                  disabled={!!progress}
+                  disabled={busy}
                   onClick={() =>
                     download(() => dataDownload(report.tables, table))
                   }
                 >
-                  {table.title} CSV
+                  CSV
                 </button>
                 <button
-                  disabled={!!progress}
+                  className="primary"
+                  disabled={busy}
                   onClick={() => download(() => dataDownload(report.tables))}
                 >
+                  <Download size={16} />
                   Excel
                 </button>
               </>
-            )}
-            {page && (
-              <>
-                {data ? (
+            ) : (
+              page && (
+                <>
                   <button
-                    aria-pressed={preview}
-                    onClick={() => setPreview(!preview)}
+                    disabled={busy}
+                    title={
+                      pages.length > 1 ? "This slide as a picture" : undefined
+                    }
+                    onClick={() => download(() => picture(page))}
                   >
-                    PDF preview
+                    PNG
                   </button>
-                ) : (
-                  (["SVG", "PNG"] as const).map((f) => (
-                    <button
-                      key={f}
-                      disabled={!!progress}
-                      onClick={() => download(() => picture(page, f))}
-                    >
-                      {pages.length > 1 ? "Page " : ""}
-                      {f}
-                    </button>
-                  ))
-                )}
-                <button
-                  className="primary"
-                  disabled={!!progress}
-                  onClick={() =>
-                    download(() => pdf(pages, format, setProgress))
-                  }
-                >
-                  <Download size={16} />
-                  PDF
-                </button>
-              </>
+                  <button
+                    className="primary"
+                    disabled={busy}
+                    onClick={() =>
+                      download(() => pdf(pages, name, setProgress))
+                    }
+                  >
+                    <Download size={16} />
+                    PDF
+                  </button>
+                </>
+              )
             )}
           </div>
-          {issue && <p role="alert">{issue}</p>}
-          {progress && <p role="status">{progress}</p>}
-          {error && <p role="alert">{error}</p>}
-          {data && <DataTable table={table} report={report} />}
-          {page && (!data || preview) && (
-            <>
-              <p>
-                PDF includes all pages. Long labels may be shortened.
-                {book
-                  ? " The appendix includes up to 18 rows per section."
-                  : ""}
-              </p>
-              <Gallery key={format} pages={pages} index={index} move={move} />
-            </>
-          )}
-        </>
-      )}
-      {templates && (
-        <Templates
-          options={options}
-          close={() => setTemplates(false)}
-          load={(t) => {
-            setPrivacy(defaultsPrivacy);
-            setError("");
-            update({
-              filters: t.filters,
-              report: t.options,
-              reportPage: 0,
-              reportTable: undefined,
-            });
-            setTemplates(false);
-          }}
-        />
+        )}
+      </div>
+      {progress && <p role="status">{progress}</p>}
+      {(error || issue) && <p role="alert">{error || issue}</p>}
+      {empty ? (
+        <EmptyState title={"No plays in " + (yearly ? year : "your library")}>
+          {yearly ? "Go to another year." : "Import plays to make a report."}
+        </EmptyState>
+      ) : data ? (
+        <DataView report={report} table={table} />
+      ) : (
+        page && (
+          <Pages
+            key={format}
+            pages={pages}
+            index={index}
+            move={(reportPage) => update({ reportPage })}
+          />
+        )
       )}
     </div>
   );

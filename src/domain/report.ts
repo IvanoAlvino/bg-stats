@@ -1,29 +1,51 @@
 import type { Play, Game, Player } from "./preview";
-import type { Options, Privacy, Section } from "./templates";
-import { annual } from "./templates.ts";
+import type { Options, Section } from "./report-options";
 import {
   dateBounds,
+  emptyFilters,
   keyFor,
   matchesPlay,
-  type Filters,
   type Preferences,
 } from "./workspace.ts";
+import { avatarUrl } from "./avatar.ts";
 import { comparisonBounds, type Bounds } from "./analytics.ts";
 import { groupBy, contest } from "./contests.ts";
 import { gamingGroups } from "./activity.ts";
 
 export type Cell = string | number;
-export type Table = { title: Section; columns: string[]; rows: Cell[][] };
+export type Table = {
+  title: Section;
+  columns: string[];
+  rows: Cell[][];
+  /** The picture of each row, for the screen only. Files do not use it. */
+  pics?: (string | undefined)[];
+};
 type Source = {
   all: Play[];
   games: Game[];
-  filters: Filters;
   options: Options;
-  privacy: Privacy;
   today: string;
   cutoff?: string;
   weekStart: Preferences["weekStart"];
+  /** Settings › Show BGG cover images. */
+  covers: boolean;
 };
+/** The first and the last year with plays, up to today. */
+export function playYears(all: Play[], today: string) {
+  const days = all
+    .filter((p) => !p.ignored && p.date <= today)
+    .map((p) => p.date);
+  const now = today.slice(0, 4);
+  if (!days.length) return { first: now, last: now };
+  return {
+    first: days.reduce((a, b) => (a < b ? a : b)).slice(0, 4),
+    last: days.reduce((a, b) => (a > b ? a : b)).slice(0, 4),
+  };
+}
+/** The year that a report shows: the chosen year or the last year with plays. */
+export function reportYear(options: Options, all: Play[], today: string) {
+  return options.year || playYears(all, today).last;
+}
 export function clean(text: string) {
   return text
     .replace(/[\ud800-\udfff]/gu, "�")
@@ -44,6 +66,7 @@ function totals(plays: Play[]) {
   };
 }
 function aliases(prefix: string, show: boolean) {
+  // Aliases count the players in the order of their first play.
   const order = new Map<string, number>();
   return (v: Player) => {
     const k = keyFor(v);
@@ -51,25 +74,25 @@ function aliases(prefix: string, show: boolean) {
     return show && !v.anonymous ? clean(v.name) : prefix + " " + order.get(k);
   };
 }
-function lastSeason(
-  bounds: Bounds,
-  partial: boolean,
-  period: string,
-  comparison: Options["comparison"],
-) {
-  if (!bounds.start || bounds.end < bounds.start || comparison === "Off")
+// A year compares with the same days of the year before. All time has no
+// comparison.
+function lastSeason(bounds: Bounds, period: string) {
+  if (!bounds.start || bounds.end < bounds.start || !/^\d{4}$/.test(period))
     return;
-  if (partial && /^\d{4}$/.test(period))
-    return comparisonBounds(bounds, period, "Last year");
-  return comparisonBounds(bounds, period, comparison);
+  return comparisonBounds(bounds, period, "Last year");
 }
 
 // This projection is the privacy boundary for every renderer. Keep source
-// objects, UUIDs, notes and media out of the public result.
+// objects, notes and media out of the public result. A `pic` is the address
+// of a picture for the screen; pages embed the picture data, never the
+// address.
 export function makeReport(source: Source) {
-  const { filters, options, privacy, today, all, games } = source;
+  const { options, today, all, games } = source;
+  const isYear = options.format === "Wrapped" || options.span === "Year";
+  const filters = emptyFilters(
+    isYear ? reportYear(options, all, today) : "All time",
+  );
   const requested = dateBounds(filters, today, source.weekStart);
-  const isYear = annual(options.format);
   const last = all.reduce(
     (end, p) => (!p.ignored && p.date > end && p.date <= today ? p.date : end),
     "",
@@ -90,16 +113,16 @@ export function makeReport(source: Source) {
       a.date.localeCompare(b.date) ||
       (a.uuid ?? "").localeCompare(b.uuid ?? ""),
   );
-  const previous = lastSeason(
-    bounds,
-    partial,
-    filters.period,
-    options.comparison,
-  );
+  const previous = lastSeason(bounds, filters.period);
   const stats = totals(plays);
   const baseline = previous ? totals(match(previous)) : undefined;
-  const title = aliases("Game", !privacy.hideGames),
-    person = aliases("Player", privacy.names);
+  const title = (g: Game) => clean(g.name),
+    person = aliases("Player", !options.shareSafe);
+  const cover = (g: Game) => (source.covers ? g.thumb : undefined);
+  const face = (p: Player) =>
+    !options.shareSafe && !p.anonymous && p.uuid && p.avatar
+      ? avatarUrl(p.uuid, p.avatar)
+      : undefined;
   const gameRows = groupBy(plays, (p) => keyFor(p.game));
   const rank = [...gameRows.values()]
     .sort(
@@ -107,7 +130,11 @@ export function makeReport(source: Source) {
         b.length - a.length ||
         keyFor(a[0].game).localeCompare(keyFor(b[0].game)),
     )
-    .map((list) => ({ name: title(list[0].game), ...totals(list) }));
+    .map((list) => ({
+      name: title(list[0].game),
+      pic: cover(list[0].game),
+      ...totals(list),
+    }));
   const months = [...groupBy(plays, (p) => p.date.slice(0, 7))].map(
     ([month, rows]) => {
       const best = [...groupBy(rows, (p) => keyFor(p.game)).values()].sort(
@@ -130,9 +157,12 @@ export function makeReport(source: Source) {
     ["Identified players", "players"],
   ] as const;
   const tables: Table[] = [];
-  const add = (title: Section, columns: string[], rows: Cell[][]) => {
-    if (options.sections.includes(title)) tables.push({ title, columns, rows });
-  };
+  const add = (
+    title: Section,
+    columns: string[],
+    rows: Cell[][],
+    pics?: (string | undefined)[],
+  ) => tables.push({ title, columns, rows, ...(pics ? { pics } : {}) });
   add(
     "Summary",
     ["Metric", range(bounds), ...(previous ? [range(previous), "Change"] : [])],
@@ -151,10 +181,17 @@ export function makeReport(source: Source) {
     "Games",
     ["Game", "Plays", "Days", "Minutes", "Timed"],
     rank.map((g) => [g.name, g.plays, g.days, g.minutes, g.timed]),
+    rank.map((g) => g.pic),
   );
   const participants = new Map<
     string,
-    { name: string; plays: Play[]; wins: number; eligible: number }
+    {
+      name: string;
+      pic?: string;
+      plays: Play[];
+      wins: number;
+      eligible: number;
+    }
   >();
   for (const p of plays) {
     const sides = p.teams ? [] : contest(p).sides;
@@ -163,6 +200,7 @@ export function makeReport(source: Source) {
       if (!participants.has(key))
         participants.set(key, {
           name: person(player),
+          pic: face(player),
           plays: [],
           wins: 0,
           eligible: 0,
@@ -182,6 +220,7 @@ export function makeReport(source: Source) {
     .sort((a, b) => b.plays.length - a.plays.length)
     .map((p) => ({
       name: p.name,
+      pic: p.pic,
       plays: p.plays.length,
       games: new Set(p.plays.map((a) => keyFor(a.game))).size,
       wins: p.wins,
@@ -191,9 +230,11 @@ export function makeReport(source: Source) {
     "Players",
     ["Player", "Plays", "Games", "Wins", "Eligible"],
     players.map((p) => [p.name, p.plays, p.games, p.wins, p.eligible]),
+    players.map((p) => p.pic),
   );
   const groups = gamingGroups(plays).map((g) => ({
     name: g.members.map(person).join(" + "),
+    pics: g.members.map(face),
     ...totals(g.plays),
   }));
   add(
@@ -207,13 +248,10 @@ export function makeReport(source: Source) {
       uses.set(key, (uses.get(key) ?? 0) + 1);
   }
   const collection = games
-    .filter(
-      (g) =>
-        (!filters.games.length || filters.games.includes(keyFor(g))) &&
-        g.copies?.some((c) => c.status.includes("Owned")),
-    )
+    .filter((g) => g.copies?.some((c) => c.status.includes("Owned")))
     .map((g) => ({
       name: title(g),
+      pic: cover(g),
       copies: g.copies!.filter((c) => c.status.includes("Owned")).length,
       uses: uses.get(keyFor(g)) ?? 0,
     }))
@@ -222,6 +260,7 @@ export function makeReport(source: Source) {
     "Collection",
     ["Owned game", "Copies", "Uses"],
     collection.map((g) => [g.name, g.copies, g.uses]),
+    collection.map((g) => g.pic),
   );
   add(
     "Play log",
@@ -230,14 +269,14 @@ export function makeReport(source: Source) {
       "Game",
       "Players",
       "Minutes",
-      ...(privacy.locations ? ["Location"] : []),
+      ...(options.shareSafe ? [] : ["Location"]),
     ],
     plays.map((p) => [
       p.date,
       title(p.game),
       p.players.map(person).join(", "),
       p.minutes || "",
-      ...(privacy.locations ? [p.place ? clean(p.place.name) : ""] : []),
+      ...(options.shareSafe ? [] : [p.place ? clean(p.place.name) : ""]),
     ]),
   );
   const period = range(bounds);
