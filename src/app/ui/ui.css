@@ -288,3 +288,49 @@
 .table-select-menu.plain {
   min-width: 100%;
 }
+
+/* The picture of a player before the name. Without a picture, only the name shows. */
+.player-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.player-name > img {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+/* A picture covers the initials in a player bubble. */
+.people-stack i,
+.results-card .who i {
+  position: relative;
+  overflow: hidden;
+}
+.people-stack i > img,
+.results-card .who i > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.matches .match-face {
+  width: 22px;
+  height: 22px;
+}
+/* A choice with a picture, e.g. a player. */
+.table-select .choice-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.table-select .choice-icon img {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  object-fit: cover;
+}

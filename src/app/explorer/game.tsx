@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Face } from "../avatar";
 import {
   CalendarDays,
   Clock3,
@@ -874,6 +875,7 @@ function ResultsCard({ plays, game }: { plays: Play[]; game: Game }) {
     <span className="who">
       <i className={"tone-" + toneOf(p.player)} aria-hidden="true">
         {initials(p.player.name)}
+        <Face player={p.player} />
       </i>
       <LinkTo kind="players" item={p.player} />
     </span>

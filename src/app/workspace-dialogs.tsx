@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Face } from "./avatar";
 import {
   X,
   MapPin,
@@ -144,7 +145,13 @@ export function SearchDialog({
               key={kind + keyFor(item)}
               onClick={() => choose(kind, item)}
             >
-              <Icon size={17} />
+              {kind === "players" && item.avatar ? (
+                <i className="avatar match-face">
+                  <Face player={item} />
+                </i>
+              ) : (
+                <Icon size={17} />
+              )}
               <strong className="truncate">{item.name}</strong>
               <span>{label}</span>
               <ArrowRight size={15} />

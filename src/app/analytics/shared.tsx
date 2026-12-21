@@ -7,6 +7,8 @@ import {
   type Filters,
 } from "@/domain/workspace";
 import { useExplorer } from "../explorer/shared";
+import { Face } from "../avatar";
+import { TableSelect } from "../ui/select";
 
 export function useFormat() {
   const { prefs } = useExplorer();
@@ -105,17 +107,21 @@ export function Person({
   set: (id: number) => void;
 }) {
   return (
-    <select
-      value={value}
-      aria-label={label}
-      onChange={(e) => set(Number(e.target.value))}
-    >
-      {people.map((p) => (
-        <option key={p.id} value={p.id}>
-          {p.name}
-        </option>
-      ))}
-    </select>
+    <TableSelect
+      label={label}
+      value={String(value)}
+      tabs={[
+        {
+          name: "Player",
+          choices: people.map((p) => ({
+            value: String(p.id),
+            label: p.name,
+            icon: <Face player={p} />,
+          })),
+        },
+      ]}
+      set={(v) => set(Number(v))}
+    />
   );
 }
 export function Meter({ rate }: { rate?: number }) {

@@ -1,5 +1,6 @@
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
+import { PlayerName } from "../avatar";
 import {
   ImageOff,
   MapPin,
@@ -141,10 +142,12 @@ function Breakdown({
         head: r.role ? (
           <>
             <RoleChip label={r.role} tone={playerTone(results, r)} />
-            <small>{r.player.name}</small>
+            <small>
+              <PlayerName player={r.player} />
+            </small>
           </>
         ) : (
-          <>{r.player.name}</>
+          <PlayerName player={r.player} />
         ),
       }));
   const toneOf = (tone?: number) =>
