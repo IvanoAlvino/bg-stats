@@ -1,10 +1,16 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowDownUp, ChevronDown } from "lucide-react";
 import { averageMinutes } from "@/domain/scores";
 import type { Play } from "@/domain/preview";
 import { duration } from "../explorer/shared";
 
-export type TableChoice = { value: string; label: string; plays?: Play[] };
+export type TableChoice = {
+  value: string;
+  label: string;
+  plays?: Play[];
+  /** Shows before the label, e.g. the picture of a player. */
+  icon?: ReactNode;
+};
 export type TableTab = {
   name: string;
   caption?: string;
@@ -45,9 +51,8 @@ export function TableSelect({
     ...tab.choices,
   ];
   const figures = rows.some((r) => r.plays);
-  const shown =
-    tabs.flatMap((t) => t.choices).find((c) => c.value === value)?.label ??
-    (total ? "All" : "");
+  const current = tabs.flatMap((t) => t.choices).find((c) => c.value === value);
+  const shown = current?.label ?? (total ? "All" : "");
   const trigger = () =>
     root.current?.querySelector<HTMLElement>(".table-select-button");
   useEffect(() => {
@@ -87,7 +92,10 @@ export function TableSelect({
       >
         {sort && <ArrowDownUp size={15} aria-hidden />}
         <span>{label}</span>
-        <strong>{shown}</strong>
+        <strong className={current?.icon ? "choice-icon" : undefined}>
+          {current?.icon}
+          {shown}
+        </strong>
         <ChevronDown size={15} aria-hidden />
       </button>
       {open && (
@@ -134,7 +142,9 @@ export function TableSelect({
                         type="button"
                         autoFocus={on}
                         onClick={() => pick(r.value)}
+                        className={r.icon ? "choice-icon" : undefined}
                       >
+                        {r.icon}
                         {r.label}
                       </button>
                     </td>

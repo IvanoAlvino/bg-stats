@@ -435,7 +435,7 @@ export function ScoreHistory({ plays }: { plays: Play[] }) {
       <div className="a-controls">
         <h2>Score history</h2>
         <Person
-          label="Score history player"
+          label="Player"
           value={person.id}
           people={people}
           set={(focusPlayer) => update({ focusPlayer })}

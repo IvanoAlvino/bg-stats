@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { PlayerName } from "../avatar";
 import { replay } from "@/domain/ratings";
 import type { Play } from "@/domain/preview";
 import { dateText } from "@/domain/workspace";
@@ -60,7 +61,7 @@ export function Changes({ play }: { play: Play }) {
           {
             label: "Player",
             sort: (c) => c.player.name,
-            cell: (c) => c.player.name,
+            cell: (c) => <PlayerName player={c.player} />,
           },
           {
             label: "Before",
@@ -178,8 +179,10 @@ export default function Rankings({ gameId }: { gameId?: number }) {
                       aria-pressed={selected?.player.id === player.id}
                       onClick={() => update({ ratingPlayer: player.id })}
                     >
-                      {changes.length >= min ? place + ". " : ""}
-                      {player.name}
+                      <PlayerName player={player}>
+                        {changes.length >= min ? place + ". " : ""}
+                        {player.name}
+                      </PlayerName>
                     </button>
                     {changes.length < min && <small>Provisional</small>}
                   </>

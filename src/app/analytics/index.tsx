@@ -14,6 +14,8 @@ import type { Play } from "@/domain/preview";
 import { keyFor } from "@/domain/workspace";
 import { EmptyState } from "../ui";
 import { DataTable } from "../ui/table";
+import { TableSelect } from "../ui/select";
+import { Face } from "../avatar";
 import { Evidence, Meter, useFormat } from "./shared";
 import { Rivalries, Missions } from "./comparisons";
 import Overview from "./overview";
@@ -134,35 +136,47 @@ function Conditions({
     <article>
       <h2>Results by playing conditions</h2>
       <div className="toolbar">
-        <select
-          aria-label="Compare by"
+        <TableSelect
+          label="Compare by"
           value={dimension}
-          onChange={(e) => update({ breakdown: e.target.value })}
-        >
-          {Object.keys(dimensions).map((d) => (
-            <option key={d}>{d}</option>
-          ))}
-        </select>
-        <select
-          aria-label="Trend player"
-          value={view.trendPlayer ?? ""}
-          onChange={(e) =>
-            update({
-              trendPlayer: e.target.value ? Number(e.target.value) : undefined,
-            })
-          }
-        >
-          <option value="">All players</option>
-          {people.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-          {view.trendPlayer !== undefined &&
-            !people.some((p) => p.id === view.trendPlayer) && (
-              <option value={view.trendPlayer}>Outside filters</option>
-            )}
-        </select>
+          tabs={[
+            {
+              name: "Condition",
+              choices: Object.keys(dimensions).map((d) => ({
+                value: d,
+                label: d,
+              })),
+            },
+          ]}
+          set={(breakdown) => update({ breakdown })}
+        />
+        <TableSelect
+          label="Player"
+          value={view.trendPlayer === undefined ? "" : String(view.trendPlayer)}
+          tabs={[
+            {
+              name: "Player",
+              choices: [
+                { value: "", label: "All players" },
+                ...people.map((p) => ({
+                  value: String(p.id),
+                  label: p.name,
+                  icon: <Face player={p} />,
+                })),
+                ...(view.trendPlayer !== undefined &&
+                !people.some((p) => p.id === view.trendPlayer)
+                  ? [
+                      {
+                        value: String(view.trendPlayer),
+                        label: "Outside filters",
+                      },
+                    ]
+                  : []),
+              ],
+            },
+          ]}
+          set={(v) => update({ trendPlayer: v ? Number(v) : undefined })}
+        />
       </div>
       <p>
         Each appearance counts once. Adjusted wins account for shared victories

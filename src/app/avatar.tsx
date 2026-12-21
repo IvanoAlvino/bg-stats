@@ -1,5 +1,5 @@
 "use client";
-import { useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { Camera } from "lucide-react";
 import { avatarUrl, cropBox } from "@/domain/avatar";
 import type { Player } from "@/domain/preview";
@@ -33,6 +33,21 @@ export function Face({ player }: { player?: Player }) {
   const src = usePicture(player);
   // eslint-disable-next-line @next/next/no-img-element
   return src ? <img alt="" src={src} loading="lazy" /> : null;
+}
+/** The name of a player, after the picture if the player has one. */
+export function PlayerName({
+  player,
+  children,
+}: {
+  player: Player;
+  children?: ReactNode;
+}) {
+  return (
+    <span className="player-name">
+      <Face player={player} />
+      {children ?? player.name}
+    </span>
+  );
 }
 /** The picture of a player, or the first letter of the name. */
 export function PlayerAvatar({ player }: { player: Player }) {

@@ -28,6 +28,7 @@ import {
 import type { Game, Player, Play, Library } from "@/domain/preview";
 import type { Target, View } from "../use-navigation";
 import { Art } from "../art";
+import { Face, PlayerName } from "../avatar";
 import { playResult, winnersOf } from "@/domain/activity";
 import { mission } from "@/domain/contests";
 
@@ -195,7 +196,11 @@ export function LinkTo({
   const { open } = useExplorer();
   return (
     <button className="link entity" onClick={() => open({ kind, item })}>
-      {children ?? item.name}
+      {kind === "players" ? (
+        <PlayerName player={item}>{children}</PlayerName>
+      ) : (
+        (children ?? item.name)
+      )}
     </button>
   );
 }
@@ -300,6 +305,7 @@ function PlayerStack({ play, max = 4 }: { play: Play; max?: number }) {
           }
         >
           {initials(p.name)}
+          <Face player={p} />
         </i>
       ))}
       {more > 0 && (
