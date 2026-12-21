@@ -1,4 +1,4 @@
-import type { Options, Section as ReportSection } from "@/domain/templates";
+import type { Options, Section as ReportSection } from "@/domain/report-options";
 import type { Choices } from "@/domain/discovery";
 import type { Usage } from "@/domain/collection";
 import { useEffect, useRef, useState } from "react";

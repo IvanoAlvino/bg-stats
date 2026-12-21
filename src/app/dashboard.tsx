@@ -25,7 +25,6 @@ import {
 import ThemeMenu from "./theme-menu";
 import { Face } from "./avatar";
 import type { Correction } from "@/domain/sessions";
-import { annual, type ReportState } from "@/domain/templates";
 import { demo } from "@/domain/sample";
 import { type Library, type Game, type Player } from "@/domain/preview";
 import {
@@ -78,29 +77,18 @@ const pageNotes: Partial<Record<Page, string>> = {
 };
 export default function Dashboard({
   initialBoard,
-  initialReports,
   initialPrefs,
   initialNow,
   connected,
   saved,
 }: {
   saved: { library: Library; info: LastImport } | null;
-  initialReports: ReportState | null;
   initialBoard: Snapshot | null;
   initialPrefs: Preferences;
   initialNow: number;
   connected: boolean;
 }) {
   const [localCorrections, setLocalCorrections] = useState<Correction[]>([]);
-  const [reports, setReports] = useState(initialReports);
-  const [demoReports, setDemoReports] = useState<ReportState>({
-    revision: 0,
-    templates: [],
-  });
-  const [previewReports, setPreviewReports] = useState<ReportState>({
-    revision: 0,
-    templates: [],
-  });
   const [temp, setTemp] = useState<Library>();
   const library = temp ?? saved?.library ?? demo;
   const [modal, setModal] = useState<"open" | "details">();
@@ -185,10 +173,11 @@ export default function Dashboard({
       matchesPlay(p, filters, bounds),
   );
   const active = chips(filters, items, prefs);
-  // The Overview tab of Insights has its own period and games filter. The
+  // The Overview tab of Insights and Reports have their own controls. The
   // Period and the Filters of the header do not apply there.
   const ownControls =
-    page === "Insights" && view.section === "Overview" && !target;
+    (page === "Insights" && view.section === "Overview" && !target) ||
+    page === "Reports";
   // Start with the period selected last. Only a period that exists now counts.
   const restored = useRef(false);
   useEffect(() => {
@@ -211,12 +200,6 @@ export default function Dashboard({
   function apply(next: Filters) {
     update({
       filters: next,
-      reportPage: 0,
-      ...(view.report &&
-      annual(view.report.format) &&
-      !/^\d{4}$/.test(next.period)
-        ? { report: { ...view.report, format: "Report" as const } }
-        : {}),
       query: "",
       drill: undefined,
       picked: undefined,
@@ -254,12 +237,6 @@ export default function Dashboard({
   }
   const editor = { prefs, save, saving, close };
   const explorerProps: ExplorerProps = {
-    reports: temp ? previewReports : library.sample ? demoReports : reports,
-    storeReports: temp
-      ? setPreviewReports
-      : library.sample
-        ? setDemoReports
-        : setReports,
     localCorrections: localCorrections,
     setLocalCorrections: setLocalCorrections,
     showSession: (sessionPlay) =>
@@ -457,14 +434,7 @@ export default function Dashboard({
                             }
                           }}
                         >
-                          {(page === "Reports" &&
-                          view.report &&
-                          annual(view.report.format)
-                            ? periodOptions(years, filters.period).filter((y) =>
-                                /^\d{4}$/.test(y),
-                              )
-                            : periodOptions(years, filters.period)
-                          ).map((y) => (
+                          {periodOptions(years, filters.period).map((y) => (
                             <option key={y}>{y}</option>
                           ))}
                         </select>
@@ -493,23 +463,16 @@ export default function Dashboard({
             )}
             {target?.kind !== "play" && !ownControls && !!active.length && (
               <div className="chips active-filters">
-                {page === "Reports" ? (
-                  <small>
-                    {active.length} active{" "}
-                    {active.length === 1 ? "filter" : "filters"}
-                  </small>
-                ) : (
-                  active.map(({ label, clear }, i) => (
-                    <button
-                      key={i}
-                      aria-label={"Remove " + label}
-                      onClick={() => apply({ ...filters, ...clear })}
-                    >
-                      {label}
-                      <X size={14} />
-                    </button>
-                  ))
-                )}
+                {active.map(({ label, clear }, i) => (
+                  <button
+                    key={i}
+                    aria-label={"Remove " + label}
+                    onClick={() => apply({ ...filters, ...clear })}
+                  >
+                    {label}
+                    <X size={14} />
+                  </button>
+                ))}
                 <button className="link" onClick={() => apply(emptyFilters())}>
                   Clear all
                 </button>
@@ -604,7 +567,6 @@ export default function Dashboard({
             onClose={() => setModal(undefined)}
             onLocal={(lib) => {
               setLocalCorrections([]);
-              setPreviewReports({ revision: 0, templates: [] });
               setTemp(lib);
               setPreviewBoard(initialDashboard());
               reset(false);

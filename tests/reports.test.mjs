@@ -1,22 +1,28 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { strFromU8, unzipSync } from "fflate";
-import { emptyFilters } from "../src/domain/workspace.ts";
-import {
-  initialOptions,
-  defaultsPrivacy,
-  storedTemplates,
-  templatesSchema,
-} from "../src/domain/templates.ts";
-import { makeReport } from "../src/domain/report.ts";
+import { initialOptions, readOptions } from "../src/domain/report-options.ts";
+import { makeReport, playYears } from "../src/domain/report.ts";
 import { reportPages } from "../src/domain/report-pages.ts";
 import { csv, workbook } from "../src/domain/spreadsheet.ts";
+import { coverBytes, coverSource, coverLimit } from "../src/domain/covers.ts";
 
 const owned = { status: ["Owned"], price: "4321.22" };
-const game = { id: 1, name: "</text><script>hidden", copies: [owned] };
+const thumb = "https://cf.geekdo-images.com/a__thumb/img/x=/pic1.jpg";
+const game = {
+  id: 1,
+  name: "</text><script>hidden",
+  copies: [owned],
+  thumb,
+};
 const expansion = { id: 2, name: "Desert", copies: [owned, owned] };
 const players = [
-  { id: 2, name: "Secret" },
+  {
+    id: 2,
+    name: "Secret",
+    uuid: "4b0c6e3e-0000-4000-8000-000000000002",
+    avatar: "v1",
+  },
   { id: 3, name: "Secret" },
 ];
 const event = (date, patch = {}) => ({
@@ -31,6 +37,7 @@ const event = (date, patch = {}) => ({
   expansions: [expansion],
   ...patch,
 });
+const options = { ...initialOptions, year: "2024" };
 const source = {
   all: [
     event("2024-02-29"),
@@ -40,14 +47,14 @@ const source = {
     event("2023-03-01"),
   ],
   games: [game, expansion],
-  filters: emptyFilters("2024"),
-  options: { ...initialOptions, format: "Yearbook" },
-  privacy: defaultsPrivacy,
+  options,
+  covers: true,
   today: "2026-03-20",
   weekStart: "Monday",
   cutoff: "2024-02-29",
 };
-test("annual comparison caps the prior year at the equivalent leap day and skips ignored plays", () => {
+const png = "data:image/png;base64,iVBORw0KGgo=";
+test("a year compares with the same days of the year before and skips ignored plays", () => {
   const r = makeReport(source);
   assert.equal(r.partial, true);
   assert.equal(r.previous, "2023-01-01 – 2023-02-28");
@@ -61,67 +68,107 @@ test("annual comparison caps the prior year at the equivalent leap day and skips
     minutes: 41,
   });
   assert.deepEqual(r.tables[0].rows[0], ["Plays", 2, 1, 1]);
-  assert.equal(r.groups[0].name, "Player 1 + Player 2");
+  assert.equal(r.groups[0].name, "Secret + Secret");
   assert.equal(r.groups[0].plays, 2);
   assert.equal(r.tables.at(-1).rows[0][3], "");
   assert.equal(r.months[0].month, "2024-01");
   assert.equal(makeReport({ ...source, cutoff: "2025-01-01" }).partial, false);
-  const slides = reportPages(r, { ...source.options, format: "Wrapped" });
+  const slides = reportPages(r, options);
   assert.ok(slides.at(-1).description.includes(r.previous));
   assert.ok(slides.every((p) => p.description.includes("Partial year")));
   assert.ok(!slides.some((p) => p.svg.includes("PEAK MONTH")));
 });
-test("filters apply to expansion uses and comparisons, collection counts current owned copies", () => {
-  const filters = {
-    ...source.filters,
-    games: ["local:2"],
-    players: ["local:2", "local:3"],
-    match: "Exact",
-    minMinutes: 10,
-  };
-  const r = makeReport({ ...source, filters });
-  assert.equal(r.stats.plays, 1);
-  assert.equal(r.baseline.plays, 1);
-  assert.deepEqual(r.collection, [{ name: "Desert", copies: 2, uses: 1 }]);
-  assert.equal(
-    makeReport({ ...source, filters: { ...filters, locations: ["local:9"] } })
-      .stats.plays,
-    0,
-  );
-  const options = { ...initialOptions, sections: ["Games", "Players"] };
-  const result = makeReport({ ...source, options, filters: emptyFilters() });
-  assert.equal(result.previous, undefined);
-  assert.deepEqual(
-    result.tables.map((t) => t.title),
-    options.sections,
-  );
-});
-test("public projection and SVG pages exclude source metadata, protect names and escape labels", () => {
-  const r = makeReport(source);
-  const pages = reportPages(r, source.options);
-  assert.doesNotMatch(
-    JSON.stringify([r, pages]),
-    /Secret|Cellar|4321\.22|private|keep-secret/,
-  );
-  const summary = pages.find((p) => p.label === "Summary · 1");
-  assert.ok(summary.description.includes(r.previous));
-  assert.ok(summary.description.includes("Identified players"));
-  assert.match(pages[0].svg, /&lt;\/text&gt;/);
-  assert.ok(pages.every((p) => !/<script|<image|href=/.test(p.svg)));
-  const masked = makeReport({
+test("all time has no comparison, every table and the collection of owned copies", () => {
+  const r = makeReport({
     ...source,
-    privacy: { names: true, locations: true, hideGames: true },
+    options: { ...options, format: "Data", span: "All" },
   });
-  assert.doesNotMatch(
-    JSON.stringify(masked),
-    /Desert|script|private|keep-secret/,
+  assert.equal(r.previous, undefined);
+  assert.equal(r.stats.plays, 4);
+  assert.deepEqual(
+    r.tables.map((t) => t.title),
+    [
+      "Summary",
+      "Monthly",
+      "Games",
+      "Players",
+      "Groups",
+      "Collection",
+      "Play log",
+    ],
   );
-  assert.deepEqual(masked.tables.at(-1).rows[0].slice(1), [
-    "Game 1",
-    "Secret, Secret",
+  assert.deepEqual(
+    r.collection.map((g) => [g.name, g.copies, g.uses]),
+    [
+      ["</text><script>hidden", 1, 4],
+      ["Desert", 2, 4],
+    ],
+  );
+  assert.equal(r.tables.at(-1).columns.at(-1), "Location");
+  assert.equal(r.tables.at(-1).rows[0].at(-1), "Cellar");
+});
+test("the last year with plays is the default year, Wrapped is always one year", () => {
+  assert.deepEqual(playYears(source.all, source.today), {
+    first: "2023",
+    last: "2024",
+  });
+  const r = makeReport({
+    ...source,
+    options: { ...initialOptions, span: "All" },
+    cutoff: undefined,
+  });
+  assert.equal(r.year, "2024");
+  assert.deepEqual(readOptions({ format: "Yearbook" }), initialOptions);
+  assert.deepEqual(readOptions(options), options);
+});
+test("covers and player pictures follow the cover setting and Share-safe", () => {
+  const r = makeReport(source);
+  assert.equal(r.rank[0].pic, thumb);
+  assert.equal(
+    r.players[0].pic,
+    "/api/players/" + players[0].uuid + "/avatar?v=v1",
+  );
+  assert.equal(r.players[1].pic, undefined);
+  assert.equal(r.tables.find((t) => t.title === "Games").pics[0], thumb);
+  const off = makeReport({ ...source, covers: false });
+  assert.equal(off.rank[0].pic, undefined);
+  const safe = makeReport({
+    ...source,
+    options: { ...options, shareSafe: true },
+  });
+  assert.ok(safe.players.every((p) => !p.pic));
+  assert.ok(safe.groups[0].pics.every((p) => !p));
+  assert.doesNotMatch(JSON.stringify(safe), /Secret|Cellar|avatar/);
+  assert.deepEqual(safe.tables.at(-1).rows[0].slice(1), [
+    "</text><script>hidden",
+    "Player 1, Player 2",
     "",
-    "Cellar",
   ]);
+});
+test("pages embed only picture data, never an address, and escape labels", () => {
+  const r = makeReport(source);
+  const images = new Map([
+    [thumb, png],
+    [r.players[0].pic, png],
+    [r.players[1]?.pic ?? "none", "https://other.invalid/x.png"],
+  ]);
+  for (const format of ["Wrapped", "Poster"]) {
+    const pages = reportPages(r, { ...options, format }, images);
+    const svg = pages
+      .map((p) => p.svg)
+      .join("")
+      .replaceAll('xmlns="http://www.w3.org/2000/svg"', "");
+    assert.match(svg, /<image href="data:image\/png;base64,/);
+    assert.doesNotMatch(svg, /<script|https?:|\/api\/|private|keep-secret/);
+    assert.doesNotMatch(
+      svg.replaceAll(/<image href="data:image\/png;base64,[^"]+"/g, ""),
+      /href=/,
+    );
+    assert.match(svg, /&lt;\/text&gt;/);
+  }
+  const plain = reportPages(r, { ...options, format: "Poster" });
+  assert.ok(plain.every((p) => !/<image|href=/.test(p.svg)));
+  assert.deepEqual(reportPages(r, { ...options, format: "Data" }), []);
 });
 test("CSV guards formula prefixes, Excel stores untrusted text as literal inline strings", () => {
   const t = {
@@ -147,37 +194,45 @@ test("CSV guards formula prefixes, Excel stores untrusted text as literal inline
   assert.match(xml, /<v>-1<\/v>/);
   assert.doesNotMatch(xml, /<f>|hyperlink/);
 });
-test("report pages paginate, yearbooks bound each appendix, large PDFs fail explicitly", () => {
-  const r = makeReport(source);
-  const t = r.tables.at(-1);
-  r.tables = [{ ...t, rows: Array(19).fill(t.rows[0]) }];
-  assert.equal(reportPages(r, initialOptions).length, 2);
-  assert.match(
-    reportPages(r, source.options).at(-1).description,
-    /Rows 1–18 of 19/,
-  );
-  r.tables[0].rows = Array(1441).fill(t.rows[0]);
-  assert.throws(() => reportPages(r, initialOptions), /80 pages/);
-});
-test("templates are bounded, versioned and cannot persist privacy settings or demo IDs", () => {
-  const t = {
-    version: 1,
-    name: "Annual",
-    options: source.options,
-    filters: source.filters,
-  };
-  assert.ok(storedTemplates.safeParse([t]).success);
-  for (const patch of [
-    { version: 2 },
-    { privacy: defaultsPrivacy },
-    { filters: emptyFilters() },
-    { options: { ...initialOptions, sections: [] } },
+test("the cover route reads only BGG covers of a picture type and size", async () => {
+  assert.ok(coverSource(thumb));
+  for (const bad of [
+    null,
+    "http://cf.geekdo-images.com/a.jpg",
+    "https://cf.geekdo-images.com.evil.invalid/a.jpg",
+    "https://user@cf.geekdo-images.com/a.jpg",
+    "https://cf.geekdo-images.com:8443/a.jpg",
+    "https://localhost/a.jpg",
+    "not a url",
   ])
-    assert.ok(!storedTemplates.safeParse([{ ...t, ...patch }]).success);
-  assert.ok(
-    !storedTemplates.safeParse([t, { ...t, name: " annual " }]).success,
+    assert.equal(coverSource(bad), null);
+  const ok = await coverBytes(
+    new Response(new Uint8Array([1, 2, 3]), {
+      headers: { "Content-Type": "image/jpeg" },
+    }),
   );
-  const local = [{ ...t, filters: { ...source.filters, games: ["local:1"] } }];
-  assert.ok(templatesSchema.safeParse(local).success);
-  assert.ok(!storedTemplates.safeParse(local).success);
+  assert.deepEqual([...ok.bytes], [1, 2, 3]);
+  assert.equal(
+    await coverBytes(
+      new Response("<svg/>", { headers: { "Content-Type": "image/svg+xml" } }),
+    ),
+    null,
+  );
+  assert.equal(
+    await coverBytes(
+      new Response(new Uint8Array(coverLimit + 1), {
+        headers: { "Content-Type": "image/png" },
+      }),
+    ),
+    null,
+  );
+  assert.equal(
+    await coverBytes(
+      new Response("x", {
+        status: 404,
+        headers: { "Content-Type": "image/png" },
+      }),
+    ),
+    null,
+  );
 });

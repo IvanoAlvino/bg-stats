@@ -18,7 +18,7 @@
 | 8 · Enrichment and discovery | [BGG adapter](BGG_INTEGRATION.md), local caching, refresh controls, rank observations, recommendations and random selection | Pass fake-provider tests with partial and unavailable data. Verify current terms, access and a live permitted lookup before enabling remote features. |
 | 9 · Activity | Calendar, heatmaps, session suggestions and corrections, gaming groups, streaks and memories | Verify daylight-saving boundaries, overnight play, repeated timestamps, absent durations and replacement with orphaned overrides. |
 | 10 · Goals (removed) | Challenges, achievements and streaks were removed from the application. The migration `20260114000000_remove_goals` drops the `GoalState` table. | — |
-| 11 · Reports | Custom templates, period comparisons, annual Wrapped, posters, collages, yearbooks and downloads | Reconcile exports with UI filters, test redaction and formula safety, omit restricted media and handle partial years. |
+| 11 · Reports | Annual Wrapped slides, posters and data tables with comparisons to the year before, covers, player pictures and downloads | Reconcile exports with UI filters, test redaction and formula safety, omit restricted media and handle partial years. |
 | 12 · Release review | Accessibility, performance, data protection, deployment and recovery evidence | Exercise both themes and narrow layouts, profile a large synthetic dataset, redeploy from Git, verify network isolation and restore to a fresh database. |
 
 ### Useful checkpoints

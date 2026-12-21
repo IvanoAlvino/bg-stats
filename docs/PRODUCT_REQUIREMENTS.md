@@ -54,7 +54,7 @@ Future web editing, play logging and collection management require an explicit r
 | Rankings and comparisons | Traditional and adjusted metrics, per-game TrueSkill, team results, experimental overall ratings, comparison charts, pairwise matrix and sample thresholds. |
 | Statistics | Cross-game trends, activity, scoring variation, records, player counts, cooperative outcomes, expansion and starting-position comparisons. |
 | Calendar | Week, month, year, heatmap and lifetime views. Include streaks, anniversaries, seasonal patterns and On This Day. |
-| Reports | Weekly through lifetime periods, games, players, groups, collections and custom templates. Include annual Wrapped slides, posters, collages and printable yearbooks. Export PDF, CSV, Excel, PNG and SVG where appropriate. |
+| Reports | One year or all time. Three formats: Wrapped slides, a poster and data tables (summary, months, games, players, groups, collection, play log). Show covers and player pictures. A Share-safe switch replaces player names with aliases and removes locations and pictures. Export PDF and PNG for slides and posters, CSV and Excel for data. |
 | Discover | Explainable play and purchase suggestions, weighted random picker, designer exploration and community comparisons subject to available data. |
 | Import and settings | File preview, current import status, data quality, enrichment controls, theme, regional formats and saved preferences. |
 

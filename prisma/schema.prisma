@@ -239,13 +239,6 @@ model SessionOverride {
   previousUuid String?
 }
 
-// Private report templates are independent of imported rows.
-model ReportState {
-  id Int @id
-  revision Int @default(0)
-  templates Json @default("[]")
-}
-
 // BGG rank data dump, uploaded by the user. Current values for every game in
 // the file; it survives library imports, like BggMatch.
 model BggRanking {

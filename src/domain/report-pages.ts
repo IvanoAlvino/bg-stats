@@ -1,5 +1,5 @@
-import type { Report, Table } from "./report.ts";
-import type { Options } from "./templates.ts";
+import type { Report } from "./report.ts";
+import type { Options } from "./report-options.ts";
 import { xml } from "./spreadsheet.ts";
 
 export type Page = {
@@ -9,7 +9,8 @@ export type Page = {
   width: number;
   height: number;
 };
-const palettes = {
+/** Background, text, muted text, accent, second accent, panel. */
+export const palettes = {
   Midnight: ["#11142e", "#fffaf0", "#c1c1df", "#c2ff87", "#a598ff", "#252949"],
   Paper: ["#fff6df", "#302042", "#68576b", "#a83929", "#6452cb", "#f3e5cb"],
   Forest: ["#063835", "#fff6de", "#bfddd2", "#ffcd77", "#75e2cb", "#154b47"],
@@ -125,9 +126,65 @@ function tile(x: number, y: number, size: number, i: number) {
   ];
   return `<g transform="translate(${x} ${y}) scale(${size / 100})">${round(0, 0, 100, 100, a, 0)}${design[i % design.length]}</g>`;
 }
-export function reportPages(r: Report, options: Options): Page[] {
+// Only picture data goes into a page: never an address that a viewer of the
+// file could open.
+const embeddable = /^data:image\/(png|jpeg|webp|gif);base64,[a-z0-9+/]+=*$/i;
+/**
+ * The pages of a report. `images` maps the `pic` of a game or a player to
+ * its picture as a data URL. Without a picture, a page shows a generated
+ * tile or the first letter of the name.
+ */
+export function reportPages(
+  r: Report,
+  options: Options,
+  images: ReadonlyMap<string, string> = new Map(),
+): Page[] {
   const [bg, ink, muted, accent, alt, panel] = palettes[options.theme];
   const pages: Page[] = [];
+  let clips = 0;
+  const data = (pic?: string) => {
+    const href = pic && images.get(pic);
+    return href && embeddable.test(href) ? href : undefined;
+  };
+  const image = (
+    href: string,
+    x: number,
+    y: number,
+    size: number,
+    r: number,
+  ) => {
+    const id = "pic" + clips++;
+    return `<clipPath id="${id}"><rect x="${x}" y="${y}" width="${size}" height="${size}" rx="${r}"/></clipPath><image href="${href}" x="${x}" y="${y}" width="${size}" height="${size}" preserveAspectRatio="xMidYMid slice" clip-path="url(#${id})"/>`;
+  };
+  /** The cover of a game, or a generated tile. */
+  const cover = (
+    pic: string | undefined,
+    x: number,
+    y: number,
+    size: number,
+    i: number,
+  ) => {
+    const href = data(pic);
+    return href ? image(href, x, y, size, size * 0.12) : tile(x, y, size, i);
+  };
+  /** The picture of a player, or the first letter of the name, in a circle. */
+  const face = (
+    pic: string | undefined,
+    name: string,
+    cx: number,
+    cy: number,
+    radius: number,
+  ) => {
+    const href = data(pic);
+    const ring = circle(cx, cy, radius + 4, bg);
+    if (href)
+      return ring + image(href, cx - radius, cy - radius, radius * 2, radius);
+    return (
+      ring +
+      circle(cx, cy, radius, panel) +
+      `<text x="${cx}" y="${cy + radius * 0.36}" text-anchor="middle" font-family="Arial, sans-serif" font-weight="700" font-size="${Math.round(radius)}" fill="${alt}">${xml(Array.from(name)[0] ?? "?")}</text>`
+    );
+  };
   const add = (label: string, body: string, width = 900, height = 1200) => {
     const footer =
       txt(
@@ -190,7 +247,7 @@ export function reportPages(r: Report, options: Options): Page[] {
       .map((g, i) => {
         const dy = y + i * 102;
         return (
-          tile(56, dy, 78, i) +
+          cover(g.pic, 56, dy, 78, i) +
           txt(155, dy + 33, g.name, 28, ink, 530) +
           txt(
             155,
@@ -206,76 +263,43 @@ export function reportPages(r: Report, options: Options): Page[] {
       })
       .join("");
   const year = r.year ?? "";
+  const people = r.players.slice(0, 6);
   const poster = () =>
     add(
-      year ? "Yearbook " + year : "Play poster",
-      mast(year ? "Yearbook" : "Play poster") +
+      year ? "Poster " + year : "Play poster",
+      mast("Play poster") +
         marks +
         txt(54, 174, year || "Time at", 78, ink, 505) +
         txt(54, 260, year ? "in games" : "the table", 78, ink, 550) +
         figures(385) +
         round(54, 461, 790, 2, panel, 0) +
         txt(54, 525, "MOST PLAYED", 21, accent) +
-        top(5, 561) +
-        txt(
-          54,
-          1110,
-          count(s.timed, "play") + " with a recorded duration",
-          19,
-          muted,
-          770,
-          false,
-        ),
+        top(people.length ? 4 : 5, 561) +
+        (people.length
+          ? txt(54, 1000, "AT THE TABLE", 21, accent) +
+            people
+              .map((p, i) => {
+                const x = 54 + i * 132;
+                return (
+                  face(p.pic, p.name, x + 30, 1046, 28) +
+                  txt(x, 1100, p.name, 16, ink, 122) +
+                  txt(x, 1122, count(p.plays, "play"), 14, muted, 122, false)
+                );
+              })
+              .join("")
+          : ""),
     );
-  const collage = () => {
-    const games = rank.slice(0, 16),
-      cols = games.length <= 4 ? 2 : games.length <= 9 ? 3 : 4;
-    const step = 800 / cols;
-    const cells = games
-      .map((g, i) => {
-        const x = 54 + (i % cols) * step,
-          y = 205 + Math.floor(i / cols) * step,
-          side = step - 12;
-        return (
-          tile(x, y, side, i) +
-          round(x, y + side - 49, side, 49, panel, 0) +
-          txt(x + 9, y + side - 28, g.name, 16, ink, side - 12) +
-          txt(
-            x + 9,
-            y + side - 9,
-            count(g.plays, "play"),
-            13,
-            accent,
-            side - 12,
-            false,
-          )
-        );
-      })
-      .join("");
-    add(
-      "Game collage",
-      mast("Game collage") +
-        txt(54, 148, "The games we played", 57, ink) +
-        cells +
-        txt(
-          54,
-          1076,
-          "Top " + games.length + " of " + count(s.games, "game"),
-          30,
-          ink,
-        ) +
-        txt(54, 1115, "Ranked by primary plays", 19, muted),
-    );
-  };
   function slide(
     kicker: string,
     number: string,
     heading: string,
     detail: string,
+    art?: string,
   ) {
     const illustration =
+      art ??
       dice(799, 155, -14, 155, 5, accent, bg) +
-      dice(735, 310, 15, 168, 4, alt, bg);
+        dice(735, 310, 15, 168, 4, alt, bg);
     add(
       heading + " · " + number,
       mast(year + "   /   " + kicker) +
@@ -318,6 +342,7 @@ export function reportPages(r: Report, options: Options): Page[] {
           " · " +
           rank[0].minutes +
           " recorded minutes",
+        data(rank[0].pic) && cover(rank[0].pic, 770, 110, 236, 0),
       );
     const busiest = [...r.months].sort((a, b) => b.plays - a.plays)[0];
     if (r.months.length > 1 && busiest.plays >= 2)
@@ -333,6 +358,20 @@ export function reportPages(r: Report, options: Options): Page[] {
         count(r.groups[0].plays, "play"),
         r.groups[0].name,
         count(r.groups[0].games, "game") + " together",
+        r.groups[0].pics.some(data)
+          ? r.groups[0].pics
+              .slice(0, 4)
+              .map((pic, i, list) =>
+                face(
+                  pic,
+                  r.groups[0].name.split(" + ")[i] ?? "",
+                  1000 - (list.length - 1 - i) * 78,
+                  210 + (i % 2) * 70,
+                  50,
+                ),
+              )
+              .join("")
+          : undefined,
       );
     if (r.baseline?.plays && r.previous)
       slide(
@@ -342,125 +381,5 @@ export function reportPages(r: Report, options: Options): Page[] {
         count(r.baseline.plays, "play") + " · " + r.previous,
       );
   } else if (options.format === "Poster") poster();
-  else if (options.format === "Collage") collage();
-  else if (options.format === "Yearbook") {
-    poster();
-    for (let n = 0; n < r.months.length; n += 6) {
-      add(
-        "Months in review",
-        mast(year + "   /   Activity") +
-          txt(54, 149, "Months in review", 57, ink) +
-          r.months
-            .slice(n, n + 6)
-            .map((m, i) => {
-              const y = 202 + i * 153;
-              return (
-                round(54, y, 792, 135, panel) +
-                txt(76, y + 42, month(m.month), 31, accent) +
-                txt(
-                  76,
-                  y + 80,
-                  count(m.plays, "play") +
-                    "   /   " +
-                    count(m.games, "game") +
-                    "   /   " +
-                    m.minutes +
-                    " minutes",
-                  21,
-                  ink,
-                ) +
-                txt(
-                  76,
-                  y + 111,
-                  "Most played · " + m.top + " (" + m.times + ")",
-                  19,
-                  muted,
-                  740,
-                  false,
-                )
-              );
-            })
-            .join(""),
-      );
-    }
-    collage();
-  }
-  if (options.format === "Report" || options.format === "Yearbook") {
-    for (const table of r.tables) {
-      const limit =
-        options.format === "Yearbook"
-          ? 1
-          : Math.max(1, Math.ceil(table.rows.length / 18));
-      if (limit + pages.length > 80)
-        throw Error(
-          "PDF exceeds 80 pages. Narrow the period or select fewer sections.",
-        );
-      for (let n = 0; n < limit; n++)
-        add(
-          table.title + " · " + (n + 1),
-          mast(year ? year + "   /   Yearbook" : "Library report") +
-            txt(54, 149, table.title, 56, ink) +
-            tableBody(table, n * 18),
-        );
-    }
-  }
-  function tableBody(table: Table, start: number) {
-    const summary = table.title === "Summary";
-    const widths =
-      table.title === "Monthly"
-        ? [123, 86, 92, 115, 376]
-        : summary
-          ? table.columns.length === 4
-            ? [210, 234, 234, 114]
-            : [300, 492]
-          : table.title === "Play log"
-            ? table.columns.length === 5
-              ? [138, 201, 193, 98, 162]
-              : [138, 262, 282, 110]
-            : table.title === "Collection"
-              ? [460, 166, 166]
-              : [363, 98, 98, 120, 113];
-    const row = (values: (string | number)[], i: number) =>
-      values
-        .map((v, k) => {
-          const x = widths.slice(0, k).reduce((a, b) => a + b, 0);
-          const width = widths[k];
-          return txt(
-            63 + x,
-            246 + i * 45,
-            v,
-            i === 0 ? (summary && k ? 15 : 16) : 18,
-            i ? ink : accent,
-            width - 11,
-            !i,
-          );
-        })
-        .join("");
-    return (
-      txt(
-        54,
-        192,
-        table.rows.length
-          ? "Rows " +
-              (start + 1) +
-              "–" +
-              Math.min(start + 18, table.rows.length) +
-              " of " +
-              table.rows.length
-          : "No matching rows",
-        19,
-        muted,
-      ) +
-      row(table.columns, 0) +
-      table.rows
-        .slice(start, start + 18)
-        .map(
-          (values, i) =>
-            (i % 2 === 0 ? round(54, 262 + i * 45, 792, 43, panel, 6) : "") +
-            row(values, i + 1),
-        )
-        .join("")
-    );
-  }
   return pages;
 }
