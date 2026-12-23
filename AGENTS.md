@@ -15,3 +15,12 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Project docs
+
+Read the matching file before you change one of these areas. They hold the reasons that the code does not show. Keep them short, and update them with the change.
+
+- `docs/ANALYTICS.md`: rules for win rates, rankings, sessions and costs
+- `docs/BGG_INTEGRATION.md`: limits, credit and privacy for BoardGameGeek data
+- `docs/DESIGN_SYSTEM.md`: themes, components and where a feature goes
+- `docs/DEPLOYMENT.md`: Docker, Portainer, backup and restore
