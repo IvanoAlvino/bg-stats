@@ -12,7 +12,7 @@ export default function Failure({
   return (
     <div className="shell">
       <article className="col-span-full m-auto" role="alert">
-        <h1>BG Stats did not load</h1>
+        <h1>Game Night Atlas did not load</h1>
         <p>An error stopped the app. Your library is not changed.</p>
         <p className="flex gap-4 mt-4">
           <button className="link" onClick={() => retry()}>
