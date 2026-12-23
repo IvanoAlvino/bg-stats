@@ -27,6 +27,8 @@ A self-hosted web dashboard for your [BG Stats](https://www.bgstatsapp.com) data
 | ![Game library as a grid of illustrated cards](docs/screenshots/games.webp) | ![Figures and a table of games for one year](docs/screenshots/insights.webp) |
 | **Head-to-head** | **Reports** |
 | ![Results of each player against each opponent](docs/screenshots/head-to-head.webp) | ![First page of the yearly Wrapped report](docs/screenshots/reports.webp) |
+| **Play details** | **Cost statistics** |
+| ![Standings and score sheet of one play](docs/screenshots/play.webp) | ![Table of prices, plays, cost per play and cost per hour](docs/screenshots/costs.webp) |
 
 All screenshots show the built-in sample data. With your own library, the app can show the covers from BoardGameGeek.
 
