@@ -161,7 +161,6 @@ footer {
   font-size: 18px;
   line-height: 1.15;
 }
-.brand div,
 .profile i,
 .avatar,
 .metric-name span,
@@ -173,10 +172,10 @@ footer {
   border-radius: 10px;
   flex-shrink: 0;
 }
-.brand div {
-  color: var(--brand-ink);
-  background: linear-gradient(145deg, var(--brand-soft), var(--brand));
-  box-shadow: 0 3px 14px color-mix(in srgb, var(--brand) 23%, transparent);
+.logo {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
 }
 nav {
   margin-top: 22px;
