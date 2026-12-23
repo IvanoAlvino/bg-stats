@@ -10,7 +10,7 @@
 | --- | --- |
 | Environment | Docker Standalone managed by Portainer |
 | Stack method | Git repository |
-| Repository | `https://github.com/IvanoAlvino/bg-stats` |
+| Repository | `https://github.com/IvanoAlvino/game-night-atlas` |
 | Reference | `refs/heads/main` once the deployment files are present |
 | Compose path | `docker-compose.yml` at repository root |
 | Application | Build locally with `build: .` using the root Dockerfile |
@@ -46,7 +46,7 @@ Use Portainer's protected configuration facilities where available. Treat anyone
 ## First deployment
 
 1. Verify the selected Portainer version supports building a Compose service from a checked-out Git context on the selected Standalone endpoint. Check host CPU architecture, free storage, memory and port availability.
-2. Ensure the intended branch contains the root deployment files. In Portainer choose **Stacks → Add stack → Repository**. Set stack name `bg-stats`, repository, reference and Compose path as above. For private repositories configure read-only Git access through Portainer.
+2. Ensure the intended branch contains the root deployment files. In Portainer choose **Stacks → Add stack → Repository**. Set stack name `bg-stats` (keep this name on an existing stack, because the database volume depends on it), repository, reference and Compose path as above. For private repositories configure read-only Git access through Portainer.
 3. Set variables and review published ports, volume names and build context. Docker publishes the app on all host interfaces. Restrict the published port to trusted clients using Docker-aware firewall rules. Verify isolation from guest networks, WAN and unintended IPv6 routes.
 4. Deploy. Confirm a local build occurred, the database is healthy, migrations completed and the app reached readiness. Verify `/api/health/live` and `/api/health/ready` without exposing credentials. BGG availability is independent of readiness.
 5. On a new stack import a synthetic backup, change the theme and check totals. On an existing personal stack, check saved totals without replacing the library. Restart the stack and confirm persistence. Check an untrusted client cannot connect and the database has no published host port.

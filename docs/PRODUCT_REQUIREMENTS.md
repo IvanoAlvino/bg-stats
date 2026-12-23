@@ -1,4 +1,4 @@
-# BG Stats web companion
+# Game Night Atlas, a web companion for BG Stats
 
 **Planning baseline · single user · desktop first · English**
 
