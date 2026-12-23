@@ -1,7 +1,13 @@
 import { useMemo } from "react";
 import { sessions, timeline } from "@/domain/sessions";
-import { normalizeSearch, timestamp } from "@/domain/workspace";
-import { duration, Find, useExplorer, usePage } from "../explorer/shared";
+import { keyFor, normalizeSearch, timestamp } from "@/domain/workspace";
+import {
+  duration,
+  Find,
+  LinkTo,
+  useExplorer,
+  usePage,
+} from "../explorer/shared";
 import { Evidence } from "../analytics/shared";
 import { Art } from "../art";
 import { Trophy } from "lucide-react";
@@ -88,7 +94,11 @@ export function Sessions() {
                   : duration(s.elapsed) + " in total, with breaks"}
               </span>
             </div>
-            <p>{s.people.map((p) => p.name).join(", ")}</p>
+            <p className="session-people">
+              {s.people.map((p) => (
+                <LinkTo key={keyFor(p)} kind="players" item={p} />
+              ))}
+            </p>
             {s.rows.map(({ play, id, flags }) => (
               <div className="session-entry" key={id}>
                 <button onClick={() => open({ kind: "play", play })}>

@@ -20,10 +20,10 @@ import {
 } from "@/domain/layout";
 import { shiftDay, utilization } from "@/domain/analytics";
 import { memories } from "@/domain/activity";
-import type { Filters } from "@/domain/workspace";
+import { isLight, type Filters } from "@/domain/workspace";
 import { Art } from "../art";
 import { PlayerAvatar } from "../avatar";
-import { metricColors, metricIcons } from "../metric-style";
+import { metricColor, metricIcons } from "../metric-style";
 import { GameList, Plays, Spark } from "./rows";
 import type { BoardProps, Population } from "./index";
 
@@ -35,8 +35,7 @@ const Trend = dynamic(() => import("../trend"), {
     </div>
   ),
 });
-const icons = metricIcons,
-  colors = metricColors;
+const icons = metricIcons;
 type TileProps = { widget: Widget; population: Population; board: BoardProps };
 function valueText(key: Metric, n: number | null, p: Preferences) {
   if (n === null) return "—";
@@ -74,7 +73,7 @@ function Figure({
   const { value, note, rows } = s.metrics[k];
   const prev = s.previous?.metrics[k];
   const Icon = icons[k],
-    color = colors[k],
+    color = metricColor(k, isLight(prefs.theme)),
     name = w.title || titles[k];
   const points =
     k === "plays" || k === "games" || k === "minutes" || k === "players"
@@ -750,11 +749,7 @@ export function Tile(props: TileProps) {
                 open({ kind: who ? "players" : "locations", item }, s.filters)
               }
             >
-              {who ? (
-                <PlayerAvatar player={item} />
-              ) : (
-                <MapPin size={16} />
-              )}
+              {who ? <PlayerAvatar player={item} /> : <MapPin size={16} />}
               <span>{item.name}</span>
               {count} {count === 1 ? "play" : "plays"}
             </button>

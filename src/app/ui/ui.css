@@ -213,7 +213,8 @@
   z-index: 20;
   top: calc(100% + 6px);
   left: 0;
-  min-width: 420px;
+  min-width: min(420px, 100vw - 16px);
+  max-width: calc(100vw - 16px);
   max-height: min(560px, 70dvh);
   overflow: auto;
   border: 1px solid var(--border);
@@ -221,45 +222,76 @@
   background: var(--surface);
   box-shadow: 0 12px 32px rgb(0 0 0 / 0.28);
 }
-.table-select-menu table {
+/* Not enough room to the right: align with the right edge of the button. */
+.table-select-menu.flip {
+  left: auto;
+  right: 0;
+}
+.table-select-list {
+  display: table;
   width: 100%;
   border-collapse: collapse;
   font-size: 13px;
   white-space: nowrap;
 }
-.table-select-menu th {
+.table-select-head,
+.table-select-list [role="option"] {
+  display: table-row;
+}
+.table-select-head > span,
+.table-select-list [role="option"] > span {
+  display: table-cell;
+  padding: 0 14px;
+  height: 42px;
+  vertical-align: middle;
+  color: var(--muted);
+}
+.table-select-list [role="option"] > span.choice-icon {
+  display: table-cell;
+}
+.table-select-list .choice-icon > * {
+  display: inline-block;
+  vertical-align: middle;
+  margin-right: 6px;
+}
+.table-select-head > span {
   position: sticky;
   top: 0;
-  padding: 8px 14px;
+  height: 34px;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
-  color: var(--muted);
   font-weight: 500;
-  text-align: left;
 }
-.table-select-menu td {
-  padding: 0 14px;
-  height: 42px;
-  color: var(--muted);
-}
-.table-select-menu th:not(:first-child),
-.table-select-menu td:not(:first-child) {
+.table-select-head > span:not(:first-child),
+.table-select-list [role="option"] > span:not(:first-child) {
   text-align: right;
 }
-.table-select-menu td:first-child {
-  padding: 0;
+.table-select-list [role="option"] {
+  cursor: pointer;
 }
-.table-select-menu td button {
-  width: 100%;
-  height: 42px;
-  padding: 0 14px;
-  text-align: left;
+.table-select-list [role="option"] > span:first-child {
   color: var(--text);
   font-weight: 550;
 }
-.table-select-menu tr:hover,
-.table-select-menu tr.picked {
+.table-select-list [role="option"]:hover,
+.table-select-list [role="option"].picked {
   background: var(--active);
+}
+.table-select-list [role="option"]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.table-select-search {
+  display: block;
+  width: calc(100% - 16px);
+  margin: 8px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
 }
 .table-select-tabs {
   display: flex;
@@ -333,4 +365,42 @@
   height: 20px;
   border-radius: 50%;
   object-fit: cover;
+}
+
+/* The data of a chart as a table (ui/chart-table.tsx), closed by default. */
+.chart-table {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.chart-table summary {
+  width: fit-content;
+  cursor: pointer;
+  border-radius: 4px;
+}
+.chart-table table {
+  margin-top: 8px;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.chart-table caption {
+  text-align: left;
+  padding-bottom: 4px;
+}
+.chart-table th,
+.chart-table td {
+  padding: 4px 16px 4px 0;
+  text-align: left;
+  font-weight: 400;
+}
+.chart-table td {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The players of a session, each a link with the picture. */
+.session-people {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
 }

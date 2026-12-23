@@ -10,6 +10,11 @@ export type Column<T> = {
   className?: string;
 };
 
+type Order = { label: string; descending: boolean };
+// The order of each table, by name. A table that shows again (for example
+// after Back from a detail page) starts with the order it had.
+const orders = new Map<string, Order>();
+
 /**
  * The table of the application. A click on a column header sorts the rows,
  * a second click reverses the order. The first column is the row header.
@@ -36,7 +41,11 @@ export function DataTable<T>({
   pinned?: readonly T[];
   className?: string;
 }) {
-  const [order, setOrder] = useState<{ label: string; descending: boolean }>();
+  const [order, keep] = useState(() => orders.get(name));
+  const setOrder = (next: Order) => {
+    orders.set(name, next);
+    keep(next);
+  };
   // A table can change its columns. An order of a column that is gone is off.
   const column = columns.find((c) => c.label === order?.label && c.sort);
   const arrange = (list: readonly T[]) =>

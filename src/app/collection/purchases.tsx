@@ -8,6 +8,7 @@ import {
   type Edition,
 } from "@/domain/collection";
 import { dateText, emptyFilters, normalizeSearch } from "@/domain/workspace";
+import { TableSelect } from "../ui/select";
 import { Evidence, Table } from "../analytics/shared";
 import {
   Find,
@@ -101,16 +102,30 @@ export function Copies({ data }: Props) {
     <article>
       <div className="toolbar">
         <Find placeholder="Find a game or edition" />
-        <Select
-          name="Copy group"
+        <TableSelect
+          label="Show"
           value={group}
-          choices={Object.keys(groups)}
+          tabs={[
+            {
+              name: "Show",
+              choices: Object.keys(groups).map((v) => ({ value: v, label: v })),
+            },
+          ]}
           set={(copyGroup) => update({ copyGroup })}
         />
-        <Select
-          name="Sort copies"
+        <TableSelect
+          sort
+          label="Sort by"
           value={sort}
-          choices={[...sortChoices[costList]]}
+          tabs={[
+            {
+              name: "Sort by",
+              choices: sortChoices[costList].map((v) => ({
+                value: v,
+                label: v,
+              })),
+            },
+          ]}
           set={(collectionSort) => {
             rememberSort(costList, collectionSort);
             update({ collectionSort });

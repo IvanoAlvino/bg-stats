@@ -38,36 +38,41 @@ export function useGame(choices: Play[]) {
   const matching = new Set(plays.map((p) => p.game.id));
   const fallback = pinned ?? games.find((g) => matching.has(g.id)) ?? games[0];
   const gameId = view.analysisGame ?? fallback?.id;
+  const outside =
+    gameId !== undefined && !games.some((g) => g.id === gameId)
+      ? [
+          {
+            value: String(gameId),
+            label:
+              library.games?.find((g) => g.id === gameId)?.name ??
+              "Outside filters",
+          },
+        ]
+      : [];
   const picker = (
-    <label className="field-inline">
-      Game
-      <select
-        aria-label="Game"
-        value={gameId ?? ""}
-        onChange={(e) =>
-          update({
-            analysisGame: Number(e.target.value),
-            scorePlayers: undefined,
-            scoreBoard: undefined,
-            scoreVariant: undefined,
-            scoreExpansion: undefined,
-            ratingPlayer: undefined,
-          })
-        }
-      >
-        {games.map((g) => (
-          <option key={g.id} value={g.id}>
-            {g.name}
-          </option>
-        ))}
-        {gameId !== undefined && !games.some((g) => g.id === gameId) && (
-          <option value={gameId}>
-            {library.games?.find((g) => g.id === gameId)?.name ??
-              "Outside filters"}
-          </option>
-        )}
-      </select>
-    </label>
+    <TableSelect
+      label="Game"
+      value={String(gameId ?? "")}
+      tabs={[
+        {
+          name: "Game",
+          choices: [
+            ...games.map((g) => ({ value: String(g.id), label: g.name })),
+            ...outside,
+          ],
+        },
+      ]}
+      set={(v) =>
+        update({
+          analysisGame: Number(v),
+          scorePlayers: undefined,
+          scoreBoard: undefined,
+          scoreVariant: undefined,
+          scoreExpansion: undefined,
+          ratingPlayer: undefined,
+        })
+      }
+    />
   );
   return { gameId, picker };
 }
