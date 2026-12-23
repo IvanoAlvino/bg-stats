@@ -6,6 +6,11 @@ A self-hosted web dashboard for your [BG Stats](https://www.bgstatsapp.com) data
 
 > Unofficial hobby project. Not affiliated with BG Stats or BoardGameGeek.
 
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/home-light.webp">
+  <img src="docs/screenshots/home-dark.webp" alt="Home page with key figures, an activity chart, the most played games and a calendar of plays">
+</picture>
+
 ## Features
 
 - **Dashboard** with widgets that you can arrange
@@ -14,6 +19,18 @@ A self-hosted web dashboard for your [BG Stats](https://www.bgstatsapp.com) data
 - **Collection**: use of your games, costs and cost per play
 - **Discover**: suggestions for what to play or buy
 - **Reports**: PDF, PNG, Excel and CSV
+
+## Screenshots
+
+| Games | Insights |
+| --- | --- |
+| ![Game library as a grid of illustrated cards](docs/screenshots/games.webp) | ![Figures and a table of games for one year](docs/screenshots/insights.webp) |
+| **Head-to-head** | **Reports** |
+| ![Results of each player against each opponent](docs/screenshots/head-to-head.webp) | ![First page of the yearly Wrapped report](docs/screenshots/reports.webp) |
+| **Play details** | **Cost statistics** |
+| ![Standings and score sheet of one play](docs/screenshots/play.webp) | ![Table of prices, plays, cost per play and cost per hour](docs/screenshots/costs.webp) |
+
+All screenshots show the built-in sample data. With your own library, the app can show the covers from BoardGameGeek.
 
 ## Quick start
 
