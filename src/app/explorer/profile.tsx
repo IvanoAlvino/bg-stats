@@ -22,7 +22,7 @@ import { Evidence, Meter, useFormat } from "../analytics/shared";
 import { DataTable, type Column } from "../ui/table";
 import { EmptyState, SectionTabs, StatRow } from "../ui";
 import { profileSections } from "../use-navigation";
-import { AvatarEditor } from "../avatar";
+import { AvatarEditor, PlayerName } from "../avatar";
 import { LinkTo, HistoryList, duration, useExplorer } from "./shared";
 
 export function Ranking({
@@ -184,7 +184,7 @@ function PlayerOpponents({
                   })
                 }
               >
-                {o.name}
+                <PlayerName player={o} />
               </button>
             ),
           },
@@ -257,9 +257,7 @@ export function Profile({
           </i>
         )}
         <div className="flex-1">
-          <h2>
-            {player ? "Player" : "Location"}
-          </h2>
+          <h2>{player ? "Player" : "Location"}</h2>
           {first && last && (
             <p>
               {dateText(first.date, prefs)} – {dateText(last.date, prefs)}

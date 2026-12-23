@@ -37,7 +37,7 @@ import {
 import { duration, LinkTo, Switch, useExplorer } from "../explorer/shared";
 import { EmptyState } from "../ui";
 import { Spark } from "../board/rows";
-import { metricColors, metricIcons } from "../metric-style";
+import { metricColor, metricIcons } from "../metric-style";
 import { DataTable } from "../ui/table";
 import { Evidence, Meter } from "./shared";
 
@@ -231,7 +231,7 @@ function Figures({
     <div className="o-figures">
       {cards.map((c) => {
         const Icon = metricIcons[c.key],
-          color = metricColors[c.key];
+          color = metricColor(c.key, isLight(prefs.theme));
         const body = (
           <>
             <span className="metric-name">

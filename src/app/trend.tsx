@@ -4,6 +4,7 @@ import { LineChart } from "echarts/charts";
 import { GridComponent, TooltipComponent } from "echarts/components";
 import { SVGRenderer } from "echarts/renderers";
 import { useEffect, useRef } from "react";
+import { ChartTable } from "./ui/chart-table";
 
 use([LineChart, GridComponent, TooltipComponent, SVGRenderer]);
 
@@ -28,6 +29,18 @@ export default function Trend({
   pick: (index: number) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  // The chart is made again only when its data changes, not on each render
+  // of the parent, so an open tooltip stays.
+  const latest = useRef(pick);
+  latest.current = pick;
+  const signature = JSON.stringify([
+    labels,
+    points,
+    unit,
+    name,
+    compare,
+    theme,
+  ]);
   useEffect(() => {
     const el = ref.current!;
     const chart = init(el, null, { renderer: "svg" });
@@ -133,7 +146,7 @@ export default function Trend({
       ],
     });
     chart.on("click", "series.line", ({ seriesIndex, dataIndex }) => {
-      if (!seriesIndex) pick(dataIndex);
+      if (!seriesIndex) latest.current(dataIndex);
     });
     const watcher = new ResizeObserver(() => chart.resize());
     watcher.observe(el);
@@ -141,25 +154,20 @@ export default function Trend({
       watcher.disconnect();
       chart.dispose();
     };
-  }, [labels, points, unit, name, compare, theme, pick]);
+    // The signature holds all the values that the chart reads.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [signature]);
   return (
     <>
       <div className="trend" aria-hidden ref={ref} />
-      {/* The box hides the table. A table does not obey the 1px width itself. */}
-      <div className="sr-only">
-        <table>
-          <caption>{unit} over time</caption>
-          <tbody>
-            {labels.map((v, i) => (
-              <tr key={v}>
-                <th>{v}</th>
-                <td>{points[i] ?? "—"}</td>
-                {compare && <td>{compare.points[i] ?? "—"}</td>}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <ChartTable
+        caption={unit + " over time"}
+        pick={pick}
+        rows={labels.map((v, i) => ({
+          label: v,
+          values: compare ? [points[i], compare.points[i]] : [points[i]],
+        }))}
+      />
     </>
   );
 }

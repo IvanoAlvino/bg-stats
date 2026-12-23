@@ -93,9 +93,18 @@ export default function Dashboard({
   const [temp, setTemp] = useState<Library>();
   const library = temp ?? saved?.library ?? demo;
   const [modal, setModal] = useState<"open" | "details">();
-  const { view, update, navigate, reset, open, inspect } = useNavigation(
-    library.sample,
-  );
+  // A browser-only preview keeps nothing after a reload, so it has no memory.
+  const { view, update, navigate, reset, open, inspect, resumed } =
+    useNavigation(
+      library.sample,
+      temp
+        ? undefined
+        : {
+            stamp: saved ? saved.info.importedAt : "sample",
+            find: (kind, key) =>
+              catalog(library)[kind].find((item) => keyFor(item) === key),
+          },
+    );
   const { page, filters, target } = view;
   const [prefs, setPrefs] = useState(initialPrefs);
   const { collapsed } = prefs;
@@ -182,7 +191,8 @@ export default function Dashboard({
   // Start with the period selected last. Only a period that exists now counts.
   const restored = useRef(false);
   useEffect(() => {
-    if (restored.current) return;
+    // A reload that restored the view also restored its period.
+    if (restored.current || resumed.current) return;
     restored.current = true;
     const period = storedPeriod();
     if (

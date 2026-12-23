@@ -1,10 +1,19 @@
-import type { Options, Section as ReportSection } from "@/domain/report-options";
+import type {
+  Options,
+  Section as ReportSection,
+} from "@/domain/report-options";
 import type { Choices } from "@/domain/discovery";
 import type { Usage } from "@/domain/collection";
 import { useEffect, useRef, useState } from "react";
 import type { Play, Player } from "@/domain/preview";
 import type { LibraryTab } from "@/domain/explorer";
-import { emptyFilters, type Dimension, type Filters } from "@/domain/workspace";
+import {
+  emptyFilters,
+  filtersSchema,
+  keyFor,
+  type Dimension,
+  type Filters,
+} from "@/domain/workspace";
 import type { Selection } from "@/domain/overview";
 import { listOf, storedSort } from "./sort-memory";
 
@@ -149,10 +158,77 @@ const start = (sample: boolean): View => ({
   index: 0,
 });
 
+// The view of the tab, kept in session storage so that a reload shows the
+// same page. It holds keys, not records: `find` gets the record again.
+export type Memory = {
+  /** Identifies the library. A view of a different library is not used. */
+  stamp: string;
+  find: (kind: Dimension, key: string) => Player | undefined;
+};
+const store = "bg-stats:view:1";
+type Kept = {
+  stamp: string;
+  view: Partial<View>;
+  target?: { kind: Dimension; key: string; copy?: string };
+  scroll: number;
+};
+function keep(stamp: string, view: View) {
+  // A pop-up and a list of picked plays hold records. They do not stay.
+  const { target, popup: _popup, drill: _drill, ...rest } = view;
+  const kept: Kept = {
+    stamp,
+    view: rest,
+    target:
+      target && target.kind !== "play"
+        ? { kind: target.kind, key: keyFor(target.item), copy: target.copy }
+        : undefined,
+    scroll: window.scrollY,
+  };
+  try {
+    window.sessionStorage.setItem(store, JSON.stringify(kept));
+  } catch {
+    // Storage can be off or full. The view then does not survive a reload.
+  }
+}
+function recall(memory: Memory, sample: boolean) {
+  try {
+    const kept: Kept = JSON.parse(
+      window.sessionStorage.getItem(store) ?? "null",
+    );
+    if (!kept || kept.stamp !== memory.stamp || !kept.view?.page) return;
+    const filters = filtersSchema.safeParse(kept.view.filters);
+    const base = { ...start(sample), ...kept.view };
+    if (!filters.success) base.filters = start(sample).filters;
+    if (!kept.target) return { view: base as View, scroll: kept.scroll };
+    const item = memory.find(kept.target.kind, kept.target.key);
+    // The record is gone: show the list of the page.
+    if (!item)
+      return {
+        view: { ...base, ...enter(base.page), expandedCopy: undefined } as View,
+        scroll: 0,
+      };
+    return {
+      view: {
+        ...base,
+        target: { kind: kept.target.kind, item, copy: kept.target.copy },
+      } as View,
+      scroll: kept.scroll,
+    };
+  } catch {
+    return;
+  }
+}
+
 // Only an opaque index enters browser history. In particular a browser-only
 // preview must never put search terms or record identifiers in the URL.
-export function useNavigation(sample: boolean) {
+export function useNavigation(sample: boolean, memory?: Memory) {
   const [view, setView] = useState(() => start(sample));
+  /** True when a reload restored the view of the tab. */
+  const resumed = useRef(false);
+  // The restored view, until it shows. Before that, nothing goes to storage:
+  // the start view must not replace the kept view.
+  const pending = useRef<View>(undefined);
+  const stamp = memory?.stamp;
   const views = useRef(new Map<number, { view: View; scroll: number }>());
   const current = useRef(0);
   const sequence = useRef(0);
@@ -169,6 +245,13 @@ export function useNavigation(sample: boolean) {
       requestAnimationFrame(() => window.scrollTo(0, record.scroll));
     };
     window.addEventListener("popstate", back);
+    const kept = memory && recall(memory, sample);
+    if (kept) {
+      resumed.current = true;
+      pending.current = kept.view;
+      setView(kept.view);
+      requestAnimationFrame(() => window.scrollTo(0, kept.scroll));
+    }
     return () => {
       window.removeEventListener("popstate", back);
       history.scrollRestoration = previous;
@@ -178,9 +261,17 @@ export function useNavigation(sample: boolean) {
     const remember = () =>
       views.current.set(current.current, { view, scroll: window.scrollY });
     remember();
+    // The scroll position goes to storage when the page goes away.
+    const leave = () => stamp !== undefined && keep(stamp, view);
+    if (pending.current === view) pending.current = undefined;
+    if (!pending.current) leave();
     window.addEventListener("scroll", remember);
-    return () => window.removeEventListener("scroll", remember);
-  }, [view]);
+    window.addEventListener("pagehide", leave);
+    return () => {
+      window.removeEventListener("scroll", remember);
+      window.removeEventListener("pagehide", leave);
+    };
+  }, [view, stamp]);
 
   function navigate(
     page: Page,
@@ -266,5 +357,5 @@ export function useNavigation(sample: boolean) {
       from,
     });
   }
-  return { view, update, navigate, reset, open, inspect };
+  return { view, update, navigate, reset, open, inspect, resumed };
 }

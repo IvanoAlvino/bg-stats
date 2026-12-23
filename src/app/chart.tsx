@@ -1,4 +1,5 @@
 "use client";
+import { ChartTable } from "./ui/chart-table";
 import { init, use } from "echarts/core";
 import { BarChart, PieChart } from "echarts/charts";
 import { GridComponent, TooltipComponent } from "echarts/components";
@@ -120,20 +121,11 @@ export function Bars({
   return (
     <>
       <div className="trend" aria-hidden ref={ref} />
-      {/* The box hides the table. A table does not obey the 1px width itself. */}
-      <div className="sr-only">
-        <table>
-          <caption>{name}</caption>
-          <tbody>
-            {bars.map((b) => (
-              <tr key={b.title}>
-                <th>{b.title}</th>
-                <td>{b.text}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <ChartTable
+        caption={name}
+        pick={pick}
+        rows={bars.map((b) => ({ label: b.title, values: [b.text] }))}
+      />
     </>
   );
 }
