@@ -1,4 +1,4 @@
-# bg-stats
+# Game Night Atlas
 
 A self-hosted web dashboard for your [BG Stats](https://www.bgstatsapp.com) data. Export your library from the app as JSON, import it here, and explore your plays, games and players in a browser.
 
@@ -18,8 +18,8 @@ A self-hosted web dashboard for your [BG Stats](https://www.bgstatsapp.com) data
 You need Docker with Compose.
 
 ```sh
-git clone https://github.com/IvanoAlvino/bg-stats.git
-cd bg-stats
+git clone https://github.com/IvanoAlvino/game-night-atlas.git
+cd game-night-atlas
 cp .env.example .env   # set POSTGRES_PASSWORD
 docker compose up --build -d --wait
 ```
@@ -34,7 +34,7 @@ To deploy with Portainer, or to back up and restore, see the [deployment guide](
 ## Import your data
 
 1. Make a full JSON export in BG Stats. Only exports from the Android app, version 6.15.1, are verified.
-2. In bg-stats, choose **Open backup → Import to server** and select the file.
+2. In Game Night Atlas, choose **Open backup → Import to server** and select the file.
 3. Review the summary and confirm.
 
 Each import replaces the previous library, but keeps your settings and dashboards. To look at a file without sending it to the server, choose **Browser only**.

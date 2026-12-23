@@ -157,6 +157,10 @@ footer {
   height: 85px;
   padding-left: 9px;
 }
+.brand b {
+  font-size: 18px;
+  line-height: 1.15;
+}
 .brand div,
 .profile i,
 .avatar,
@@ -680,10 +684,11 @@ dialog p {
     gap: 6px;
   }
   .topline::before {
-    content: "BG Stats";
+    content: "Game Night Atlas";
     font-weight: 700;
     color: var(--text);
     font-size: 17px;
+    line-height: 1.15;
   }
   h1 {
     font-size: 24px;

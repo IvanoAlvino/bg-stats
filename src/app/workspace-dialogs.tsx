@@ -285,7 +285,7 @@ export function SettingsDialog({
 }
 
 // Settings › BoardGameGeek data. The user downloads the rank file from BGG
-// (sign-in required) and uploads it here; bg-stats never contacts BGG.
+// (sign-in required) and uploads it here; the app never contacts BGG.
 function RankUpload({ prefs }: { prefs: Preferences }) {
   const [status, setStatus] = useState<RankStatus>();
   const [file, setFile] = useState<File>();

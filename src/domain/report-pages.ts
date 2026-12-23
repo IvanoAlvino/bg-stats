@@ -222,7 +222,7 @@ export function reportPages(
     });
   };
   const mast = (section: string) =>
-    txt(54, 63, "BG STATS    /    " + section.toUpperCase(), 20, accent);
+    txt(54, 63, "GAME NIGHT ATLAS    /    " + section.toUpperCase(), 20, accent);
   const { stats: s, rank } = r;
   const metrics = [
     [s.plays, "PLAYS"],

@@ -268,7 +268,7 @@ export default function Dashboard({
             <div>
               <Dices size={26} />
             </div>
-            <b>BG Stats</b>
+            <b>Game Night Atlas</b>
           </div>
           <nav>
             {pages.map(([name, Icon]) => (

@@ -9,7 +9,7 @@ import "./collection/style.css";
 import "./ui/ui.css";
 
 export const metadata = {
-  title: "BG Stats · Board game dashboard",
+  title: "Game Night Atlas · Board game dashboard",
   description: "Explore your tabletop play history privately.",
   robots: { index: false, follow: false },
 };
