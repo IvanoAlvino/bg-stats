@@ -2,7 +2,7 @@
 
 [Product requirements and document index](PRODUCT_REQUIREMENTS.md) · [Architecture](ARCHITECTURE.md) · [Deployment](DEPLOYMENT.md)
 
-**Status** — milestones 1 through 7, local discovery in milestone 8, Activity in milestone 9, and [Reports in milestone 11](../README.md#reports) are implemented. Goals (milestone 10) were implemented and then removed from the application. Remote BGG enrichment is implemented behind `BGG_ENABLED` and `BGG_API_TOKEN`; a live lookup and the terms still need a manual [check](BGG_INTEGRATION.md). Milestone 12, Release review, is next.
+**Status** — milestones 1 through 7, local discovery in milestone 8, Activity in milestone 9, and Reports in milestone 11 are implemented. Goals (milestone 10) were implemented and then removed from the application. Remote BGG enrichment is implemented behind `BGG_ENABLED` and `BGG_API_TOKEN`; a live lookup and the terms still need a manual [check](BGG_INTEGRATION.md). Milestone 12, Release review, is next.
 
 ## Delivery sequence
 
