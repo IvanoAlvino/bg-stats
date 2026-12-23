@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { PlayerName } from "../avatar";
-import { replay } from "@/domain/ratings";
+import { conservative, replay } from "@/domain/ratings";
+import Trend from "../trend";
 import type { Play } from "@/domain/preview";
 import { dateText } from "@/domain/workspace";
 import { useExplorer, Switch } from "../explorer/shared";
@@ -28,6 +29,44 @@ function RatingChange({
       {up ? "+" : "−"}
       {shown}
     </span>
+  );
+}
+
+// The rating after each rated play, oldest first. The rating is the
+// conservative score of the leaderboard: mean minus three uncertainties.
+function RatingLine({
+  changes,
+}: {
+  changes: { play: Play; after: { mu: number; sigma: number } }[];
+}) {
+  const { prefs, open } = useExplorer();
+  const seen = new Map<string, number>();
+  // Two plays on one day need different labels.
+  const labels = changes.map((c) => {
+    const day = dateText(c.play.date, prefs);
+    const n = (seen.get(day) ?? 0) + 1;
+    seen.set(day, n);
+    return n > 1 ? day + " (" + n + ")" : day;
+  });
+  if (changes.length < 2) return null;
+  return (
+    <>
+      <p>
+        Rating after each play, oldest to newest. Select a point to open its
+        play.
+      </p>
+      <div className="score-line">
+        <Trend
+          labels={labels}
+          points={changes.map(
+            (c) => Math.round(conservative(c.after) * 10) / 10,
+          )}
+          unit="Rating"
+          theme={prefs.theme}
+          pick={(i) => open({ kind: "play", play: changes[i].play })}
+        />
+      </div>
+    </>
   );
 }
 
@@ -240,6 +279,7 @@ export default function Rankings({ gameId }: { gameId?: number }) {
       {selected && (
         <article>
           <h2>{selected.player.name} · rating history</h2>
+          <RatingLine changes={selected.changes} />
           <DataTable
             name="Rating history"
             rows={[...selected.changes].reverse()}
