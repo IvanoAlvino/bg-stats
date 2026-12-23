@@ -79,7 +79,7 @@ npm run dev
 
 Run `npm test` and `npm run typecheck` before you commit.
 
-More documentation: [architecture](docs/ARCHITECTURE.md) · [import format](docs/IMPORT_FORMAT.md) · [calculation rules](docs/ANALYTICS.md) · [design system](docs/DESIGN_SYSTEM.md)
+More documentation: [calculation rules](docs/ANALYTICS.md) · [design system](docs/DESIGN_SYSTEM.md)
 
 ## License
 
