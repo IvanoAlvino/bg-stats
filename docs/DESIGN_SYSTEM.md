@@ -27,7 +27,7 @@ Use locally served Geist Sans, with tabular figures and selective Geist Mono for
 
 ## Shell and navigation
 
-- The logo is a hexagonal game tile with a moon and a compass star. In the sidebar it uses the brand colors of the theme (`src/app/logo.tsx`). The browser tab icon has fixed colors (`src/app/icon.svg`, with `favicon.ico` and `apple-icon.png` made from it). If you change the shapes, change all four files.
+- The logo is a map pin with a die. In the sidebar it uses the brand colors of the theme (`src/app/logo.tsx`). The browser tab icon has fixed colors (`src/app/icon.svg`, with `favicon.ico` and `apple-icon.png` made from it). If you change the shapes, change all four files.
 - Collapsible sidebar with seven main pages: **Home**, **Plays** (history, sessions), **Games** (library, library statistics, cost statistics), **Players** (directory, rankings, groups), **Locations**, **Insights** (overview, head-to-head, co-op, conditions) and **Discover** (play, buy, designers). **Reports** and **Settings** sit in the bottom group. The tab list for each page is in `sections` in `src/app/use-navigation.ts`.
 - One place for each question. An entity page (game, player, location) answers questions about that entity. **Insights** answers questions across entities. Do not add a top-level page for a new feature: add a tab to the page that owns the data.
 - Entity pages belong to their list page in the sidebar. A game page highlights **Games**. A player page highlights **Players**. A location page highlights **Locations**. A play page highlights **Plays**.

@@ -1,11 +1,19 @@
-// The app logo: a hexagonal game tile with a moon and a compass star. It uses
-// the colors of the theme. icon.svg has the same shapes with fixed colors.
+const pips = [
+  [25.5, 18.5],
+  [38.5, 18.5],
+  [32, 25],
+  [25.5, 31.5],
+  [38.5, 31.5],
+];
+
+// The app logo: a map pin with a die. It uses the colors of the theme.
+// icon.svg has the same shapes with fixed colors.
 export function Logo() {
   return (
     <svg className="logo" viewBox="0 0 64 64" aria-hidden="true">
       <defs>
         <linearGradient
-          id="logo-tile"
+          id="logo-pin"
           x1="12"
           y1="6"
           x2="52"
@@ -17,15 +25,14 @@ export function Logo() {
         </linearGradient>
       </defs>
       <path
-        d="M32 6L54.5 19V45L32 58L9.5 45V19Z"
-        fill="url(#logo-tile)"
-        stroke="url(#logo-tile)"
-        strokeWidth="8"
-        strokeLinejoin="round"
+        d="M32 61C24 50 9 40 9 25A23 23 0 0 1 55 25C55 40 40 50 32 61Z"
+        fill="url(#logo-pin)"
       />
-      <g fill="var(--brand-ink)">
-        <path d="M28.12 17.1A17 17 0 1 0 46.46 38.26A14 14 0 0 1 28.12 17.1Z" />
-        <path d="M40 16L42.1 23.4L49.5 25.5L42.1 27.6L40 35L37.9 27.6L30.5 25.5L37.9 23.4Z" />
+      <rect x="19" y="12" width="26" height="26" rx="6" fill="var(--brand-ink)" />
+      <g fill="var(--brand)">
+        {pips.map(([x, y]) => (
+          <circle key={x + "," + y} cx={x} cy={y} r="2.9" />
+        ))}
       </g>
     </svg>
   );
