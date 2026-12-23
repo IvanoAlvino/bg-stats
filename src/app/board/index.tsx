@@ -30,7 +30,12 @@ import {
   type Compare,
   type Size,
 } from "@/domain/layout";
-import { comparisonBounds, firstPlays, measures } from "@/domain/analytics";
+import {
+  comparisonBounds,
+  firstPlays,
+  inProgress,
+  measures,
+} from "@/domain/analytics";
 import { Editor } from "./editor";
 import { Tile } from "./tiles";
 
@@ -84,7 +89,11 @@ function population(
   const { prefs, today, all, library } = props;
   const bounds = dateBounds(filters, today, prefs.weekStart);
   const rows = all.filter((p) => matchesPlay(p, filters, bounds));
-  const prev = comparisonBounds(bounds, filters.period, comparison);
+  const prev = comparisonBounds(bounds, filters.period, comparison, today);
+  // A year in progress shows the days to date, as its baseline does.
+  const shown = inProgress(bounds, filters.period, today)
+    ? { ...bounds, end: today }
+    : bounds;
   const previous = prev ? all.filter((p) => matchesPlay(p, filters, prev)) : [];
   const span = (b?: { start?: string; end?: string }) =>
     b?.start && b.end
@@ -99,7 +108,7 @@ function population(
     series: series(rows, bounds),
     comparison,
     range,
-    currentRange: span(bounds),
+    currentRange: span(shown),
     names: periodNames(filters.period, comparison, bounds, prev),
     previous: prev
       ? {

@@ -215,3 +215,16 @@ test("play result names the winners", () => {
   );
   assert.equal(playResult({ ...p, winners: [] }), undefined);
 });
+test("a play that starts while a longer play of the session is in progress stays in the session", () => {
+  const result = run([
+    play("a", "2025-03-01 19:00:00", { minutes: 180 }),
+    play("b", "2025-03-01 19:10:00", { minutes: 10 }),
+    play("c", "2025-03-01 21:05:00"),
+  ]);
+  assert.equal(result.sessions.length, 1);
+});
+test("a malformed time gives a play without a start and does not throw", () => {
+  const result = run([play("a", "2025-03-01 xx")]);
+  assert.equal(result.sessions.length, 1);
+  assert.equal(result.sessions[0].rows[0].start, undefined);
+});

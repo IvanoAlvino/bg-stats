@@ -1,5 +1,12 @@
 import { MapPin } from "lucide-react";
-import { type Dimension, dateText, numberText } from "@/domain/workspace";
+import {
+  type Dimension,
+  dateText,
+  emptyFilters,
+  keyFor,
+  numberText,
+} from "@/domain/workspace";
+import { yearRows, type YearRow } from "@/domain/profile";
 import {
   byFrequency,
   totals,
@@ -22,7 +29,7 @@ import { Evidence, Meter, useFormat } from "../analytics/shared";
 import { DataTable, type Column } from "../ui/table";
 import { EmptyState, SectionTabs, StatRow } from "../ui";
 import { profileSections } from "../use-navigation";
-import { AvatarEditor } from "../avatar";
+import { AvatarEditor, PlayerName } from "../avatar";
 import { LinkTo, HistoryList, duration, useExplorer } from "./shared";
 
 export function Ranking({
@@ -184,7 +191,7 @@ function PlayerOpponents({
                   })
                 }
               >
-                {o.name}
+                <PlayerName player={o} />
               </button>
             ),
           },
@@ -207,6 +214,78 @@ function PlayerOpponents({
             cell: (r) => <Meter rate={r.m.rate} />,
           },
         ]}
+      />
+    </article>
+  );
+}
+
+// The plays of each year. The number of plays opens the plays of that year.
+function Years({
+  item,
+  kind,
+  history,
+}: {
+  item: Player;
+  kind: Exclude<Dimension, "games">;
+  history: Play[];
+}) {
+  const { prefs, inspect } = useExplorer(),
+    { percent } = useFormat();
+  const player = kind === "players";
+  const rows = yearRows(history, player ? item : undefined);
+  // One year says nothing more than the figures above.
+  if (rows.length < 2) return null;
+  const columns: Column<YearRow>[] = [
+    { label: "Year", sort: (r) => r.year, cell: (r) => r.year },
+    {
+      label: "Plays",
+      sort: (r) => r.plays.length,
+      cell: (r) => (
+        <button
+          className="link"
+          title={"Show the plays of " + r.year}
+          onClick={() =>
+            inspect(item.name + " · " + r.year, r.plays, {
+              ...emptyFilters(r.year),
+              [kind]: [keyFor(item)],
+            })
+          }
+        >
+          {numberText(r.plays.length, prefs)}
+        </button>
+      ),
+    },
+    { label: "Games", sort: (r) => r.games, cell: (r) => r.games },
+    {
+      label: "Playtime",
+      sort: (r) => r.minutes,
+      cell: (r) => (r.minutes ? duration(r.minutes) : "—"),
+    },
+    ...(player
+      ? ([
+          {
+            label: "Win rate",
+            sort: (r) => r.result?.rate,
+            cell: (r) =>
+              r.result?.rate === undefined ? (
+                "—"
+              ) : (
+                <span title={winsText(r.result.wins, r.result.resolved)}>
+                  {percent(r.result.rate)}
+                </span>
+              ),
+          },
+        ] satisfies Column<YearRow>[])
+      : []),
+  ];
+  return (
+    <article>
+      <h2>By year</h2>
+      <DataTable
+        name={"By year · " + kind}
+        columns={columns}
+        rows={rows}
+        rowKey={(r) => r.year}
       />
     </article>
   );
@@ -257,9 +336,7 @@ export function Profile({
           </i>
         )}
         <div className="flex-1">
-          <h2>
-            {player ? "Player" : "Location"}
-          </h2>
+          <h2>{player ? "Player" : "Location"}</h2>
           {first && last && (
             <p>
               {dateText(first.date, prefs)} – {dateText(last.date, prefs)}
@@ -303,6 +380,7 @@ export function Profile({
             </div>
             <HistoryList items={history.slice(0, 5)} />
           </article>
+          <Years item={item} kind={kind} history={history} />
           <div className="profile-pair">
             <Ranking
               title="Games played"

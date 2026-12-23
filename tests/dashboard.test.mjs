@@ -147,6 +147,24 @@ test("comparisons clamp leap days, keep custom periods inclusive and mark partia
   );
   assert.equal(prior("All time", "2025-01-01"), undefined);
 });
+test("a year in progress compares with the same days of the year before", () => {
+  const bounds = dateBounds(emptyFilters("2026"), "2026-03-15", "Monday");
+  for (const mode of ["Previous period", "Last year"])
+    assert.deepEqual(comparisonBounds(bounds, "2026", mode, "2026-03-15"), {
+      start: "2025-01-01",
+      end: "2025-03-15",
+    });
+  const leap = dateBounds(emptyFilters("2024"), "2024-02-29", "Monday");
+  assert.deepEqual(
+    comparisonBounds(leap, "2024", "Previous period", "2024-02-29"),
+    { start: "2023-01-01", end: "2023-02-28" },
+  );
+  const past = dateBounds(emptyFilters("2025"), "2026-03-15", "Monday");
+  assert.deepEqual(
+    comparisonBounds(past, "2025", "Previous period", "2026-03-15"),
+    { start: "2024-01-01", end: "2024-12-31" },
+  );
+});
 test("layout edits are immutable, independent per screen, and require valid references and visible widgets", () => {
   const d = initialDashboard().data;
   const layout = d.layouts[0];

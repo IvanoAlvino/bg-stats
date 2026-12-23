@@ -1,6 +1,6 @@
 import dynamic from "next/dynamic";
 import { useEffect, useRef } from "react";
-import { MapPin, ChevronRight } from "lucide-react";
+import { MapPin, ChevronLeft, ChevronRight } from "lucide-react";
 import { SectionTabs } from "../ui";
 import { PlayerAvatar } from "../avatar";
 import { TableSelect } from "../ui/select";
@@ -8,12 +8,15 @@ import { enter, sections } from "../use-navigation";
 import { listOf, rememberSort } from "../sort-memory";
 import {
   catalog,
+  dateText,
   keyFor,
   matchesPlay,
   normalizeSearch,
   numberText,
 } from "@/domain/workspace";
 import { byFrequency, totals, type Play } from "@/domain/preview";
+import { directoryRows } from "@/domain/profile";
+import { winsText } from "@/domain/analytics";
 import { LibraryView } from "./library";
 import { PlayDetails } from "./play";
 import { Profile } from "./profile";
@@ -203,19 +206,24 @@ function Directory({ kind }: { kind: "players" | "locations" }) {
   const { view, library, plays, open, prefs, update } = useExplorer();
   const people = kind === "players";
   const get = (p: Play) => (people ? p.players : p.place ? [p.place] : []);
-  const frequency = new Map(
-    byFrequency(plays, get).map((r) => [r.item.id, r.count]),
-  );
   // Only records with plays in the filters show.
-  const items = catalog(library)[kind].filter(
-    (item) =>
-      normalizeSearch(item.name).includes(normalizeSearch(view.query)) &&
-      frequency.has(item.id),
+  const items = directoryRows(
+    plays,
+    catalog(library)[kind],
+    get,
+    people,
+  ).filter(
+    (row) =>
+      normalizeSearch(row.item.name).includes(normalizeSearch(view.query)) &&
+      row.plays.length,
   );
   if (view.sort === "Most plays")
-    items.sort(
-      (a, b) => (frequency.get(b.id) ?? 0) - (frequency.get(a.id) ?? 0),
-    );
+    items.sort((a, b) => b.plays.length - a.plays.length);
+  if (view.sort === "Last played")
+    items.sort((a, b) => (b.last ?? "").localeCompare(a.last ?? ""));
+  // A player without a resolved play is last.
+  if (view.sort === "Win rate")
+    items.sort((a, b) => (b.result?.rate ?? -1) - (a.result?.rate ?? -1));
   const { rows, pager } = usePage(items);
   return (
     <article>
@@ -230,6 +238,10 @@ function Directory({ kind }: { kind: "players" | "locations" }) {
               name: "Sort by",
               choices: [
                 { value: "Most plays", label: "Most plays first" },
+                { value: "Last played", label: "Last played first" },
+                ...(people
+                  ? [{ value: "Win rate", label: "Highest win rate first" }]
+                  : []),
                 { value: "Name", label: "Name (A–Z)" },
               ],
             },
@@ -245,7 +257,7 @@ function Directory({ kind }: { kind: "players" | "locations" }) {
       </div>
       {!items.length && <NoRows>No matching {kind}.</NoRows>}
       <div className="games directory">
-        {rows.map((item) => (
+        {rows.map(({ item, plays: list, games, last, result }) => (
           <button key={item.id} onClick={() => open({ kind, item })}>
             {people ? (
               <PlayerAvatar player={item} />
@@ -255,7 +267,21 @@ function Directory({ kind }: { kind: "players" | "locations" }) {
               </i>
             )}
             <strong className="flex-1 text-left truncate">{item.name}</strong>
-            {numberText(frequency.get(item.id) ?? 0, prefs)} plays
+            <span className="directory-facts">
+              {result?.rate !== undefined && (
+                <span title={winsText(result.wins, result.resolved)}>
+                  {Math.round(result.rate * 100)}% won
+                </span>
+              )}
+              <span>
+                {numberText(games, prefs)} {games === 1 ? "game" : "games"}
+              </span>
+              {last && <span>Last {dateText(last, prefs)}</span>}
+              <span>
+                {numberText(list.length, prefs)}{" "}
+                {list.length === 1 ? "play" : "plays"}
+              </span>
+            </span>
             <ChevronRight size={16} />
           </button>
         ))}
@@ -314,6 +340,13 @@ export function PlayPopup(props: ExplorerProps & { play: Play }) {
   useEffect(() => {
     ref.current?.scrollTo(0, 0);
   }, [props.play]);
+  // The plays of the page, newest first. The pop-up steps through them
+  // when its play is one of them.
+  const at = props.plays.findIndex((p) => p.uuid === props.play.uuid);
+  const newer = at > 0 ? props.plays[at - 1] : undefined,
+    older = at >= 0 ? props.plays[at + 1] : undefined;
+  // A step replaces the play of the pop-up. Back still closes the pop-up.
+  const step = (play?: Play) => play && props.update({ popup: play });
   return (
     <Context.Provider value={props}>
       <dialog
@@ -327,12 +360,42 @@ export function PlayPopup(props: ExplorerProps & { play: Play }) {
         onClick={(event) => {
           if (event.target === event.currentTarget) history.back();
         }}
+        onKeyDown={(event) => {
+          const el = event.target as HTMLElement;
+          if (
+            el.closest("input, textarea, select, [role=listbox]") ||
+            event.altKey ||
+            event.ctrlKey ||
+            event.metaKey
+          )
+            return;
+          if (event.key === "ArrowLeft") step(newer);
+          if (event.key === "ArrowRight") step(older);
+        }}
       >
         <PlayDetails
           key={props.play.uuid}
           play={props.play}
           close={() => history.back()}
         />
+        {(newer || older) && (
+          <nav className="popup-steps" aria-label="Other plays">
+            <button
+              className="link"
+              disabled={!newer}
+              onClick={() => step(newer)}
+            >
+              <ChevronLeft size={16} /> Newer play
+            </button>
+            <button
+              className="link"
+              disabled={!older}
+              onClick={() => step(older)}
+            >
+              Older play <ChevronRight size={16} />
+            </button>
+          </nav>
+        )}
       </dialog>
     </Context.Provider>
   );

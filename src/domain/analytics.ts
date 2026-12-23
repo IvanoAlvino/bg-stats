@@ -17,12 +17,20 @@ function shiftMonth(day: string, months: number) {
   date.setUTCDate(Math.min(original, date.getUTCDate()));
   return date.toISOString().slice(0, 10);
 }
+// A year in progress ends today for a comparison: the baseline is the same
+// days of the year before, not the full year.
+export function inProgress({ start, end }: Bounds, period: string, today = "") {
+  return /^\d{4}$/.test(period) && start <= today && today < end;
+}
 export function comparisonBounds(
   { start, end }: Bounds,
   period: string,
   comparison: Compare,
+  today?: string,
 ): Bounds | undefined {
   if (!start || !end || comparison === "Off") return;
+  if (inProgress({ start, end }, period, today))
+    return { start: shiftMonth(start, -12), end: shiftMonth(today!, -12) };
   if (comparison === "Last year")
     return { start: shiftMonth(start, -12), end: shiftMonth(end, -12) };
   if (/^\d{4}$/.test(period))

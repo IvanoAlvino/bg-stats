@@ -1,6 +1,6 @@
 import type { Game, Play, Player } from "./preview";
 import { hCore } from "./analytics.ts";
-import { appearances, contest, groupBy, summary } from "./contests.ts";
+import { contest, groupBy, individual, summary } from "./contests.ts";
 import { days, months, periodStart, shift, weekday } from "./activity.ts";
 import { dateText, keyFor, type Preferences } from "./workspace.ts";
 
@@ -240,9 +240,9 @@ export type PlayerRow = {
   rate?: number;
 };
 // One row for each named player, most plays first. Wins and the win rate use
-// the resolved competitive plays only, as on the other Insights tabs.
+// the resolved individual competitive plays only, as on the player page.
 export function playerRows(plays: Play[]): PlayerRow[] {
-  const results = groupBy(appearances(plays.map(contest)), (r) =>
+  const results = groupBy(individual(plays.map(contest)), (r) =>
     keyFor(r.member.player),
   );
   const groups = new Map<string, { player: Player; plays: Play[] }>();
