@@ -211,10 +211,6 @@ export function ImportDialog({
             Saved {timestamp(info.importedAt, prefs)} · {prefs.timeZone}
           </p>
           <SummaryPanel prefs={prefs} summary={info.summary} />
-          <p>
-            Discover uses your local library. Live BoardGameGeek access is
-            disabled.
-          </p>
         </>
       ) : review && pending ? (
         <>

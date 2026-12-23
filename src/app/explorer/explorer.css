@@ -1918,3 +1918,29 @@ dialog.play-popup .identity {
   color: var(--accent);
   background: color-mix(in srgb, var(--accent) 16%, transparent);
 }
+
+/* Directory rows: short facts between the name and the arrow. */
+.directory-facts {
+  display: flex;
+  flex: none;
+  gap: 14px;
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+@media (max-width: 740px) {
+  /* A phone shows only the number of plays. */
+  .directory-facts > span:not(:last-child) {
+    display: none;
+  }
+}
+/* Newer and older play at the end of the play pop-up. */
+.popup-steps {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 4px 0;
+}
+.popup-steps button:disabled {
+  visibility: hidden;
+}

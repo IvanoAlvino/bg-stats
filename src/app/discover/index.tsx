@@ -7,6 +7,7 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import { useExplorer, Find, Select, usePage } from "../explorer/shared";
+import { TableSelect } from "../ui/select";
 import { Evidence } from "../analytics/shared";
 import { Art } from "../art";
 import { catalog, normalizeSearch } from "@/domain/workspace";
@@ -305,10 +306,18 @@ function Recommendations({
           {matches.length} {matches.length === 1 ? "match" : "matches"}
         </strong>
         <Find placeholder="Find a game or designer" />
-        <Select
-          name="Random selection"
+        <TableSelect
+          label="Random selection"
           value={weighted ? "Weighted" : "Uniform"}
-          choices={["Uniform", "Weighted"]}
+          tabs={[
+            {
+              name: "Random selection",
+              choices: ["Uniform", "Weighted"].map((v) => ({
+                value: v,
+                label: v,
+              })),
+            },
+          ]}
           set={(value) => update({ weighted: value === "Weighted" })}
         />
         <button

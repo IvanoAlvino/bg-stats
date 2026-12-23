@@ -1,5 +1,5 @@
 import { effectiveFilters } from "@/domain/layout";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { X } from "lucide-react";
 import { type Play } from "@/domain/preview";
 import {
@@ -192,6 +192,55 @@ export function FilterDialog({
   );
 }
 
+// A field with a list of suggestions: typed letters find the item, and a
+// selected or fully typed name adds it to the filter.
+function Add({
+  kind,
+  choices,
+  placeholder,
+  disabled,
+  add,
+}: {
+  kind: string;
+  choices: { key: string; name: string }[];
+  placeholder: string;
+  disabled: boolean;
+  add: (key: string) => void;
+}) {
+  const [text, setText] = useState("");
+  const id = useId();
+  const find = (name: string) =>
+    choices.find((c) => c.name.toLowerCase() === name.trim().toLowerCase());
+  return (
+    <>
+      <input
+        type="text"
+        autoComplete="off"
+        list={id}
+        value={text}
+        placeholder={placeholder}
+        disabled={disabled}
+        data-kind={kind}
+        onChange={(e) => {
+          const item = find(e.target.value);
+          if (item) {
+            add(item.key);
+            setText("");
+          } else setText(e.target.value);
+        }}
+        onKeyDown={(e) => {
+          // Enter must not send the form of the dialog.
+          if (e.key === "Enter") e.preventDefault();
+        }}
+      />
+      <datalist id={id}>
+        {choices.map((c) => (
+          <option key={c.key} value={c.name} />
+        ))}
+      </datalist>
+    </>
+  );
+}
 export function Conditions({
   draft,
   change,
@@ -232,31 +281,21 @@ export function Conditions({
             <div key={kind}>
               <label>
                 {labels[kind]}
-                <select
-                  value=""
-                  disabled={!choices.length || selected.length >= 100}
-                  onChange={(e) => {
-                    if (e.target.value)
-                      change({ [kind]: [...selected, e.target.value] });
-                  }}
-                >
-                  <option value="">
-                    {!choices.length
+                <Add
+                  kind={kind}
+                  choices={choices
+                    .map((item) => ({ key: keyFor(item), name: item.name }))
+                    .filter((item) => !selected.includes(item.key))}
+                  placeholder={
+                    !choices.length
                       ? "None recorded"
                       : selected.length
                         ? "Add another…"
-                        : "Any"}
-                  </option>
-                  {choices.map((item) => (
-                    <option
-                      key={keyFor(item)}
-                      value={keyFor(item)}
-                      disabled={selected.includes(keyFor(item))}
-                    >
-                      {item.name}
-                    </option>
-                  ))}
-                </select>
+                        : "Any · type to find"
+                  }
+                  disabled={!choices.length || selected.length >= 100}
+                  add={(key) => change({ [kind]: [...selected, key] })}
+                />
               </label>
               {!!selected.length && (
                 <div className="chips">
