@@ -1,3 +1,5 @@
+<img src="src/app/icon.svg" alt="" width="80">
+
 # Game Night Atlas
 
 A self-hosted web dashboard for your [BG Stats](https://www.bgstatsapp.com) data. Export your library from the app as JSON, import it here, and explore your plays, games and players in a browser.

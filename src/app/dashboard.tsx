@@ -10,7 +10,6 @@ import {
   History,
   UsersRound,
   Settings2,
-  Dices,
   CalendarDays,
   ChevronDown,
   ArrowRight,
@@ -23,6 +22,7 @@ import {
   MapPin,
 } from "lucide-react";
 import ThemeMenu from "./theme-menu";
+import { Logo } from "./logo";
 import { Face } from "./avatar";
 import type { Correction } from "@/domain/sessions";
 import { demo } from "@/domain/sample";
@@ -265,9 +265,7 @@ export default function Dashboard({
       >
         <aside>
           <div className="brand">
-            <div>
-              <Dices size={26} />
-            </div>
+            <Logo />
             <b>Game Night Atlas</b>
           </div>
           <nav>
