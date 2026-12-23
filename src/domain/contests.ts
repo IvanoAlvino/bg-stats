@@ -32,9 +32,15 @@ export function chronological(plays: Play[], timeZone: string) {
   const rows = plays
     .filter((p) => !p.ignored)
     .map((play) => {
-      const raw = play.originalDate ?? play.date;
-      const zoned = /(?:Z|[+-]\d\d:\d\d)$/.test(raw);
-      const date = new Date(raw.replace(" ", "T") + (zoned ? "" : "Z"));
+      let raw = play.originalDate ?? play.date;
+      let zoned = /(?:Z|[+-]\d\d:\d\d)$/.test(raw);
+      let date = new Date(raw.replace(" ", "T") + (zoned ? "" : "Z"));
+      // A time that does not parse: keep the day.
+      if (isNaN(date.getTime())) {
+        raw = raw.slice(0, 10);
+        zoned = false;
+        date = new Date(raw + "T00:00Z");
+      }
       const stamp = zoned
         ? format.format(date).replace(",", ".")
         : date.toISOString().slice(0, -1).replace("T", " ");

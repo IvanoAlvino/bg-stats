@@ -51,6 +51,7 @@ import { SearchDialog, SettingsDialog } from "./workspace-dialogs";
 import { FilterDialog, periodOptions } from "./filter-dialog";
 import { rememberPeriod, storedPeriod } from "./period-memory";
 import { ImportDialog } from "./import-dialog";
+import { Boundary } from "./ui/boundary";
 import type { LastImport } from "@/domain/import";
 import { Board } from "./board";
 import { Covers } from "./art";
@@ -478,61 +479,76 @@ export default function Dashboard({
                 </button>
               </div>
             )}
-            {page !== "Home" ? (
-              <Explorer {...explorerProps} />
-            ) : !library.plays.length ? (
-              <article>
-                <h2>No active plays</h2>
-                <p>Your library is saved. Open another backup to replace it.</p>
-                <button className="link mt-4" onClick={() => setModal("open")}>
-                  Open backup <ArrowRight />
-                </button>
-              </article>
-            ) : (
-              <Board
-                state={temp ? previewBoard : board}
-                commit={temp ? setPreviewBoard : setBoard}
-                scope={temp ? "local" : library.sample ? "sample" : "saved"}
-                library={library}
-                all={activePlays}
-                filters={filters}
-                items={items}
-                prefs={prefs}
-                years={years}
-                today={today}
-                open={open}
-                inspect={(title, rows, selection) => {
-                  // The plays of the full selection need no list of
-                  // picked plays: the filters show them.
-                  const b = dateBounds(selection, today, prefs.weekStart);
-                  const n = activePlays.filter((p) =>
-                    matchesPlay(p, selection, b),
-                  ).length;
-                  if (rows.length === n)
-                    navigate("Plays", undefined, "All", undefined, selection);
-                  else inspect(title, rows, selection, "Home");
-                }}
-                show={(page, selection, extra, tab) =>
-                  navigate(page, undefined, tab, undefined, selection, extra)
-                }
-                collection={(selection) =>
-                  navigate("Games", undefined, "All", undefined, selection, {
-                    section: "Library statistics",
-                  })
-                }
-                // The win rate of each game is on the player page of the
-                // owner of the library.
-                insights={(selection) => {
-                  if (library.me)
-                    open(
-                      { kind: "players", item: library.me },
-                      selection,
-                      "Games",
-                    );
-                }}
-                clear={() => apply(emptyFilters())}
-              />
-            )}
+            <Boundary
+              at={[
+                page,
+                view.section,
+                target?.kind,
+                target &&
+                  (target.kind === "play" ? target.play.uuid : target.item.id),
+              ].join("/")}
+            >
+              {page !== "Home" ? (
+                <Explorer {...explorerProps} />
+              ) : !library.plays.length ? (
+                <article>
+                  <h2>No active plays</h2>
+                  <p>
+                    Your library is saved. Open another backup to replace it.
+                  </p>
+                  <button
+                    className="link mt-4"
+                    onClick={() => setModal("open")}
+                  >
+                    Open backup <ArrowRight />
+                  </button>
+                </article>
+              ) : (
+                <Board
+                  state={temp ? previewBoard : board}
+                  commit={temp ? setPreviewBoard : setBoard}
+                  scope={temp ? "local" : library.sample ? "sample" : "saved"}
+                  library={library}
+                  all={activePlays}
+                  filters={filters}
+                  items={items}
+                  prefs={prefs}
+                  years={years}
+                  today={today}
+                  open={open}
+                  inspect={(title, rows, selection) => {
+                    // The plays of the full selection need no list of
+                    // picked plays: the filters show them.
+                    const b = dateBounds(selection, today, prefs.weekStart);
+                    const n = activePlays.filter((p) =>
+                      matchesPlay(p, selection, b),
+                    ).length;
+                    if (rows.length === n)
+                      navigate("Plays", undefined, "All", undefined, selection);
+                    else inspect(title, rows, selection, "Home");
+                  }}
+                  show={(page, selection, extra, tab) =>
+                    navigate(page, undefined, tab, undefined, selection, extra)
+                  }
+                  collection={(selection) =>
+                    navigate("Games", undefined, "All", undefined, selection, {
+                      section: "Library statistics",
+                    })
+                  }
+                  // The win rate of each game is on the player page of the
+                  // owner of the library.
+                  insights={(selection) => {
+                    if (library.me)
+                      open(
+                        { kind: "players", item: library.me },
+                        selection,
+                        "Games",
+                      );
+                  }}
+                  clear={() => apply(emptyFilters())}
+                />
+              )}
+            </Boundary>
             <footer>
               {temp ? (
                 <>
