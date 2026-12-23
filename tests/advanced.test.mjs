@@ -387,3 +387,25 @@ test("average time ignores plays without a duration and groups by player count",
   assert.equal(rows[0].averageWinning, 55);
   assert.equal(rows[1].averageWinning, 90);
 });
+test("the Insights player table counts individual plays only, as the player page does", async () => {
+  const { playerRows } = await import("../src/domain/overview.ts");
+  const team = play("t", [1, 1, 2, 2], { teams: true });
+  team.results.forEach((r, i) => (r.team = i < 2 ? "X" : "Y"));
+  const rows = playerRows([team, play("a", [2, 1])]);
+  const red = rows.find((r) => r.player.name === "Red");
+  assert.equal(red.plays.length, 2);
+  assert.equal(red.wins, 0);
+  assert.equal(red.rate, 0);
+  const yellow = rows.find((r) => r.player.name === "Yellow");
+  assert.equal(yellow.wins, undefined);
+  assert.equal(yellow.rate, undefined);
+});
+test("a malformed time falls back to the day and does not throw", () => {
+  const bad = play("x", [1, 2], { date: "2026-01-01 xx" });
+  const rows = chronological([play("a", [1, 2]), bad], "UTC");
+  assert.deepEqual(
+    rows.map((r) => r.play.uuid),
+    ["a", "x"],
+  );
+  assert.equal(rows[1].imprecise, true);
+});

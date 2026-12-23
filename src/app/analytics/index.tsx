@@ -6,7 +6,7 @@ import {
   contest,
   groupBy,
   summary,
-  appearances,
+  individual,
   type Appearance,
   type Contest,
 } from "@/domain/contests";
@@ -123,7 +123,7 @@ function Conditions({
     view.breakdown && view.breakdown in dimensions
       ? view.breakdown
       : "Starting player";
-  const data = appearances(contests);
+  const data = individual(contests);
   const people = [
     ...new Map(data.map((r) => [r.member.player.id, r.member.player])).values(),
   ];

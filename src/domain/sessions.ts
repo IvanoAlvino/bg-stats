@@ -29,7 +29,12 @@ function clock(play: Play, zone: string) {
       start: instant.epochMilliseconds,
     };
   }
-  const local = Temporal.PlainDateTime.from(iso);
+  let local: Temporal.PlainDateTime;
+  try {
+    local = Temporal.PlainDateTime.from(iso);
+  } catch {
+    return { stamp: raw.slice(0, 10), issue: "Start time not readable" };
+  }
   const stamp = local.toString();
   try {
     return {
@@ -97,6 +102,8 @@ export function sessions(entries: Entry[], corrections: Correction[]) {
   const excluded: Play[] = [];
   const groups: SessionRow[][] = [];
   let previous: Entry | undefined;
+  // The latest known end of the plays in the current session.
+  let reach: number | undefined;
   for (const entry of entries) {
     const { id, play, start, issue } = entry;
     const manual = decisions.get(id);
@@ -122,7 +129,9 @@ export function sessions(entries: Entry[], corrections: Correction[]) {
       );
     let joins = false;
     if (prior && previous?.start !== undefined && start !== undefined) {
-      const gap = (start - previous.start) / 60000 - prior.minutes;
+      const ended = previous.start + prior.minutes * 60000;
+      reach = Math.max(reach ?? ended, ended);
+      const gap = (start - reach) / 60000;
       if (start === previous.start) flags.push("Same start time");
       joins = shared && gap <= 90;
       if (joins && !prior.minutes) flags.push("Gap estimated from start");
@@ -137,7 +146,10 @@ export function sessions(entries: Entry[], corrections: Correction[]) {
         orphaned.delete(manual);
       } else flags.push("Join needs review");
     }
-    if (!joins) groups.push([]);
+    if (!joins) {
+      groups.push([]);
+      reach = undefined;
+    }
     groups.at(-1)!.push({ ...entry, previous: prior, flags, manual });
     previous = entry;
   }
