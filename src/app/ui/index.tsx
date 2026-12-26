@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
 
 // Shared building blocks. Every page uses these, so a stat, a tab strip or an
@@ -17,9 +17,25 @@ export function SectionTabs({
   set: (v: string) => void;
   children?: ReactNode;
 }) {
+  const strip = useRef<HTMLDivElement>(null);
+  // On a phone the tabs scroll sideways. Keep the selected tab in view.
+  useEffect(() => {
+    const box = strip.current!;
+    const tab = box.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (tab)
+      box.scrollLeft +=
+        tab.getBoundingClientRect().left -
+        box.getBoundingClientRect().left -
+        (box.clientWidth - tab.offsetWidth) / 2;
+  }, [selected]);
   return (
     <div className="section-bar">
-      <div className="tabs section-tabs" role="group" aria-label={name}>
+      <div
+        className="tabs section-tabs"
+        role="group"
+        aria-label={name}
+        ref={strip}
+      >
         {options.map((option) => (
           <button
             key={option}

@@ -5,6 +5,7 @@ import type { Summary, Review, LastImport } from "@/domain/import";
 import { localExplorer } from "@/domain/explorer";
 import { normalize } from "@/domain/import";
 import { preview, type Library } from "@/domain/preview";
+import { useSheetDrag } from "./ui/modal";
 
 import {
   timestamp,
@@ -108,6 +109,7 @@ export function ImportDialog({
   onLocal: (lib: Library) => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const drag = useSheetDrag(() => !busy && onClose());
   const [pending, setPending] = useState<{ file: File; review: Review }>();
   const [busy, setBusy] = useState(false);
   const [local, setLocal] = useState(false);
@@ -199,7 +201,7 @@ export function ImportDialog({
         if (!busy) onClose();
       }}
     >
-      <div className="heading">
+      <div className="heading" {...drag}>
         <h2>{title}</h2>
         <button aria-label="Close" disabled={busy} onClick={onClose}>
           <X size={20} />

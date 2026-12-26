@@ -12,7 +12,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { Modal } from "../workspace-dialogs";
+import { Modal } from "../ui/modal";
 import { FilterDialog } from "../filter-dialog";
 import { chips } from "@/domain/workspace";
 import {

@@ -14,7 +14,7 @@ import { Switch, duration, useExplorer } from "../explorer/shared";
 import { Table2 } from "lucide-react";
 import { TableSelect } from "../ui/select";
 import { DataTable, type Column } from "../ui/table";
-import { Modal } from "../workspace-dialogs";
+import { Modal } from "../ui/modal";
 import Trend from "../trend";
 import { Evidence, Person, useFormat } from "./shared";
 

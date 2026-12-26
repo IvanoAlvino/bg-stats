@@ -2,13 +2,7 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 
 import {
-  ChartNoAxesCombined,
-  LayoutDashboard,
   NotepadText,
-  LibraryBig,
-  Compass,
-  History,
-  UsersRound,
   Settings2,
   CalendarDays,
   ChevronDown,
@@ -19,7 +13,6 @@ import {
   SlidersHorizontal,
   Search,
   ArrowLeft,
-  MapPin,
 } from "lucide-react";
 import ThemeMenu from "./theme-menu";
 import { Logo } from "./logo";
@@ -51,22 +44,21 @@ import { SearchDialog, SettingsDialog } from "./workspace-dialogs";
 import { FilterDialog, periodOptions } from "./filter-dialog";
 import { rememberPeriod, storedPeriod } from "./period-memory";
 import { ImportDialog } from "./import-dialog";
+import { pages } from "./pages";
+import { MorePanel, TabBar } from "./mobile-nav";
+import { ContextPill, ContextSheet } from "./context-sheet";
 import { Boundary } from "./ui/boundary";
 import type { LastImport } from "@/domain/import";
 import { Board } from "./board";
 import { Covers } from "./art";
 import { initialDashboard, type Snapshot } from "@/domain/layout";
-// Main pages answer questions about the library. Utility pages produce
-// output or change settings, so they sit apart at the bottom.
-const pages = [
-  ["Home", LayoutDashboard],
-  ["Plays", History],
-  ["Games", LibraryBig],
-  ["Players", UsersRound],
-  ["Locations", MapPin],
-  ["Insights", ChartNoAxesCombined],
-  ["Discover", Compass],
-] as const;
+// The title in the sticky bar of a phone. The name is the heading below it.
+const targetNames = {
+  games: "Game",
+  players: "Player",
+  locations: "Location",
+  play: "Play",
+};
 const pageNotes: Partial<Record<Page, string>> = {
   Plays: "Every recorded play, by list or game night.",
   Games: "Your library, how much you use it and what it cost.",
@@ -114,7 +106,7 @@ export default function Dashboard({
   const [previewBoard, setPreviewBoard] = useState(initialDashboard);
 
   const [panel, setPanel] = useState<
-    "search" | "settings" | "filters" | "custom"
+    "search" | "settings" | "filters" | "custom" | "context" | "more"
   >();
   const close = () => setPanel(undefined);
   useEffect(() => {
@@ -247,6 +239,18 @@ export default function Dashboard({
     }
   }
   const editor = { prefs, save, saving, close };
+  const source = library.sample
+    ? "Sample data"
+    : temp
+      ? "Local preview"
+      : "My library";
+  // A tap on the page that shows now goes to its top, as in other phone apps.
+  function go(next: Page) {
+    close();
+    if (next === page && !target && !view.drill)
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    else navigate(next);
+  }
   const explorerProps: ExplorerProps = {
     localCorrections: localCorrections,
     setLocalCorrections: setLocalCorrections,
@@ -323,18 +327,31 @@ export default function Dashboard({
                 <strong className="truncate block">
                   {library.me?.name || "Guest"}
                 </strong>
-                <small>
-                  {library.sample
-                    ? "Sample data"
-                    : temp
-                      ? "Local preview"
-                      : "My library"}
-                </small>
+                <small>{source}</small>
               </span>
             </button>
           </div>
         </aside>
         <main>
+          <div className="mobile-bar">
+            {target || view.drill ? (
+              <button aria-label="Back" onClick={() => history.back()}>
+                <ArrowLeft />
+              </button>
+            ) : (
+              <Logo />
+            )}
+            <strong>{target ? targetNames[target.kind] : page}</strong>
+            {/* The Board adds its edit button here (see the Board). */}
+            <div id="bar-actions" />
+            {!ownControls && target?.kind !== "play" && (
+              <ContextPill
+                filters={filters}
+                count={active.length}
+                open={() => setPanel("context")}
+              />
+            )}
+          </div>
           <div className="topline">
             <button
               aria-label="Toggle sidebar"
@@ -386,7 +403,7 @@ export default function Dashboard({
           </div>
           <div className="content">
             {error && <p role="alert">{error}</p>}
-            <header>
+            <header className={target ? "entity-header" : "page-header"}>
               <div>
                 {(target || view.drill) && (
                   <button className="link" onClick={() => history.back()}>
@@ -471,7 +488,7 @@ export default function Dashboard({
               </div>
             )}
             {target?.kind !== "play" && !ownControls && !!active.length && (
-              <div className="chips active-filters">
+              <div className="chips active-filters filter-chips">
                 {active.map(({ label, clear }, i) => (
                   <button
                     key={i}
@@ -582,6 +599,12 @@ export default function Dashboard({
             </footer>
           </div>
         </main>
+        <TabBar
+          page={page}
+          go={go}
+          search={() => setPanel("search")}
+          more={() => setPanel("more")}
+        />
         {view.popup && <PlayPopup {...explorerProps} play={view.popup} />}
         {modal && (
           <ImportDialog
@@ -603,6 +626,37 @@ export default function Dashboard({
             {...editor}
             connected={connected}
             revision={temp ? undefined : saved?.info.revision}
+          />
+        )}
+        {panel === "more" && (
+          <MorePanel
+            page={page}
+            me={library.me}
+            source={source}
+            theme={prefs.theme}
+            saving={saving}
+            go={go}
+            profile={() => library.me && choose("players", library.me)}
+            pickTheme={(theme) => void toggle({ theme })}
+            settings={() => setPanel("settings")}
+            backup={() => {
+              close();
+              setModal("open");
+            }}
+            close={close}
+          />
+        )}
+        {panel === "context" && (
+          <ContextSheet
+            filters={filters}
+            years={years}
+            active={active}
+            plays={plays.length}
+            prefs={prefs}
+            apply={apply}
+            custom={() => setPanel("custom")}
+            more={() => setPanel("filters")}
+            close={close}
           />
         )}
         {panel === "search" && (

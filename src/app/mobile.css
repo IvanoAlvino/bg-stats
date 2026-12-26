@@ -1,0 +1,379 @@
+/* The phone design: bars, bottom panels and touch sizes. The phone rules of
+   one page are in the CSS file of that page. The media queries are the same
+   as in ui/use-phone.ts. */
+.mobile-bar,
+.tab-bar {
+  display: none;
+}
+
+/* The bars: phones, tablets and phones in landscape. */
+@media (max-width: 760px), (max-width: 1000px) and (pointer: coarse) {
+  .shell {
+    --bar: calc(52px + env(safe-area-inset-top));
+    /* The space that the floating bar uses at the end of the page. */
+    --dock: calc(84px + env(safe-area-inset-bottom));
+    -webkit-tap-highlight-color: transparent;
+  }
+  .shell aside,
+  .shell .topline,
+  .shell .page-header > div:last-child,
+  .shell .entity-header > div:last-child,
+  .shell .entity-header .link,
+  .shell .entity-header p,
+  .shell .filter-chips,
+  .shell .desktop-only {
+    display: none;
+  }
+  .mobile-bar {
+    position: sticky;
+    top: 0;
+    z-index: 25;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: var(--bar);
+    padding: env(safe-area-inset-top) max(16px, env(safe-area-inset-right)) 0
+      max(16px, env(safe-area-inset-left));
+    background: color-mix(in srgb, var(--bg) 86%, transparent);
+    backdrop-filter: blur(16px) saturate(1.4);
+  }
+  .mobile-bar .logo {
+    width: 28px;
+    height: 28px;
+  }
+  .mobile-bar > button:first-child {
+    width: 44px;
+    height: 44px;
+    margin: 0 -8px 0 -12px;
+    flex: none;
+  }
+  .mobile-bar > strong {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 19px;
+    font-weight: 650;
+    letter-spacing: -0.5px;
+  }
+  .mobile-bar .filter-button {
+    width: 40px;
+    border: 0;
+    background: none;
+    color: var(--muted);
+  }
+  .context-pill {
+    flex: none;
+    gap: 6px;
+    max-width: 62%;
+    min-height: 40px;
+    padding: 0 12px 0 14px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .context-pill b {
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .context-pill b::before {
+    content: "·";
+    margin-right: 6px;
+    color: var(--muted);
+  }
+  .context-pill svg {
+    flex: none;
+    color: var(--muted);
+  }
+  .shell .content {
+    padding: 8px max(16px, env(safe-area-inset-right)) var(--dock)
+      max(16px, env(safe-area-inset-left));
+  }
+  /* The bar shows the title. The heading stays for screen readers, and it
+     takes the focus after a change of the page. */
+  .shell .page-header {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .shell .entity-header {
+    display: block;
+    margin: 6px 0 14px;
+    text-align: center;
+  }
+  .shell .entity-header h1 {
+    font-size: 26px;
+    line-height: 1.15;
+  }
+  .shell .chips.active-filters {
+    margin: 0 0 12px;
+  }
+
+  /* The floating bar. */
+  .tab-bar {
+    position: fixed;
+    z-index: 30;
+    left: 50%;
+    bottom: calc(10px + env(safe-area-inset-bottom) * 0.7);
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: center;
+    width: min(440px, 100vw - 24px);
+    height: 64px;
+    margin: 0;
+    padding: 0 6px;
+    translate: -50% 0;
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    background: color-mix(in srgb, var(--surface) 90%, transparent);
+    backdrop-filter: blur(20px) saturate(1.5);
+    box-shadow: 0 12px 32px rgb(0 0 0 / 0.28);
+  }
+  .tab-bar button {
+    flex-direction: column;
+    gap: 3px;
+    height: 54px;
+    border-radius: 16px;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .tab-bar button svg {
+    width: 22px;
+    height: 22px;
+  }
+  .tab-bar button[aria-current] {
+    color: var(--accent);
+  }
+  .tab-bar .tab-search {
+    justify-self: center;
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    color: var(--brand-ink);
+    background: var(--brand);
+    box-shadow: 0 6px 16px color-mix(in srgb, var(--brand) 45%, transparent);
+  }
+  .tab-bar button:active,
+  .mobile-bar button:active {
+    opacity: 0.6;
+  }
+}
+
+/* The panel behind More. */
+.more-pages {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.more-pages button {
+  flex-direction: column;
+  min-height: 78px;
+  border-radius: 14px;
+  background: var(--bg);
+  font-size: 13px;
+  font-weight: 550;
+}
+.more-pages svg {
+  color: var(--accent);
+}
+.more-pages button[aria-current] {
+  background: var(--active);
+  color: var(--accent);
+}
+.more-list {
+  margin-top: 14px;
+}
+.more-list > button {
+  width: 100%;
+  min-height: 54px;
+  justify-content: flex-start;
+  gap: 14px;
+  text-align: left;
+  font-weight: 550;
+}
+.more-list > button > span {
+  flex: 1;
+  min-width: 0;
+}
+.more-list > button > svg {
+  flex: none;
+  width: 20px;
+  color: var(--muted);
+}
+.more-list small {
+  display: block;
+}
+.more-themes {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  padding: 10px 0;
+  border-block: 1px solid var(--border);
+}
+.more-themes button {
+  flex-direction: column;
+  gap: 6px;
+  min-height: 58px;
+  border-radius: 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.more-themes .theme-swatch {
+  width: 26px;
+  height: 26px;
+}
+.more-themes button[aria-pressed="true"] {
+  background: var(--active);
+  color: var(--accent);
+}
+
+/* The panel of the context pill. */
+.context-periods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.context-periods + .context-periods,
+.context-filters {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.context-periods button {
+  min-height: 42px;
+  padding: 0 15px;
+  border-radius: 999px;
+  background: var(--bg);
+  font-size: 14px;
+  font-weight: 500;
+}
+.context-periods button[aria-pressed="true"] {
+  background: var(--brand);
+  color: var(--brand-ink);
+}
+.context-actions > * {
+  flex: 1;
+  min-height: 46px;
+}
+
+@media (max-width: 760px) {
+  /* iOS makes the page larger when a field with smaller text has the
+     focus. This rule must win over the text size of each field. */
+  .shell :is(input, select, textarea) {
+    font-size: 16px !important;
+  }
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+  .shell .icon {
+    width: 44px;
+    height: 44px;
+  }
+  .shell .pagination button {
+    min-width: 48px;
+    min-height: 48px;
+  }
+  .shell .tabs button {
+    min-height: 36px;
+    font-size: 13px;
+  }
+  .shell article {
+    padding: 16px;
+  }
+  .shell footer {
+    margin-top: 18px;
+  }
+
+  /* Tabs of a page: one line that scrolls. */
+  .shell .section-bar {
+    margin-bottom: 12px;
+  }
+  .shell .section-tabs {
+    flex-wrap: nowrap;
+    width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+  }
+  .shell .section-tabs button {
+    flex: 1 0 auto;
+    min-height: 38px;
+  }
+
+  /* A dialog is a panel at the bottom of the screen. */
+  .shell dialog.workspace-dialog,
+  .shell dialog.import-dialog {
+    width: 100%;
+    max-width: none;
+    max-height: calc(100dvh - 40px - env(safe-area-inset-top));
+    margin: auto 0 0;
+    padding: 0 16px;
+    border-width: 1px 0 0;
+    border-radius: 22px 22px 0 0;
+    overscroll-behavior: contain;
+    animation: panel-in 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .shell dialog.workspace-dialog::after,
+  .shell dialog.import-dialog::after {
+    content: "";
+    display: block;
+    height: calc(18px + env(safe-area-inset-bottom));
+  }
+  .shell dialog.workspace-dialog > .heading,
+  .shell dialog.import-dialog > .heading {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    margin: 0 -16px 8px;
+    padding: 18px 8px 4px 16px;
+    background: var(--surface);
+    touch-action: none;
+  }
+  /* The handle: a swipe down on the heading closes the panel. */
+  .shell dialog.workspace-dialog > .heading::before,
+  .shell dialog.import-dialog > .heading::before {
+    content: "";
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    width: 38px;
+    height: 4px;
+    margin-left: -19px;
+    border-radius: 4px;
+    background: var(--border);
+  }
+  .shell dialog.import-dialog > .heading button {
+    width: 44px;
+    height: 44px;
+  }
+  .shell .workspace-dialog .actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 4;
+    margin: 12px -16px 0;
+    padding: 12px 16px;
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .shell .workspace-dialog .actions button {
+    min-height: 44px;
+  }
+}
+@keyframes panel-in {
+  from {
+    translate: 0 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shell dialog {
+    animation: none !important;
+  }
+}

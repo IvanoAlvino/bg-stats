@@ -27,7 +27,7 @@ import {
 import { Covers } from "../art";
 import { Switch, useExplorer, usePage } from "../explorer/shared";
 import { EmptyState } from "../ui";
-import { Modal } from "../workspace-dialogs";
+import { Modal } from "../ui/modal";
 import { dataDownload, pdf, picture } from "./download";
 import { reportPics, usePictures } from "./images";
 import "./style.css";

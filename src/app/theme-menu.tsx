@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Check, Palette } from "lucide-react";
 import { appThemes, type AppTheme } from "@/domain/workspace";
 
-const names: Record<AppTheme, string> = {
+export const themeNames: Record<AppTheme, string> = {
   dark: "Dark",
   light: "Light",
   ember: "Ember",
@@ -64,7 +64,7 @@ export default function ThemeMenu({
               }}
             >
               <i className={"theme-swatch " + t} aria-hidden />
-              {names[t]}
+              {themeNames[t]}
               {t === theme && <Check size={15} />}
             </button>
           ))}

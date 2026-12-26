@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Face } from "./avatar";
+import { Modal } from "./ui/modal";
 import {
-  X,
   MapPin,
   LibraryBig,
   UsersRound,
@@ -32,46 +32,6 @@ export type EditorProps = {
   saving: boolean;
   close: () => void;
 };
-export function Modal({
-  title,
-  children,
-  close,
-  wide,
-}: {
-  title: string;
-  children: ReactNode;
-  close: () => void;
-  /** For a table or other wide content. */
-  wide?: boolean;
-}) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const dialog = ref.current!;
-    dialog.showModal();
-    dialog.querySelector<HTMLElement>("[data-focus]")?.focus();
-    return () => dialog.close();
-  }, []);
-  return (
-    <dialog
-      ref={ref}
-      className={"workspace-dialog" + (wide ? " wide" : "")}
-      aria-label={title}
-      onCancel={(event) => {
-        event.preventDefault();
-        close();
-      }}
-    >
-      <div className="heading">
-        <h2>{title}</h2>
-        <button className="icon" aria-label="Close" onClick={close}>
-          <X size={18} />
-        </button>
-      </div>
-      {children}
-    </dialog>
-  );
-}
-
 const kinds = {
   games: ["Game", LibraryBig],
   players: ["Player", UsersRound],
@@ -230,7 +190,7 @@ export function SettingsDialog({
               change={(v) => setDraft({ ...draft, [key]: v })}
             />
           ))}
-          <label className="consent">
+          <label className="consent desktop-only">
             <input
               type="checkbox"
               checked={draft.collapsed}

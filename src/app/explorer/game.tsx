@@ -40,7 +40,7 @@ import { GameMatch } from "../discover/matches";
 import { communityOf, useCatalog } from "../discover/catalog";
 import { EmptyState, SectionTabs, StatRow, type Stat } from "../ui";
 import { DataTable, type Column } from "../ui/table";
-import { Modal } from "../workspace-dialogs";
+import { Modal } from "../ui/modal";
 import { profileSections } from "../use-navigation";
 import { Art } from "../art";
 import { Ranking } from "./profile";

@@ -36,6 +36,7 @@ import {
   inProgress,
   measures,
 } from "@/domain/analytics";
+import { useMobileShell } from "../ui/use-phone";
 import { Editor } from "./editor";
 import { Tile } from "./tiles";
 
@@ -132,7 +133,14 @@ export function Board(props: BoardProps) {
   // The place for buttons in the page header. It exists after the first
   // render in the browser.
   const [actions, setActions] = useState<HTMLElement | null>(null);
-  useEffect(() => setActions(document.getElementById("page-actions")), []);
+  const shell = useMobileShell();
+  useEffect(
+    () =>
+      setActions(
+        document.getElementById(shell ? "bar-actions" : "page-actions"),
+      ),
+    [shell],
+  );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   async function save(next: DashboardData) {

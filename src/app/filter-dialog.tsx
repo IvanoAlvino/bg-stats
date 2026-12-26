@@ -14,7 +14,8 @@ import {
   matchesPlay,
   numberText,
 } from "@/domain/workspace";
-import { Modal, Choice, type EditorProps } from "./workspace-dialogs";
+import { Choice, type EditorProps } from "./workspace-dialogs";
+import { Modal } from "./ui/modal";
 
 const labels = { games: "Games", players: "Players", locations: "Locations" };
 export function periodOptions(years: string[], selected: string) {
