@@ -359,3 +359,12 @@
 .collection-title span {
   min-width: 0;
 }
+@media (max-width: 760px) {
+  .collection .table-box[aria-label="Acquisitions"] td:nth-child(2) {
+    width: auto;
+    padding-right: 0;
+  }
+  .collection .collection-cards button {
+    min-height: 64px;
+  }
+}

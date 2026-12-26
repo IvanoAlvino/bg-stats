@@ -326,3 +326,37 @@ a.pick-name:hover {
 .discovery select:focus-visible {
   outline: none;
 }
+.pick-summary {
+  display: flex;
+  justify-content: flex-start;
+  gap: 14px;
+  width: 100%;
+  min-height: 62px;
+  padding: 10px 16px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  text-align: left;
+}
+.pick-summary svg {
+  flex: none;
+  color: var(--accent);
+}
+@media (max-width: 760px) {
+  .pick-fields {
+    margin-top: 4px;
+  }
+  .discovery .workspace-dialog .pick-options label {
+    min-height: 40px;
+  }
+  .picker-row .search,
+  .picker-row .primary,
+  .picker-row .table-select-button {
+    min-height: 46px;
+    border-radius: 12px;
+  }
+  .discovery .pick-feature {
+    padding: 18px;
+    border-radius: 20px;
+  }
+}

@@ -499,8 +499,92 @@
     padding: 14px;
   }
 }
-@media (max-width: 420px) {
+
+@media (max-width: 760px) {
+  .shell .analytics .a-matrix .table-box th:first-child {
+    min-width: 76px;
+    max-width: 92px;
+  }
+  .shell .analytics .a-matrix button {
+    min-width: 58px;
+    min-height: 44px;
+  }
+}
+
+/* Phone: the period uses two lines of full width. */
+@media (max-width: 760px) {
+  .overview .o-controls {
+    gap: 8px;
+  }
+  .overview .o-controls > .tabs {
+    width: 100%;
+  }
+  .overview .o-controls > .tabs button {
+    flex: 1;
+    padding-inline: 4px;
+  }
+  .overview .o-step {
+    flex: 1;
+    justify-content: space-between;
+    min-height: 46px;
+    border-radius: 12px;
+  }
+  .overview .o-step button {
+    width: 44px;
+    height: 44px;
+  }
+  .overview .o-controls > .filter-button {
+    flex: 1 0 auto;
+    height: 46px;
+    border-radius: 12px;
+  }
+  .overview .o-dates {
+    width: 100%;
+  }
+  .overview .o-dates label {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    gap: 3px;
+  }
+  .overview .o-dates input {
+    width: 100%;
+    min-width: 0;
+    min-height: 46px;
+  }
   .overview .o-figures {
-    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .overview .o-figures article {
+    padding: 14px;
+    border-radius: 18px;
+  }
+  .overview .figure .metric-name {
+    gap: 7px;
+    padding-right: 18px;
+    font-size: 13px;
+    line-height: 1.2;
+  }
+  .overview .figure .metric-name span {
+    width: 26px;
+    height: 26px;
+  }
+  .overview .figure .number {
+    min-height: 34px;
+    margin: 8px 0 4px;
+  }
+  .overview .figure .number b {
+    font-size: 22px;
+  }
+  .overview .o-figures .metric-info {
+    top: 2px;
+    right: 2px;
+  }
+  .overview .o-figures .metric-info button {
+    width: 40px;
+    height: 40px;
+  }
+  .overview .o-share li button {
+    min-height: 44px;
   }
 }

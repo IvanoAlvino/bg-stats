@@ -365,16 +365,19 @@ test("utilization of a compared period counts only the titles played in it", () 
 });
 
 test("number cards share a row on a phone and leave no holes", () => {
-  assert.deepEqual(phoneSpans(["plays", "games", "minutes", "winRate"]), [
-    1, 1, 1, 1,
-  ]);
+  assert.deepEqual(
+    phoneSpans(["plays", "games", "minutes", "winRate"]),
+    [1, 1, 1, 1],
+  );
   // The last card of an odd group uses the full row.
-  assert.deepEqual(phoneSpans(["plays", "games", "minutes", "trend", "top"]), [
-    1, 1, 2, 2, 2,
-  ]);
-  assert.deepEqual(phoneSpans(["plays", "trend", "games", "mean"]), [
-    2, 2, 1, 1,
-  ]);
+  assert.deepEqual(
+    phoneSpans(["plays", "games", "minutes", "trend", "top"]),
+    [1, 1, 2, 2, 2],
+  );
+  assert.deepEqual(
+    phoneSpans(["plays", "trend", "games", "mean"]),
+    [2, 2, 1, 1],
+  );
   assert.deepEqual(phoneSpans(["plays", "games"], true), [2, 2]);
   assert.deepEqual(phoneSpans([]), []);
 });

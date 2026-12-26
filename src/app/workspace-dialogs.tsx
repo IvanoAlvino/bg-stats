@@ -143,7 +143,9 @@ export function SearchDialog({
         })}
       </div>
       {results.length ? (
-        <small className="desktop-only">↑ ↓ to browse · Enter to open · Esc to close</small>
+        <small className="desktop-only">
+          ↑ ↓ to browse · Enter to open · Esc to close
+        </small>
       ) : (
         <p role="status">No matches. Try a shorter name.</p>
       )}

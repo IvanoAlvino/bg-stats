@@ -66,7 +66,9 @@ export function ContextSheet({
   close: () => void;
 }) {
   const options = periodOptions(years, filters.period);
-  const named = options.filter((p) => (periods as readonly string[]).includes(p));
+  const named = options.filter((p) =>
+    (periods as readonly string[]).includes(p),
+  );
   const group = (label: string, names: string[]) =>
     !!names.length && (
       <div className="context-periods" role="group" aria-label={label}>

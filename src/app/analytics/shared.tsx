@@ -23,14 +23,25 @@ export function useFormat() {
 export function Table({
   name,
   labels,
+  stacked,
   children,
 }: {
   name: string;
   labels: string[];
+  /**
+   * On a phone each row is a block with its values below each other. Each
+   * cell then needs a `data-label`.
+   */
+  stacked?: boolean;
   children: ReactNode;
 }) {
   return (
-    <div role="region" aria-label={name} tabIndex={0} className="table-box">
+    <div
+      role="region"
+      aria-label={name}
+      tabIndex={0}
+      className={"table-box" + (stacked ? " stacked" : "")}
+    >
       <table>
         <thead>
           <tr>

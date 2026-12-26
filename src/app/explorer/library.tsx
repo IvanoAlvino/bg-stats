@@ -20,13 +20,7 @@ import {
   normalizeSearch,
   numberText,
 } from "@/domain/workspace";
-import {
-  Find,
-  LinkTo,
-  NoRows,
-  useExplorer,
-  usePage,
-} from "./shared";
+import { Find, LinkTo, NoRows, useExplorer, usePage } from "./shared";
 import type { View } from "../use-navigation";
 import { Modal } from "../ui/modal";
 import { TableSelect } from "../ui/select";

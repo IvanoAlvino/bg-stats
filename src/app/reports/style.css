@@ -237,3 +237,72 @@
     width: 84px;
   }
 }
+/* Without a mouse there is no hover: the button always shows. */
+@media (hover: none) {
+  .report-present {
+    opacity: 1;
+  }
+}
+@media (max-width: 760px) {
+  .report-controls {
+    gap: 8px;
+  }
+  .report-controls > .tabs {
+    flex: 1 0 auto;
+  }
+  .report-controls > .tabs button {
+    flex: 1;
+  }
+  .report-step {
+    min-height: 46px;
+  }
+  .report-step button {
+    width: 44px;
+    height: 44px;
+  }
+  .report-themes {
+    gap: 4px;
+  }
+  .report-themes button {
+    width: 32px;
+    height: 32px;
+    margin: 6px;
+  }
+  .report-downloads {
+    width: 100%;
+  }
+  .report-downloads button {
+    flex: 1;
+    justify-content: center;
+    min-height: 46px;
+  }
+  .shell .report-pages {
+    padding: 0;
+    border: 0;
+    background: none;
+    justify-items: center;
+  }
+  .report-pages > .report-stage-frame {
+    width: 100%;
+  }
+  .report-slides {
+    display: flex;
+    overflow-x: auto;
+    border-radius: 14px;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+  }
+  .report-slides img {
+    flex: none;
+    width: 100%;
+    height: auto;
+    max-height: 74dvh;
+    object-fit: contain;
+    scroll-snap-align: center;
+  }
+  .report-present {
+    width: 44px;
+    height: 44px;
+  }
+}

@@ -1928,12 +1928,6 @@ dialog.play-popup .identity {
   font-size: 13px;
   white-space: nowrap;
 }
-@media (max-width: 740px) {
-  /* A phone shows only the number of plays. */
-  .directory-facts > span:not(:last-child) {
-    display: none;
-  }
-}
 /* Newer and older play at the end of the play pop-up. */
 .popup-steps {
   display: flex;
@@ -1943,4 +1937,443 @@ dialog.play-popup .identity {
 }
 .popup-steps button:disabled {
   visibility: hidden;
+}
+
+/* Phone: play details. */
+@media (max-width: 760px) {
+  /* Standings: the name and the score, then the labels below the name. */
+  .shell .standings :is(table, tbody) {
+    display: block;
+  }
+  .shell .standings thead {
+    display: none;
+  }
+  .shell .standings tbody tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    margin-bottom: 6px;
+    padding: 10px 14px;
+    border-radius: 14px;
+    background: var(--bg);
+  }
+  .shell .standings tbody tr :is(th, td) {
+    min-width: 0;
+    max-width: none;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .shell .standings tbody th {
+    flex: 1 1 60%;
+    font-size: 15px;
+  }
+  .shell .standings td.score {
+    flex: none;
+    margin-left: auto;
+    font-size: 21px;
+    font-weight: 650;
+  }
+  .shell .standings td:has(> .muted) {
+    display: none;
+  }
+  .shell .standings tr.winner-row {
+    background: color-mix(in srgb, #f0b350 14%, var(--surface));
+  }
+  /* Score sheet: a narrow first column that stays in view. */
+  .shell .score-sheet table {
+    width: 100%;
+  }
+  .shell .score-sheet tbody th,
+  .shell .score-sheet tfoot th,
+  .shell .score-sheet thead th:first-child {
+    min-width: 104px;
+    max-width: 128px;
+    padding: 8px 10px 8px 0;
+  }
+  .shell .score-sheet td {
+    min-width: 64px;
+    padding: 8px 10px;
+  }
+  .shell .play-card .score-sheet :is(th.team-col, td.team-col) {
+    min-width: 96px;
+    padding-inline: 8px;
+  }
+}
+
+/* Phone: lists and pages. */
+@media (max-width: 760px) {
+  /* A sort is a button with an icon. The panel shows the selected order. */
+  .shell .toolbar .sort-select > .table-select-button,
+  .shell .refine-button {
+    justify-content: center;
+    width: 46px;
+    min-height: 46px;
+    padding: 0;
+    border-radius: 12px;
+  }
+  .shell .refine-button {
+    position: relative;
+    flex: none;
+  }
+  .shell .refine-button b {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    min-width: 19px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: var(--brand);
+    color: var(--brand-ink);
+    font-size: 11px;
+    line-height: 19px;
+  }
+  .shell .toolbar .sort-select > .table-select-button :is(span, strong) {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .shell .toolbar .sort-select > .table-select-button svg:last-child {
+    display: none;
+  }
+  .shell .toolbar .sort-select > .table-select-button svg:first-child {
+    width: 18px;
+    height: 18px;
+    color: var(--text);
+  }
+  .explorer .toolbar {
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .explorer .toolbar .search {
+    flex: 1 1 0;
+    min-width: 150px;
+    height: 46px;
+    border-radius: 12px;
+  }
+  .explorer .toolbar > p {
+    margin-left: 0;
+  }
+  .shell .toggles button {
+    min-height: 38px;
+  }
+
+  /* Plays: no card around the list. The day stays in view. */
+  .shell :is(.plays-view, .directory-view) {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+  .plays-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+  .explorer .plays-controls .toolbar {
+    display: contents;
+  }
+  .plays-controls .toggles {
+    order: 1;
+    flex: 1 0 100%;
+  }
+  .explorer .plays-controls .toggles > span {
+    display: none;
+  }
+  .plays-controls .table-select:not(.sort-select) {
+    order: 1;
+  }
+  .explorer .plays-controls .toolbar > p {
+    order: 2;
+    flex: 1;
+    font-size: 13px;
+  }
+  .explorer .plays-controls .toolbar > .tabs {
+    order: 3;
+  }
+  .history-list.timeline {
+    padding-left: 0;
+  }
+  .history-list.timeline::before,
+  .timeline .day-header::before {
+    display: none;
+  }
+  .timeline .day-header {
+    position: sticky;
+    top: var(--bar);
+    z-index: 3;
+    margin: 0 -16px;
+    padding: 9px 16px;
+    background: color-mix(in srgb, var(--bg) 94%, transparent);
+  }
+  .history-list .play-row {
+    grid-template-columns: 54px minmax(0, 1fr) auto;
+    gap: 3px 12px;
+    min-height: 74px;
+    margin: 0;
+    padding: 9px 0;
+    border: 0;
+    border-radius: 0;
+  }
+  .history-list .play-row + .play-row {
+    border-top: 1px solid var(--border);
+  }
+  .history-list .play-row:is(:hover, :focus-visible) {
+    background: none;
+    transform: none;
+  }
+  .play-row .play-row-go {
+    display: none;
+  }
+  .history-list .play-row:active {
+    opacity: 0.6;
+  }
+  .history-list .play-row > .art {
+    width: 54px;
+    height: 54px;
+  }
+  .history-list .play-row-title strong {
+    font-size: 15px;
+  }
+  .play-row .play-time {
+    grid-column: 3;
+    grid-row: 1;
+    align-self: start;
+    padding-top: 2px;
+  }
+  .play-row .people-stack {
+    display: flex;
+    grid-column: 3;
+    grid-row: 2;
+    justify-self: end;
+  }
+  .play-row .people-stack i {
+    width: 22px;
+    height: 22px;
+    font-size: 9px;
+  }
+  .history-list.cards {
+    gap: 12px;
+  }
+
+  /* Players and locations: the facts are below the name. */
+  .directory button {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 16px;
+    gap: 2px 12px;
+    min-height: 66px;
+    border-top: 1px solid var(--border);
+  }
+  .directory button > :is(.avatar, svg) {
+    grid-row: 1 / span 2;
+  }
+  .directory button > .avatar {
+    width: 44px;
+    height: 44px;
+  }
+  .directory button > strong {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: end;
+    font-size: 15px;
+  }
+  .directory-facts {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: start;
+    flex-wrap: wrap;
+    gap: 0 10px;
+    font-size: 12px;
+  }
+  .directory button > svg {
+    grid-column: 3;
+  }
+
+  /* Library: the covers first, without cards around them. */
+  .explorer .library-tabs {
+    flex-wrap: nowrap;
+    gap: 7px;
+    margin: 0 -16px 12px;
+    padding: 0 16px;
+    border: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .explorer .library-tabs button {
+    flex: none;
+    gap: 6px;
+    min-height: 40px;
+    padding: 0 14px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    font-size: 13px;
+  }
+  .explorer .library-tabs button[aria-pressed="true"] {
+    border-color: transparent;
+    background: var(--active);
+  }
+  .explorer .library-tabs button small {
+    padding: 0;
+    background: none;
+    color: inherit;
+    opacity: 0.75;
+  }
+  .explorer .library-toolbar .modes {
+    display: none;
+  }
+  .covers {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px 10px;
+  }
+  .shell .cover {
+    border: 0;
+    background: none;
+  }
+  .cover-open {
+    gap: 7px;
+    padding: 0;
+  }
+  .cover .art {
+    border-radius: 10px;
+  }
+  .cover img.art {
+    background: var(--surface);
+  }
+  .cover-title,
+  .cover-meta {
+    padding: 0 1px;
+  }
+  .cover-title strong {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-size: 13px;
+  }
+  .covers-grid :is(.cover-title, .cover-meta) small {
+    display: none;
+  }
+  .covers-grid .cover-meta {
+    margin-top: -4px;
+  }
+  .covers-list {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .covers-list .cover {
+    border-top: 1px solid var(--border);
+    border-radius: 0;
+  }
+  .covers-list .cover-open {
+    gap: 12px;
+    padding: 9px 0;
+  }
+  .covers-list .art {
+    width: 52px;
+  }
+  .covers-list .cover-title strong {
+    font-size: 15px;
+  }
+  .covers-list .cover-meta {
+    display: block;
+    text-align: right;
+  }
+
+  /* Game, player and location pages: the picture in the center. */
+  .shell .stat-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .shell .stat-row .stat {
+    padding: 13px 14px;
+    border-radius: 16px;
+  }
+  .stat-row .stat.wide,
+  .stat-row .stat:last-child:nth-child(odd),
+  .stat-row .stat:nth-child(odd):has(+ .wide) {
+    grid-column: 1 / -1;
+  }
+  .count-chart button {
+    min-height: 36px;
+  }
+  .detail-stack {
+    gap: 12px;
+  }
+  .detail-stack:not(.play-card) > .identity {
+    flex-direction: column;
+    align-items: center;
+    padding: 0 0 4px;
+    border: 0;
+    background: none;
+    text-align: center;
+  }
+  .detail-stack:not(.play-card) > .identity .avatar {
+    width: 92px;
+    height: 92px;
+    font-size: 34px;
+  }
+  .game-page .game-hero {
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    padding: 22px 16px 16px;
+    border-radius: 20px;
+    text-align: center;
+  }
+  .game-hero > .art {
+    width: min(58vw, 230px);
+    height: min(58vw, 230px);
+  }
+  .game-hero-body {
+    width: 100%;
+  }
+  .game-hero-top,
+  .explorer .game-hero .facts {
+    justify-content: center;
+  }
+  .game-hero-top h2 {
+    margin: 0;
+  }
+  .game-ratings,
+  .game-ratings dl {
+    justify-content: center;
+  }
+  .game-ratings dl {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    gap: 14px;
+  }
+  .game-ratings dl > div:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  .weight-meter {
+    justify-content: center;
+  }
+  .hero-actions {
+    margin: 0;
+    justify-content: center;
+  }
+  .hero-action {
+    height: 44px;
+    padding: 0 16px;
+  }
+  .hero-action.round {
+    width: 44px;
+  }
+}
+/* Without a mouse, nothing can depend on hover: the control that uploads a
+   picture shows as a badge. */
+@media (hover: none) {
+  .avatar-edit label span {
+    inset: auto -2px -2px auto;
+    width: 30px;
+    height: 30px;
+    opacity: 1;
+  }
 }

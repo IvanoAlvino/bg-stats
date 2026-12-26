@@ -333,8 +333,7 @@ export function lookup(
       else {
         facts.set(key, { plays: 1, last: p.date });
         const self = kind === "players" && item.id === me?.id;
-        if (kind !== "locations" && !self)
-          recent.set(key, { kind, item });
+        if (kind !== "locations" && !self) recent.set(key, { kind, item });
       }
     };
     count("games", p.game);

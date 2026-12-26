@@ -116,87 +116,91 @@ function PlaysView() {
     found.sort((a, b) => a.game.name.localeCompare(b.game.name, "en"));
   const summary = totals(found);
   return (
-    <article>
-      <div className="toolbar">
-        <Find placeholder="Game, player or location" />
-        <TableSelect
-          sort
-          label="Sort by"
-          value={sort}
-          set={(sort) => {
-            rememberSort(listOf(view.page, view.section), sort);
-            update({ sort });
-          }}
-          tabs={[{ name: "Sort by", choices: playSorts }]}
-        />
-        <Switch
-          name="Play layout"
-          options={["Timeline", "Cards"]}
-          selected={layout}
-          set={(mode) => update({ mode, index: view.index })}
-        />
-      </div>
-      <div className="toolbar">
-        <Toggles
-          label="Show only"
-          options={[
-            {
-              label: "First plays",
-              on: firstOnly,
-              set: (on) => update({ status: on ? "First plays" : "Active" }),
-            },
-            {
-              label: "With notes",
-              on: notes,
-              set: (notes) => update({ notes }),
-            },
-          ]}
-        />
-        {single && !!expansions.length && (
+    <article className="plays-view">
+      <div className="plays-controls">
+        <div className="toolbar">
+          <Find placeholder="Game, player or location" />
           <TableSelect
-            label="Expansion"
-            value={expansion}
-            set={(expansion) => update({ expansion })}
-            total={others.filter((p) => withRole(p, role))}
-            tabs={[
+            sort
+            label="Sort by"
+            value={sort}
+            set={(sort) => {
+              rememberSort(listOf(view.page, view.section), sort);
+              update({ sort });
+            }}
+            tabs={[{ name: "Sort by", choices: playSorts }]}
+          />
+          <Switch
+            name="Play layout"
+            options={["Timeline", "Cards"]}
+            selected={layout}
+            set={(mode) => update({ mode, index: view.index })}
+          />
+        </div>
+        <div className="toolbar">
+          <Toggles
+            label="Show only"
+            options={[
               {
-                name: "Expansions",
-                choices: expansions.map(({ item }) => ({
-                  value: keyFor(item),
-                  label: item.name,
-                  plays: others.filter(
-                    (p) => withExpansion(p, keyFor(item)) && withRole(p, role),
-                  ),
-                })),
+                label: "First plays",
+                on: firstOnly,
+                set: (on) => update({ status: on ? "First plays" : "Active" }),
+              },
+              {
+                label: "With notes",
+                on: notes,
+                set: (notes) => update({ notes }),
               },
             ]}
           />
-        )}
-        {single && !!roles.length && (
-          <TableSelect
-            label="Role"
-            value={role}
-            set={(role) => update({ role })}
-            total={others.filter((p) => withExpansion(p, expansion))}
-            tabs={[
-              {
-                name: "Roles",
-                choices: roles.map((r) => ({
-                  value: r,
-                  label: r,
-                  plays: others.filter(
-                    (p) => withRole(p, r) && withExpansion(p, expansion),
-                  ),
-                })),
-              },
-            ]}
-          />
-        )}
-        <p className="ml-auto">
-          {numberText(summary.plays, prefs)}{" "}
-          {summary.plays === 1 ? "play" : "plays"} · {summary.games}{" "}
-          {summary.games === 1 ? "game" : "games"} · {duration(summary.minutes)}
-        </p>
+          {single && !!expansions.length && (
+            <TableSelect
+              label="Expansion"
+              value={expansion}
+              set={(expansion) => update({ expansion })}
+              total={others.filter((p) => withRole(p, role))}
+              tabs={[
+                {
+                  name: "Expansions",
+                  choices: expansions.map(({ item }) => ({
+                    value: keyFor(item),
+                    label: item.name,
+                    plays: others.filter(
+                      (p) =>
+                        withExpansion(p, keyFor(item)) && withRole(p, role),
+                    ),
+                  })),
+                },
+              ]}
+            />
+          )}
+          {single && !!roles.length && (
+            <TableSelect
+              label="Role"
+              value={role}
+              set={(role) => update({ role })}
+              total={others.filter((p) => withExpansion(p, expansion))}
+              tabs={[
+                {
+                  name: "Roles",
+                  choices: roles.map((r) => ({
+                    value: r,
+                    label: r,
+                    plays: others.filter(
+                      (p) => withRole(p, r) && withExpansion(p, expansion),
+                    ),
+                  })),
+                },
+              ]}
+            />
+          )}
+          <p className="ml-auto">
+            {numberText(summary.plays, prefs)}{" "}
+            {summary.plays === 1 ? "play" : "plays"} · {summary.games}{" "}
+            {summary.games === 1 ? "game" : "games"} ·{" "}
+            {duration(summary.minutes)}
+          </p>
+        </div>
       </div>
       <HistoryList items={found} mode={layout} />
     </article>
@@ -227,7 +231,7 @@ function Directory({ kind }: { kind: "players" | "locations" }) {
     items.sort((a, b) => (b.result?.rate ?? -1) - (a.result?.rate ?? -1));
   const { rows, pager } = usePage(items);
   return (
-    <article>
+    <article className="directory-view">
       <div className="toolbar">
         <Find placeholder={"Search " + kind} />
         <TableSelect

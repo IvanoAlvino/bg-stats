@@ -1,9 +1,4 @@
-import {
-  useEffect,
-  useRef,
-  type PointerEvent,
-  type ReactNode,
-} from "react";
+import { useEffect, useRef, type PointerEvent, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { phoneQuery } from "./use-phone";
 

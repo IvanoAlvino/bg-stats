@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   Clock3,
   Dices,
@@ -7,7 +8,9 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import { useExplorer, Find, Select, usePage } from "../explorer/shared";
+import { Modal } from "../ui/modal";
 import { TableSelect } from "../ui/select";
+import { usePhone } from "../ui/use-phone";
 import { Evidence } from "../analytics/shared";
 import { Art } from "../art";
 import { catalog, normalizeSearch } from "@/domain/workspace";
@@ -36,19 +39,21 @@ function Controls({
   const change = (patch: Choices) =>
     update({ discovery: { ...choices, ...patch }, picked: undefined });
   const playerCount = view.filters.players.length;
-  return (
-    <article className="discovery-filters">
-      <div className="discovery-heading">
-        <h2>{buy ? "What should I buy?" : "What should we play?"}</h2>
-        <button
-          className="link"
-          onClick={() =>
-            update({ discovery: undefined, query: "", picked: undefined })
-          }
-        >
-          Reset choices
-        </button>
-      </div>
+  const phone = usePhone();
+  const [open, setOpen] = useState(false);
+  const title = buy ? "What should I buy?" : "What should we play?";
+  const reset = (
+    <button
+      className="link"
+      onClick={() =>
+        update({ discovery: undefined, query: "", picked: undefined })
+      }
+    >
+      Reset choices
+    </button>
+  );
+  const fields = (
+    <>
       <div className="pick-fields">
         <label>
           <span>Players</span>
@@ -175,6 +180,58 @@ function Controls({
         The period and play filters shape history. Time uses the longest listed
         duration. {!weights && "Complexity unavailable."}
       </small>
+    </>
+  );
+  // On a phone the choices are one line, so the suggestions show first.
+  if (phone)
+    return (
+      <>
+        <button
+          className="pick-summary"
+          aria-haspopup="dialog"
+          onClick={() => setOpen(true)}
+        >
+          <SlidersHorizontal size={18} aria-hidden />
+          <span>
+            <small>{title}</small>
+            <strong>
+              {[
+                choices.players
+                  ? choices.players +
+                    (choices.players === 1 ? " player" : " players")
+                  : "Any group",
+                choices.minutes ? choices.minutes + " min" : "any time",
+                choices.scope ?? (buy ? "Unowned" : "Owned"),
+                choices.style !== "Any style" && choices.style,
+                choices.complexity !== "Any weight" && choices.complexity,
+                choices.priority !== "Balanced" && choices.priority,
+                choices.designer,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </strong>
+          </span>
+        </button>
+        {open && (
+          <Modal title={title} close={() => setOpen(false)}>
+            {fields}
+            <div className="actions">
+              {reset}
+              <button className="primary" onClick={() => setOpen(false)}>
+                Show games
+              </button>
+            </div>
+          </Modal>
+        )}
+      </>
+    );
+  return (
+    <article className="discovery-filters">
+      <div className="discovery-heading">
+        <h2>{title}</h2>
+        {reset}
+      </div>
+      {fields}
     </article>
   );
 }

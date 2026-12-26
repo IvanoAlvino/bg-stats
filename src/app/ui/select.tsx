@@ -235,7 +235,11 @@ export function TableSelect({
     </>
   );
   return (
-    <div className="table-select" ref={root} onKeyDown={keys}>
+    <div
+      className={"table-select" + (sort ? " sort-select" : "")}
+      ref={root}
+      onKeyDown={keys}
+    >
       <button
         type="button"
         className="table-select-button"

@@ -1,5 +1,5 @@
 "use client";
-import { useContext, useMemo, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -28,6 +28,7 @@ import { Covers } from "../art";
 import { Switch, useExplorer, usePage } from "../explorer/shared";
 import { EmptyState } from "../ui";
 import { Modal } from "../ui/modal";
+import { usePhone } from "../ui/use-phone";
 import { dataDownload, pdf, picture } from "./download";
 import { reportPics, usePictures } from "./images";
 import "./style.css";
@@ -89,7 +90,7 @@ function DataView({ report, table }: { report: Report; table: Table }) {
         {notes[table.title] ? " · " + notes[table.title] : ""}
       </p>
       {rows.length ? (
-        <div className="table-box" tabIndex={0}>
+        <div className="table-box stacked" tabIndex={0}>
           <table>
             <caption className="sr-only">{table.title}</caption>
             <thead>
@@ -103,7 +104,7 @@ function DataView({ report, table }: { report: Report; table: Table }) {
               {rows.map(({ row, pic }, i) => (
                 <tr key={i}>
                   {row.map((v, j) => (
-                    <td key={j}>
+                    <td key={j} data-label={j ? table.columns[j] : undefined}>
                       {j === 0 && pictured ? (
                         <span className="report-name">
                           <Thumb pic={pic} name={String(v)} round={round} />
@@ -152,10 +153,39 @@ function Pages({
   const page = pages[index];
   const step = (by: number) =>
     move(Math.max(0, Math.min(pages.length - 1, index + by)));
+  const phone = usePhone();
+  const strip = useRef<HTMLDivElement>(null);
+  // On a phone the slides are in a strip. It starts at the selected slide.
+  useEffect(() => {
+    if (phone) strip.current!.scrollLeft = index * strip.current!.clientWidth;
+    // Only when the strip shows. After that, the scroll sets the slide.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phone]);
+  const slide = (n: number) =>
+    strip.current?.scrollTo({
+      left: n * strip.current.clientWidth,
+      behavior: "smooth",
+    });
   return (
     <article className="report-pages">
       <div className="report-stage-frame">
-        <Sheet page={page} />
+        {phone ? (
+          <div
+            className="report-slides"
+            ref={strip}
+            onScroll={(e) => {
+              const { scrollLeft, clientWidth } = e.currentTarget;
+              const n = Math.round(scrollLeft / clientWidth);
+              if (n !== index && pages[n]) move(n);
+            }}
+          >
+            {pages.map((p, i) => (
+              <Sheet key={i} page={p} />
+            ))}
+          </div>
+        ) : (
+          <Sheet page={page} />
+        )}
         <button
           className="report-present"
           aria-label="Present full screen"
@@ -165,7 +195,28 @@ function Pages({
           <Maximize2 size={16} />
         </button>
       </div>
-      {pages.length > 1 && (
+      {phone && pages.length > 1 && (
+        <div className="report-step">
+          <button
+            aria-label="Previous slide"
+            disabled={!index}
+            onClick={() => slide(index - 1)}
+          >
+            <ChevronLeft size={20} />
+          </button>
+          <span aria-live="polite">
+            {index + 1} / {pages.length}
+          </span>
+          <button
+            aria-label="Next slide"
+            disabled={index === pages.length - 1}
+            onClick={() => slide(index + 1)}
+          >
+            <ChevronRight size={20} />
+          </button>
+        </div>
+      )}
+      {!phone && pages.length > 1 && (
         <div className="report-strip" role="group" aria-label="Slides">
           {pages.map((p, i) => (
             <button

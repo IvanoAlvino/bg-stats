@@ -157,6 +157,7 @@ export function Copies({ data }: Props) {
       </div>
       {rows.length ? (
         <Table
+          stacked
           name="Copy costs"
           labels={[
             "Game and edition",
@@ -209,16 +210,20 @@ export function Copies({ data }: Props) {
                     </span>
                   </button>
                 </th>
-                <td>{copy.acquired ? dateText(copy.acquired, prefs) : "—"}</td>
-                <td>{price === 0n ? "Free" : money(price, currency)}</td>
-                <td>
+                <td data-label="Acquired">
+                  {copy.acquired ? dateText(copy.acquired, prefs) : "—"}
+                </td>
+                <td data-label="Price paid">
+                  {price === 0n ? "Free" : money(price, currency)}
+                </td>
+                <td data-label="Linked plays">
                   <Evidence
                     full
                     rows={linked}
                     title={game.name + " · Copy " + index}
                   />
                 </td>
-                <td>
+                <td data-label="Playtime">
                   {duration(minutes)}
                   {!!linked.length && (
                     <small>
@@ -226,8 +231,12 @@ export function Copies({ data }: Props) {
                     </small>
                   )}
                 </td>
-                <td>{money(perPlay, currency, true)}</td>
-                <td>{money(perHour, currency, true)}</td>
+                <td data-label="Cost / play">
+                  {money(perPlay, currency, true)}
+                </td>
+                <td data-label="Cost / hour">
+                  {money(perHour, currency, true)}
+                </td>
               </tr>
             ),
           )}
@@ -294,6 +303,7 @@ export function Acquisitions({ data }: Props) {
       </div>
       {page.length ? (
         <Table
+          stacked
           name="Acquisitions"
           labels={[by, "Copies", "Titles", "Priced", "Recorded spending"]}
         >
@@ -309,7 +319,7 @@ export function Acquisitions({ data }: Props) {
                     {period} <ArrowUpRight size={14} />
                   </button>
                 </th>
-                <td>
+                <td data-label="Copies">
                   <button
                     className="collection-volume"
                     aria-label={
@@ -329,11 +339,13 @@ export function Acquisitions({ data }: Props) {
                     {items.length}
                   </button>
                 </td>
-                <td>{new Set(items.map((i) => i.game.id)).size}</td>
-                <td>
+                <td data-label="Titles">
+                  {new Set(items.map((i) => i.game.id)).size}
+                </td>
+                <td data-label="Priced">
                   {s.priced} / {items.length}
                 </td>
-                <td>
+                <td data-label="Recorded spending">
                   {s.totals.length
                     ? s.totals.map(([code, { total }]) => (
                         <div key={code}>
