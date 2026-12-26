@@ -553,3 +553,32 @@
     font-weight: 400;
   }
 }
+
+/* The offline message. It stays below the sticky bar of the phone. */
+.offline-status:empty {
+  display: none;
+}
+.offline-status {
+  position: sticky;
+  top: calc(var(--bar, 0px) + 8px);
+  z-index: 20;
+  margin-bottom: 12px;
+}
+.offline-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--active);
+  color: var(--text);
+}
+.offline-bar > span {
+  flex: 1;
+}
+.offline-bar > svg,
+.offline-bar > .link {
+  flex: none;
+}

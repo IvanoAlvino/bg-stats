@@ -18,7 +18,7 @@ export default function Failure({
           <button className="link" onClick={() => retry()}>
             Try again
           </button>
-          <a className="link" href="/">
+          <a className="link" href="/?fresh">
             Reload
           </a>
         </p>

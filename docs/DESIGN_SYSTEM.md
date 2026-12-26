@@ -8,7 +8,7 @@ A dense, calm analytics workspace on the desktop, and an app for one thumb on th
 - `--accent` is for text and focus, `--brand` for filled controls and chart marks, `--brand-ink` for text on `--brand`. `--period-then` is only for the compared period.
 - Text contrast is at least 4.5:1. Do not show meaning with color only.
 - The font is Geist Sans. Icons are from Lucide.
-- The logo exists in four files: `logo.tsx` (theme colors), `icon.svg`, `favicon.ico` and `apple-icon.png`. If you change one, change all.
+- The logo exists in `logo.tsx` (theme colors), `icon.svg`, `favicon.ico`, `apple-icon.png` and the three files in `public/icons/`. If you change one, change all.
 
 ## Where things go
 
@@ -47,5 +47,6 @@ A dense, calm analytics workspace on the desktop, and an app for one thumb on th
 - A block without data does not show on a game page.
 - An empty state says why it is empty and gives the next action, such as "clear filters".
 - Show 0 only when the value is known to be 0.
+- Offline, the app is read-only. Disable a control that saves to the server with `useOffline()`. Filters and reports must continue to work.
 - Before an action that replaces or deletes data, say what is lost and what stays.
 - After a dialog closes, focus goes back to the button that opened it.

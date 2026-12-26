@@ -3,6 +3,7 @@ import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { Camera } from "lucide-react";
 import { avatarUrl, cropBox } from "@/domain/avatar";
 import type { Player } from "@/domain/preview";
+import { ownChange, useOffline } from "./offline";
 
 // Pictures that changed after the page loaded: player uuid to the new
 // version, or null for a picture that was removed.
@@ -98,7 +99,8 @@ export function AvatarEditor({
   const [error, setError] = useState("");
   const shown = usePicture(player);
   const { uuid } = player;
-  if (!editable || !uuid) return <PlayerAvatar player={player} />;
+  const { offline } = useOffline();
+  if (!editable || !uuid || offline) return <PlayerAvatar player={player} />;
   const address = `/api/players/${uuid}/avatar`;
   async function send(request: () => Promise<Response>) {
     setBusy(true);
@@ -107,6 +109,7 @@ export function AvatarEditor({
       const response = await request();
       if (!response.ok) throw new Error("Rejected");
       change(uuid!, (await response.json()).avatar ?? null);
+      ownChange();
     } catch {
       setError("The picture was not saved. Try again.");
     } finally {

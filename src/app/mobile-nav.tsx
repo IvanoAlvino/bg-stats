@@ -65,6 +65,7 @@ export function MorePanel({
   source,
   theme,
   saving,
+  offline,
   go,
   profile,
   pickTheme,
@@ -78,6 +79,8 @@ export function MorePanel({
   source: string;
   theme: AppTheme;
   saving: boolean;
+  /** Themes and backups need the server. */
+  offline: boolean;
   go: (page: Page) => void;
   profile: () => void;
   pickTheme: (theme: AppTheme) => void;
@@ -120,7 +123,7 @@ export function MorePanel({
             <button
               key={t}
               aria-pressed={t === theme}
-              disabled={saving}
+              disabled={saving || offline}
               onClick={() => pickTheme(t)}
             >
               <i className={"theme-swatch " + t} aria-hidden />
@@ -133,7 +136,7 @@ export function MorePanel({
           <span>Settings</span>
           <ChevronRight size={16} />
         </button>
-        <button onClick={backup}>
+        <button disabled={offline} onClick={backup}>
           <Upload />
           <span>Open backup</span>
           <ChevronRight size={16} />

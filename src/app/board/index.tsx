@@ -1,3 +1,4 @@
+import { ownChange, useOffline } from "../offline";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { LayoutGrid, Pencil, Pin, ArrowLeftRight } from "lucide-react";
@@ -172,6 +173,7 @@ export function Board(props: BoardProps) {
         return false;
       }
       commit(await response.json());
+      ownChange();
       return true;
     } catch {
       setError("Couldn’t reach the server. Try again.");
@@ -189,7 +191,8 @@ export function Board(props: BoardProps) {
     return cache.get(key)!;
   }
   const current = getPopulation(filters);
-  const locked = saving || !state;
+  const { offline } = useOffline();
+  const locked = saving || !state || (offline && scope !== "local");
   // All time has no dates to compare with, so the Compare control is hidden.
   const comparable = !!(current.bounds.start && current.bounds.end);
   const comparing = comparable && data.comparison !== "Off";
@@ -275,7 +278,7 @@ export function Board(props: BoardProps) {
       {!state && (
         <p role="alert">
           Saved layouts are unavailable. Showing the default dashboard.{" "}
-          <a className="link" href="/">
+          <a className="link" href="/?fresh">
             Retry
           </a>
         </p>

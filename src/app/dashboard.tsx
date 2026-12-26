@@ -51,6 +51,9 @@ import { Boundary } from "./ui/boundary";
 import type { LastImport } from "@/domain/import";
 import { Board } from "./board";
 import { Covers } from "./art";
+import { ownChange, startOffline, useOffline } from "./offline";
+import { OfflineBar } from "./offline-bar";
+import type { DataVersion } from "@/server/offline";
 import { initialDashboard, type Snapshot } from "@/domain/layout";
 // The title in the sticky bar of a phone. The name is the heading below it.
 const targetNames = {
@@ -74,7 +77,9 @@ export default function Dashboard({
   initialNow,
   connected,
   saved,
+  version,
 }: {
+  version?: DataVersion;
   saved: { library: Library; info: LastImport } | null;
   initialBoard: Snapshot | null;
   initialPrefs: Preferences;
@@ -101,6 +106,19 @@ export default function Dashboard({
   const [prefs, setPrefs] = useState(initialPrefs);
   const { collapsed } = prefs;
   const [saving, setSaving] = useState(false);
+  const { offline } = useOffline();
+  // Offline, the library is read-only.
+  const locked = saving || offline;
+  useEffect(() => startOffline(version), []);
+  // The status bar of the installed app has the color of the page.
+  useEffect(() => {
+    const shell = document.querySelector(".shell");
+    const color = shell && getComputedStyle(shell).getPropertyValue("--bg");
+    if (color)
+      document
+        .querySelector('meta[name="theme-color"]')
+        ?.setAttribute("content", color.trim());
+  }, [prefs.theme]);
   const [error, setError] = useState("");
   const [board, setBoard] = useState(initialBoard);
   const [previewBoard, setPreviewBoard] = useState(initialDashboard);
@@ -127,6 +145,8 @@ export default function Dashboard({
   }, [target]);
   const [now, setNow] = useState(initialNow);
   useEffect(() => {
+    // The offline copy can be some days old.
+    setNow(Date.now());
     const timer = window.setInterval(() => setNow(Date.now()), 60000);
     const shortcut = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
@@ -221,6 +241,7 @@ export default function Dashboard({
       });
       if (!res.ok) return false;
       setPrefs(await res.json());
+      ownChange();
       if (patch.timeZone !== undefined || patch.weekStart !== undefined)
         update({});
       return true;
@@ -238,7 +259,7 @@ export default function Dashboard({
       );
     }
   }
-  const editor = { prefs, save, saving, close };
+  const editor = { prefs, save, saving: locked, close };
   const source = library.sample
     ? "Sample data"
     : temp
@@ -276,6 +297,8 @@ export default function Dashboard({
   return (
     <Covers.Provider value={prefs.covers}>
       <div
+        // The service worker finds the version of its copy here.
+        data-version={version?.version}
         className={`shell ${prefs.theme} ${isLight(prefs.theme) ? "light" : ""} ${collapsed ? "compact" : ""}`}
       >
         <aside>
@@ -356,7 +379,7 @@ export default function Dashboard({
             <button
               aria-label="Toggle sidebar"
               className="toggle"
-              disabled={saving}
+              disabled={locked}
               onClick={() => toggle({ collapsed: !collapsed })}
             >
               <PanelLeft size={19} />
@@ -393,15 +416,20 @@ export default function Dashboard({
             </button>
             <ThemeMenu
               theme={prefs.theme}
-              disabled={saving}
+              disabled={locked}
               pick={(theme) => toggle({ theme })}
             />
-            <button className="primary" onClick={() => setModal("open")}>
+            <button
+              className="primary"
+              disabled={offline}
+              onClick={() => setModal("open")}
+            >
               <Upload size={16} />
               Open backup
             </button>
           </div>
           <div className="content">
+            <OfflineBar importedAt={saved?.info.importedAt} prefs={prefs} />
             {error && <p role="alert">{error}</p>}
             <header className={target ? "entity-header" : "page-header"}>
               <div>
@@ -523,6 +551,7 @@ export default function Dashboard({
                   </p>
                   <button
                     className="link mt-4"
+                    disabled={offline}
                     onClick={() => setModal("open")}
                   >
                     Open backup <ArrowRight />
@@ -635,6 +664,7 @@ export default function Dashboard({
             source={source}
             theme={prefs.theme}
             saving={saving}
+            offline={offline}
             go={go}
             profile={() => library.me && choose("players", library.me)}
             pickTheme={(theme) => void toggle({ theme })}
@@ -672,6 +702,8 @@ export default function Dashboard({
         {(panel === "filters" || panel === "custom") && (
           <FilterDialog
             {...editor}
+            // Filters work offline. Only a saved filter needs the server.
+            saving={saving}
             items={items}
             years={years}
             plays={activePlays}

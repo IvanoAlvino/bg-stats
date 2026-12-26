@@ -47,6 +47,16 @@ The backup contains private data. Keep it out of the repository.
 
 Use a reverse proxy. It must keep the original `Host` header, with the port, and set `X-Forwarded-Proto`. Without them, the app refuses to save changes.
 
+## Install and offline use
+
+Over HTTPS, you can install the app from the browser menu (on an iPhone: **Share → Add to Home Screen**). Without HTTPS, the browser permits no offline copy.
+
+- Each device keeps a copy of the library, notes and score sheets. **Settings → Offline data** removes it. The copy has no password, so use this on a shared device.
+- The app opens from the copy. Then it asks `/api/offline` for the version, and downloads only if the version changed. The version covers imports, settings, dashboards, pictures and the app build.
+- Something new on the page that you can change without an import must be part of `dataVersion()` in `src/server/offline.ts`. If not, other devices keep the old data.
+- After a save, call `ownChange()` from `src/app/offline.ts`.
+- `/?fresh` opens the app from the server and not from the copy.
+
 ## Health checks
 
 `/api/health/live` checks the web process. `/api/health/ready` also checks the database.

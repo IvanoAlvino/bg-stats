@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Face } from "./avatar";
+import { keepOffline, removeOffline, useOffline } from "./offline";
 import { Modal } from "./ui/modal";
 import {
   MapPin,
@@ -187,6 +188,7 @@ export function SettingsDialog({
   const { savedFilters, ...current } = prefs;
   const [draft, setDraft] = useState(current);
   const [failed, setFailed] = useState(false);
+  const { offline } = useOffline();
   const fields = [
     ["theme", "Theme", appThemes],
     ["clock", "Time format", ["24h", "12h"]],
@@ -261,11 +263,47 @@ export function SettingsDialog({
           </button>
         </div>
       </form>
-      {connected && <RankUpload prefs={prefs} />}
-      {connected && revision && (
+      <OfflineCopy />
+      {connected && !offline && <RankUpload prefs={prefs} />}
+      {connected && !offline && revision && (
         <CatalogRefresh prefs={prefs} revision={revision} />
       )}
     </Modal>
+  );
+}
+
+// Settings › Offline data. Each device has its own copy and its own choice.
+function OfflineCopy() {
+  const { available, wanted } = useOffline();
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  if (!available) return null;
+  async function change() {
+    setBusy(true);
+    setFailed(false);
+    try {
+      await (wanted ? removeOffline() : keepOffline());
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section className="rank-upload">
+      <h3>Offline data</h3>
+      <p>
+        {wanted
+          ? "This device keeps a copy of your library, so that you can read it without a connection. If you remove the copy, your library on the server does not change."
+          : "This device keeps no copy. The app needs a connection."}
+      </p>
+      <div className="toolbar">
+        <button type="button" disabled={busy} onClick={() => void change()}>
+          {wanted ? "Remove offline data" : "Keep offline data"}
+        </button>
+      </div>
+      {failed && <p role="alert">This did not work. Try again.</p>}
+    </section>
   );
 }
 

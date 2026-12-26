@@ -235,7 +235,8 @@ export function useNavigation(sample: boolean, memory?: Memory) {
   useEffect(() => {
     const previous = history.scrollRestoration;
     history.scrollRestoration = "manual";
-    history.replaceState({ bgView: current.current }, "");
+    // The address can be "/?fresh" (see public/sw.js). Remove the query.
+    history.replaceState({ bgView: current.current }, "", "/");
     const back = (event: PopStateEvent) => {
       const key = event.state?.bgView;
       const record = views.current.get(key);

@@ -19,6 +19,7 @@ A self-hosted web dashboard for your [BG Stats](https://www.bgstatsapp.com) data
 - **Collection**: use of your games, costs and cost per play
 - **Discover**: suggestions for what to play or buy
 - **Reports**: PDF, PNG, Excel and CSV
+- **Installable app** that also shows your library offline (needs HTTPS)
 
 ## Screenshots
 

@@ -301,7 +301,7 @@ function ExtraDetails({ play, results }: { play: Play; results: Standing[] }) {
       <article role="alert">
         {error}{" "}
         {error.includes("Reload") ? (
-          <a className="link" href="/">
+          <a className="link" href="/?fresh">
             Reload
           </a>
         ) : (

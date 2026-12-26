@@ -13,11 +13,16 @@ import "./mobile.css";
 export const metadata = {
   title: "Game Night Atlas · Board game dashboard",
   description: "Explore your tabletop play history privately.",
+  // An iPhone uses these when the app opens from the home screen.
+  appleWebApp: { capable: true, title: "Atlas", statusBarStyle: "default" },
   robots: { index: false, follow: false },
 };
 // The page also uses the area below the bars of the phone. The CSS keeps the
 // controls out of it.
-export const viewport: Viewport = { viewportFit: "cover" };
+export const viewport: Viewport = {
+  viewportFit: "cover",
+  themeColor: "#0c101c",
+};
 export default function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={GeistSans.className}>

@@ -172,7 +172,8 @@ export function ImportDialog({
         return;
       }
       if (token) {
-        window.location.reload();
+        // The offline copy is now old, so ask the server.
+        window.location.assign("/?fresh");
         return;
       }
       setPending({ file, review: body });
