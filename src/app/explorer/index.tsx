@@ -2,6 +2,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useRef } from "react";
 import { MapPin, ChevronLeft, ChevronRight } from "lucide-react";
 import { SectionTabs } from "../ui";
+import { useSheetDrag } from "../ui/modal";
 import { PlayerAvatar } from "../avatar";
 import { TableSelect } from "../ui/select";
 import { enter, sections } from "../use-navigation";
@@ -347,6 +348,10 @@ export function PlayPopup(props: ExplorerProps & { play: Play }) {
     older = at >= 0 ? props.plays[at + 1] : undefined;
   // A step replaces the play of the pop-up. Back still closes the pop-up.
   const step = (play?: Play) => play && props.update({ popup: play });
+  const drag = useSheetDrag(() => history.back());
+  // A swipe to the left shows the older play, to the right the newer play.
+  // A score sheet that scrolls sideways keeps its own swipe.
+  const touch = useRef<{ x: number; y: number }>(undefined);
   return (
     <Context.Provider value={props}>
       <dialog
@@ -372,7 +377,25 @@ export function PlayPopup(props: ExplorerProps & { play: Play }) {
           if (event.key === "ArrowLeft") step(newer);
           if (event.key === "ArrowRight") step(older);
         }}
+        onTouchStart={(event) => {
+          const { clientX: x, clientY: y } = event.touches[0];
+          touch.current =
+            event.touches.length > 1 ||
+            (event.target as HTMLElement).closest(".table-box, input")
+              ? undefined
+              : { x, y };
+        }}
+        onTouchEnd={(event) => {
+          const from = touch.current;
+          touch.current = undefined;
+          if (!from) return;
+          const x = event.changedTouches[0].clientX - from.x,
+            y = event.changedTouches[0].clientY - from.y;
+          if (Math.abs(x) < 70 || Math.abs(x) < 2 * Math.abs(y)) return;
+          step(x < 0 ? older : newer);
+        }}
       >
+        <div className="popup-handle" aria-hidden {...drag} />
         <PlayDetails
           key={props.play.uuid}
           play={props.play}

@@ -925,6 +925,20 @@ dialog p {
 .matches span {
   font-size: 12px;
 }
+.matches button > :is(svg, .match-face, span:last-of-type) {
+  align-self: center;
+}
+.matches .match-text {
+  min-width: 0;
+}
+.matches strong {
+  display: block;
+  font-size: 14px;
+}
+.matches-title {
+  display: block;
+  margin-top: 14px;
+}
 .chips {
   display: flex;
   flex-wrap: wrap;

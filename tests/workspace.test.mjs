@@ -5,6 +5,7 @@ import { fixture } from "./backup.mjs";
 import {
   catalog,
   search,
+  lookup,
   emptyFilters,
   filtersSchema,
   matchesPlay,
@@ -153,4 +154,43 @@ test("short chart periods include days without plays across months", () => {
     chart.values.map((v) => v.plays),
     [0, 1, 0],
   );
+});
+
+test("the search shows recent items first and facts for each result", () => {
+  const me = { id: 1, name: "Sky" },
+    leaf = { id: 2, name: "Leaf" },
+    guest = { id: 3, name: "Guest", anonymous: true };
+  const azul = { id: 10, name: "Azul" },
+    root = { id: 11, name: "Root" },
+    extra = { id: 12, name: "Riverfolk" },
+    unplayed = { id: 13, name: "Zoo" };
+  const home = { id: 20, name: "Home" };
+  const items = {
+    games: [azul, extra, root, unplayed],
+    players: [leaf, me],
+    locations: [home],
+  };
+  const plays = [
+    { date: "2025-03-02", game: root, expansions: [extra], players: [me] },
+    { date: "2025-03-01", game: azul, players: [me, leaf, guest], place: home },
+    { date: "2025-02-01", game: root, players: [me, leaf], place: home },
+  ];
+  const names = (rows) => rows.map((r) => r.item.name);
+  // The owner of the library, guests and locations are not recent items.
+  assert.deepEqual(names(lookup(items, plays, " ", me)), [
+    "Root",
+    "Riverfolk",
+    "Azul",
+    "Leaf",
+  ]);
+  assert.equal(lookup(items, plays, "", me, 2).length, 2);
+  assert.deepEqual(lookup(items, plays, "root", me), [
+    { kind: "games", item: root, plays: 2, last: "2025-03-02" },
+  ]);
+  assert.deepEqual(lookup(items, plays, "zoo", me), [
+    { kind: "games", item: unplayed, plays: 0 },
+  ]);
+  assert.deepEqual(lookup(items, plays, "home", me)[0].plays, 2);
+  // Without plays, the dialog shows the full library.
+  assert.equal(lookup(items, [], "", me).length, 7);
 });

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Grid2X2,
   List,
@@ -28,7 +28,9 @@ import {
   usePage,
 } from "./shared";
 import type { View } from "../use-navigation";
+import { Modal } from "../ui/modal";
 import { TableSelect } from "../ui/select";
+import { usePhone } from "../ui/use-phone";
 import { listOf, rememberSort } from "../sort-memory";
 
 export function ownership(game: Game) {
@@ -246,6 +248,8 @@ export function LibraryView() {
       ? [{ label: usageNames[view.usage], clear: { usage: undefined } }]
       : []),
   ];
+  const phone = usePhone();
+  const [refining, setRefining] = useState(false);
   const refine = useRef<HTMLDetailsElement>(null);
   // The Refine panel closes on a click outside it or on Escape.
   useEffect(() => {
@@ -265,6 +269,55 @@ export function LibraryView() {
       document.removeEventListener("keydown", close);
     };
   }, []);
+  // The table is too wide for a phone: it shows as a list.
+  const layout = phone && mode === "Table" ? "List" : mode;
+  const refinements = (
+    <>
+      <Pick
+        label="Type"
+        options={kinds}
+        value={view.kind}
+        set={(kind = "") => update({ kind })}
+      />
+      <Pick
+        label="Rating"
+        options={ratings}
+        value={view.rating}
+        set={(rating = "") => update({ rating })}
+      />
+      <Pick
+        label="Usage"
+        options={usages}
+        value={view.usage}
+        names={usageNames}
+        set={(usage) => update({ usage: usage as Usage | undefined })}
+      />
+      {view.usage === "Inactive" && (
+        <label className="refine-limit">
+          Not played for at least{" "}
+          <Limit
+            label="Inactive days"
+            min={1}
+            value={days}
+            set={(inactiveDays) => update({ inactiveDays })}
+          />{" "}
+          days
+        </label>
+      )}
+      {view.usage === "Highly rated, underplayed" && (
+        <label className="refine-limit">
+          Top quarter by rating, up to{" "}
+          <Limit
+            label="Maximum lifetime plays"
+            min={0}
+            value={maxUses}
+            set={(maxUses) => update({ maxUses })}
+          />{" "}
+          lifetime plays
+        </label>
+      )}
+    </>
+  );
   return (
     <>
       <div className="library-tabs" role="group" aria-label="Collection status">
@@ -281,58 +334,26 @@ export function LibraryView() {
       </div>
       <div className="toolbar library-toolbar">
         <Find placeholder="Title, designer or edition" />
-        <details className="refine" ref={refine}>
-          <summary aria-label="Refine the list">
-            <SlidersHorizontal size={16} />
-            Refine
+        {phone ? (
+          <button
+            className="filter-button refine-button"
+            aria-label="Refine the list"
+            aria-haspopup="dialog"
+            onClick={() => setRefining(true)}
+          >
+            <SlidersHorizontal size={18} />
             {!!chips.length && <b>{chips.length}</b>}
-          </summary>
-          <div className="refine-panel">
-            <Pick
-              label="Type"
-              options={kinds}
-              value={view.kind}
-              set={(kind = "") => update({ kind })}
-            />
-            <Pick
-              label="Rating"
-              options={ratings}
-              value={view.rating}
-              set={(rating = "") => update({ rating })}
-            />
-            <Pick
-              label="Usage"
-              options={usages}
-              value={view.usage}
-              names={usageNames}
-              set={(usage) => update({ usage: usage as Usage | undefined })}
-            />
-            {view.usage === "Inactive" && (
-              <label className="refine-limit">
-                Not played for at least{" "}
-                <Limit
-                  label="Inactive days"
-                  min={1}
-                  value={days}
-                  set={(inactiveDays) => update({ inactiveDays })}
-                />{" "}
-                days
-              </label>
-            )}
-            {view.usage === "Highly rated, underplayed" && (
-              <label className="refine-limit">
-                Top quarter by rating, up to{" "}
-                <Limit
-                  label="Maximum lifetime plays"
-                  min={0}
-                  value={maxUses}
-                  set={(maxUses) => update({ maxUses })}
-                />{" "}
-                lifetime plays
-              </label>
-            )}
-          </div>
-        </details>
+          </button>
+        ) : (
+          <details className="refine" ref={refine}>
+            <summary aria-label="Refine the list">
+              <SlidersHorizontal size={16} />
+              Refine
+              {!!chips.length && <b>{chips.length}</b>}
+            </summary>
+            <div className="refine-panel">{refinements}</div>
+          </details>
+        )}
         <TableSelect
           sort
           label="Sort by"
@@ -385,7 +406,7 @@ export function LibraryView() {
           </button>
         </div>
       )}
-      {mode === "Table" && (
+      {layout === "Table" && (
         <details className="column-options">
           <summary>
             <Settings2 size={16} /> Columns
@@ -413,7 +434,7 @@ export function LibraryView() {
         <article>
           <NoRows>No games in this selection.</NoRows>
         </article>
-      ) : mode === "Table" ? (
+      ) : layout === "Table" ? (
         <article
           className="table-box"
           role="region"
@@ -449,7 +470,7 @@ export function LibraryView() {
           </table>
         </article>
       ) : (
-        <div className={"covers covers-" + mode.toLowerCase()}>
+        <div className={"covers covers-" + layout.toLowerCase()}>
           {rows.map((g) => {
             const count = history.get(g.id)?.length ?? 0;
             return (
@@ -488,6 +509,31 @@ export function LibraryView() {
         </div>
       )}
       {pager}
+      {refining && phone && (
+        <Modal title="Refine the list" close={() => setRefining(false)}>
+          <div className="refine-panel">
+            <div className="toggles" role="group" aria-label="Layout">
+              <span>Layout</span>
+              {["Grid", "List"].map((name) => (
+                <button
+                  key={name}
+                  aria-pressed={name === layout}
+                  onClick={() => update({ mode: name, index: view.index })}
+                >
+                  {name}
+                </button>
+              ))}
+            </div>
+            {refinements}
+          </div>
+          <div className="actions">
+            <button className="primary" onClick={() => setRefining(false)}>
+              Show {numberText(selected.length, prefs)}{" "}
+              {selected.length === 1 ? "game" : "games"}
+            </button>
+          </div>
+        </Modal>
+      )}
       <p className="caption">
         Plays follow the global filters and include expansion uses once per
         play. Lifetime plays and usage refinements use the full history.

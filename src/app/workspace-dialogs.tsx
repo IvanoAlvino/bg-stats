@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Face } from "./avatar";
 import { Modal } from "./ui/modal";
 import {
@@ -15,14 +15,14 @@ import {
   type Dimension,
   type Preferences,
   keyFor,
-  search,
+  lookup,
   appThemes,
   numberFormats,
   timestamp,
   dateText,
   numberText,
 } from "@/domain/workspace";
-import type { Player } from "@/domain/preview";
+import type { Play, Player } from "@/domain/preview";
 import { fileDate, type RankStatus } from "@/domain/rankings";
 import type { CatalogStatus } from "@/domain/catalog";
 
@@ -40,22 +40,32 @@ const kinds = {
 
 export function SearchDialog({
   items,
+  plays,
+  me,
+  prefs,
   choose,
   close,
 }: {
   items: Catalog;
+  /** Newest first. */
+  plays: Play[];
+  me?: Player;
+  prefs: Preferences;
   choose: (kind: Dimension, item: Player) => void;
   close: () => void;
 }) {
   const [query, setQuery] = useState("");
   const [index, setIndex] = useState(0);
-  const results = search(items, query);
+  const results = useMemo(
+    () => lookup(items, plays, query, me),
+    [items, plays, query, me],
+  );
   const list = useRef<HTMLDivElement>(null);
   useEffect(() => {
     list.current?.children[index]?.scrollIntoView({ block: "nearest" });
   }, [index, query]);
   return (
-    <Modal title="Search library" close={close}>
+    <Modal title="Search library" close={close} className="search-dialog">
       <div className="search">
         <Search size={18} />
         <input
@@ -87,6 +97,9 @@ export function SearchDialog({
           }}
         />
       </div>
+      {!query.trim() && !!plays.length && (
+        <small className="matches-title">Recent</small>
+      )}
       <div
         ref={list}
         className="matches"
@@ -94,7 +107,7 @@ export function SearchDialog({
         role="listbox"
         aria-label="Matches"
       >
-        {results.map(({ kind, item }, i) => {
+        {results.map(({ kind, item, plays: count, last }, i) => {
           const [label, Icon] = kinds[kind];
           return (
             <button
@@ -112,7 +125,17 @@ export function SearchDialog({
               ) : (
                 <Icon size={17} />
               )}
-              <strong className="truncate">{item.name}</strong>
+              <span className="match-text">
+                <strong className="truncate">{item.name}</strong>
+                <small>
+                  {count
+                    ? numberText(count, prefs) +
+                      (count === 1 ? " play" : " plays") +
+                      " · last " +
+                      dateText(last!, prefs)
+                    : "No plays"}
+                </small>
+              </span>
               <span>{label}</span>
               <ArrowRight size={15} />
             </button>
@@ -120,7 +143,7 @@ export function SearchDialog({
         })}
       </div>
       {results.length ? (
-        <small>↑ ↓ to browse · Enter to open · Esc to close</small>
+        <small className="desktop-only">↑ ↓ to browse · Enter to open · Esc to close</small>
       ) : (
         <p role="status">No matches. Try a shorter name.</p>
       )}

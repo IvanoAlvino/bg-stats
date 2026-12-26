@@ -300,6 +300,60 @@ export function search(catalog: Catalog, query: string) {
       .map((item) => ({ kind, item })),
   );
 }
+export type Found = {
+  kind: Dimension;
+  item: Player;
+  /** The number of plays. An expansion counts once for each play. */
+  plays: number;
+  /** The day of the newest play. */
+  last?: string;
+};
+/**
+ * The results of the search dialog, with the facts that answer most
+ * questions. Without a query: the games and players of the newest plays.
+ * `plays` must be in order of date, newest first.
+ */
+export function lookup(
+  items: Catalog,
+  plays: Play[],
+  query: string,
+  me?: Player,
+  limit = 12,
+): Found[] {
+  const facts = new Map<string, { plays: number; last: string }>();
+  const recent = new Map<string, { kind: Dimension; item: Player }>();
+  for (const p of plays) {
+    const seen = new Set<string>();
+    const count = (kind: Dimension, item: Player) => {
+      const key = kind + "/" + keyFor(item);
+      if (seen.has(key)) return;
+      seen.add(key);
+      const fact = facts.get(key);
+      if (fact) fact.plays++;
+      else {
+        facts.set(key, { plays: 1, last: p.date });
+        const self = kind === "players" && item.id === me?.id;
+        if (kind !== "locations" && !self)
+          recent.set(key, { kind, item });
+      }
+    };
+    count("games", p.game);
+    for (const g of p.expansions ?? []) count("games", g);
+    for (const player of p.players)
+      if (!player.anonymous) count("players", player);
+    if (p.place) count("locations", p.place);
+  }
+  const found =
+    !normalizeSearch(query) && recent.size
+      ? [...recent.values()].slice(0, limit)
+      : search(items, query);
+  return found.map(({ kind, item }) => ({
+    kind,
+    item,
+    plays: 0,
+    ...facts.get(kind + "/" + keyFor(item)),
+  }));
+}
 export function chips(
   f: Filters,
   items: Catalog,

@@ -39,6 +39,8 @@ import { EmptyState } from "../ui";
 import { Spark } from "../board/rows";
 import { metricColor, metricIcons } from "../metric-style";
 import { DataTable } from "../ui/table";
+import { Modal } from "../ui/modal";
+import { usePhone } from "../ui/use-phone";
 import { Evidence, Meter } from "./shared";
 
 const loading = (className: string) =>
@@ -292,6 +294,8 @@ function GamesFilter({
   set: (keys: string[]) => void;
 }) {
   const [query, setQuery] = useState("");
+  const phone = usePhone();
+  const [open, setOpen] = useState(false);
   const box = useRef<HTMLDetailsElement>(null);
   // A click outside the list or the Escape key closes the list.
   useEffect(() => {
@@ -312,60 +316,83 @@ function GamesFilter({
   }, []);
   const term = normalizeSearch(query);
   const shown = games.filter((g) => normalizeSearch(g.name).includes(term));
+  const label = (
+    <>
+      <Dices size={16} aria-hidden />
+      Games · {selected.length || "All"}
+      <ChevronDown size={15} aria-hidden />
+    </>
+  );
+  const panel = (
+    <div className="o-games-panel">
+      <input
+        type="search"
+        aria-label="Find a game"
+        placeholder="Find a game"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+      />
+      <ul>
+        {shown.map((g) => {
+          const key = keyFor(g);
+          return (
+            <li key={key}>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={selected.includes(key)}
+                  onChange={(e) =>
+                    set(
+                      e.target.checked
+                        ? [...selected, key]
+                        : selected.filter((k) => k !== key),
+                    )
+                  }
+                />
+                {g.name}
+              </label>
+            </li>
+          );
+        })}
+        {!shown.length && <li className="none">No matching games.</li>}
+      </ul>
+      <div className="o-games-foot">
+        <small>
+          {selected.length
+            ? plural(selected.length, "game") + " selected"
+            : "All games"}
+        </small>
+        <button
+          className="link"
+          disabled={!selected.length}
+          onClick={() => set([])}
+        >
+          Clear
+        </button>
+      </div>
+    </div>
+  );
+  if (phone)
+    return (
+      <>
+        <button
+          className="filter-button"
+          aria-haspopup="dialog"
+          onClick={() => setOpen(true)}
+        >
+          {label}
+        </button>
+        {open && (
+          <Modal title="Games" close={() => setOpen(false)}>
+            {panel}
+          </Modal>
+        )}
+      </>
+    );
   return (
     <details className="o-games" ref={box}>
-      <summary>
-        <Dices size={16} aria-hidden />
-        Games · {selected.length || "All"}
-        <ChevronDown size={15} aria-hidden />
-      </summary>
-      <div className="o-games-panel">
-        <input
-          type="search"
-          aria-label="Find a game"
-          placeholder="Find a game"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
-        <ul>
-          {shown.map((g) => {
-            const key = keyFor(g);
-            return (
-              <li key={key}>
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={selected.includes(key)}
-                    onChange={(e) =>
-                      set(
-                        e.target.checked
-                          ? [...selected, key]
-                          : selected.filter((k) => k !== key),
-                      )
-                    }
-                  />
-                  {g.name}
-                </label>
-              </li>
-            );
-          })}
-          {!shown.length && <li className="none">No matching games.</li>}
-        </ul>
-        <div className="o-games-foot">
-          <small>
-            {selected.length
-              ? plural(selected.length, "game") + " selected"
-              : "All games"}
-          </small>
-          <button
-            className="link"
-            disabled={!selected.length}
-            onClick={() => set([])}
-          >
-            Clear
-          </button>
-        </div>
-      </div>
+      <summary>{label}</summary>
+      {panel}
     </details>
   );
 }

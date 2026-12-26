@@ -10,6 +10,8 @@ import { ArrowDownUp, ChevronDown } from "lucide-react";
 import { averageMinutes } from "@/domain/scores";
 import type { Play } from "@/domain/preview";
 import { duration } from "../explorer/shared";
+import { Modal } from "./modal";
+import { usePhone } from "./use-phone";
 
 export type TableChoice = {
   value: string;
@@ -32,7 +34,8 @@ const searchFrom = 10;
  * tabs. When the choices have plays, each row also shows the average time
  * and the number of plays. The arrow keys, Home and End move between the
  * rows, Enter or Space selects. A long list has a search field; a short list
- * goes to the row that starts with the typed letters.
+ * goes to the row that starts with the typed letters. On a phone the menu is
+ * a panel at the bottom of the screen.
  */
 export function TableSelect({
   label,
@@ -55,6 +58,7 @@ export function TableSelect({
   const [query, setQuery] = useState("");
   // The menu opens to the left when it does not fit to the right.
   const [flip, setFlip] = useState(false);
+  const phone = usePhone();
   const root = useRef<HTMLDivElement>(null);
   const menu = useRef<HTMLDivElement>(null);
   const typed = useRef({ text: "", at: 0 });
@@ -89,7 +93,9 @@ export function TableSelect({
     return () => document.removeEventListener("pointerdown", away);
   }, [open]);
   useLayoutEffect(() => {
-    if (!open || !menu.current || !root.current) return;
+    // The panel of a phone sets its own focus. A focus on the search field
+    // would open the keyboard over the list.
+    if (!open || phone || !menu.current || !root.current) return;
     const left = root.current.getBoundingClientRect().left;
     setFlip(left + menu.current.offsetWidth > window.innerWidth - 8);
     (
@@ -153,6 +159,81 @@ export function TableSelect({
       if (n >= 0) go(n);
     }
   };
+  const content = (
+    <>
+      {tabs.length > 1 && (
+        <div className="table-select-tabs" role="tablist">
+          {tabs.map((t, n) => (
+            <button
+              key={t.name}
+              type="button"
+              role="tab"
+              aria-selected={t === tab}
+              onClick={() => {
+                setChosen(n);
+                setQuery("");
+              }}
+            >
+              {t.name}
+            </button>
+          ))}
+        </div>
+      )}
+      {tab.caption && <p className="table-select-caption">{tab.caption}</p>}
+      {searchable && (
+        <input
+          className="table-select-search"
+          type="search"
+          aria-label={"Search " + label}
+          placeholder="Search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+      )}
+      <div
+        className="table-select-list"
+        role="listbox"
+        aria-label={tab.name || label}
+      >
+        {figures && (
+          <div className="table-select-head" aria-hidden>
+            <span>{tab.name}</span>
+            <span>Average time</span>
+            <span>Plays</span>
+          </div>
+        )}
+        {rows.map((r) => {
+          const time = r.plays && averageMinutes(r.plays).mean;
+          const on = r.value === value;
+          return (
+            <div
+              key={r.value}
+              role="option"
+              tabIndex={-1}
+              aria-selected={on}
+              data-focus={on || undefined}
+              className={on ? "picked" : undefined}
+              onClick={() => pick(r.value)}
+            >
+              <span className={r.icon ? "choice-icon" : undefined}>
+                {r.icon}
+                {r.label}
+              </span>
+              {figures && (
+                <>
+                  <span>
+                    {time === undefined ? "—" : duration(Math.round(time))}
+                  </span>
+                  <span>{r.plays?.length ?? "—"}</span>
+                </>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      {!rows.length && <p className="table-select-caption">No match</p>}
+    </>
+  );
   return (
     <div className="table-select" ref={root} onKeyDown={keys}>
       <button
@@ -174,87 +255,23 @@ export function TableSelect({
         </strong>
         <ChevronDown size={15} aria-hidden />
       </button>
-      {open && (
-        <div
-          ref={menu}
-          className={
-            "table-select-menu" +
-            (figures ? "" : " plain") +
-            (flip ? " flip" : "")
-          }
-        >
-          {tabs.length > 1 && (
-            <div className="table-select-tabs" role="tablist">
-              {tabs.map((t, n) => (
-                <button
-                  key={t.name}
-                  type="button"
-                  role="tab"
-                  aria-selected={t === tab}
-                  onClick={() => {
-                    setChosen(n);
-                    setQuery("");
-                  }}
-                >
-                  {t.name}
-                </button>
-              ))}
-            </div>
-          )}
-          {tab.caption && <p className="table-select-caption">{tab.caption}</p>}
-          {searchable && (
-            <input
-              className="table-select-search"
-              type="search"
-              aria-label={"Search " + label}
-              placeholder="Search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
-          )}
+      {open &&
+        (phone ? (
+          <Modal title={label} close={close} className="select-panel">
+            <div ref={menu}>{content}</div>
+          </Modal>
+        ) : (
           <div
-            className="table-select-list"
-            role="listbox"
-            aria-label={tab.name || label}
+            ref={menu}
+            className={
+              "table-select-menu" +
+              (figures ? "" : " plain") +
+              (flip ? " flip" : "")
+            }
           >
-            {figures && (
-              <div className="table-select-head" aria-hidden>
-                <span>{tab.name}</span>
-                <span>Average time</span>
-                <span>Plays</span>
-              </div>
-            )}
-            {rows.map((r) => {
-              const time = r.plays && averageMinutes(r.plays).mean;
-              const on = r.value === value;
-              return (
-                <div
-                  key={r.value}
-                  role="option"
-                  tabIndex={-1}
-                  aria-selected={on}
-                  className={on ? "picked" : undefined}
-                  onClick={() => pick(r.value)}
-                >
-                  <span className={r.icon ? "choice-icon" : undefined}>
-                    {r.icon}
-                    {r.label}
-                  </span>
-                  {figures && (
-                    <>
-                      <span>
-                        {time === undefined ? "—" : duration(Math.round(time))}
-                      </span>
-                      <span>{r.plays?.length ?? "—"}</span>
-                    </>
-                  )}
-                </div>
-              );
-            })}
+            {content}
           </div>
-          {!rows.length && <p className="table-select-caption">No match</p>}
-        </div>
-      )}
+        ))}
     </div>
   );
 }

@@ -168,7 +168,7 @@ export default function Dashboard({
     .sort()
     .reverse();
   const bounds = dateBounds(filters, today, prefs.weekStart);
-  const activePlays = all.filter((p) => !p.ignored);
+  const activePlays = useMemo(() => all.filter((p) => !p.ignored), [all]);
   const plays = activePlays.filter(
     (p) =>
       (!view.drill || view.drill.ids.has(p.uuid)) &&
@@ -660,7 +660,14 @@ export default function Dashboard({
           />
         )}
         {panel === "search" && (
-          <SearchDialog items={items} choose={choose} close={close} />
+          <SearchDialog
+            items={items}
+            plays={activePlays}
+            me={library.me}
+            prefs={prefs}
+            choose={choose}
+            close={close}
+          />
         )}
         {(panel === "filters" || panel === "custom") && (
           <FilterDialog

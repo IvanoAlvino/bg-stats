@@ -367,6 +367,126 @@
     min-height: 44px;
   }
 }
+.popup-handle {
+  display: none;
+}
+@media (max-width: 760px) {
+  /* Search keeps its height, so the list does not move under the finger. */
+  .shell dialog.search-dialog {
+    height: calc(100dvh - 40px - env(safe-area-inset-top));
+  }
+  .shell .search-dialog .matches {
+    max-height: none;
+    overflow: visible;
+  }
+  .shell .search-dialog .search {
+    height: 48px;
+  }
+  .shell .search-dialog .matches button {
+    min-height: 56px;
+    padding: 8px 10px;
+  }
+
+  /* The rows of a select. */
+  .select-panel .table-select-list {
+    font-size: 15px;
+    white-space: normal;
+  }
+  .select-panel .table-select-list [role="option"] > span {
+    height: 50px;
+    padding-inline: 10px;
+  }
+  .select-panel .table-select-head > span {
+    position: static;
+    padding-inline: 10px;
+  }
+  .select-panel .table-select-search {
+    min-height: 46px;
+  }
+  .select-panel .table-select-tabs button {
+    flex: 1;
+    min-height: 44px;
+  }
+
+  /* The refinements of the library and the games of Insights. */
+  .shell .workspace-dialog :is(.refine-panel, .o-games-panel) {
+    position: static;
+    width: auto;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+  }
+  .shell .workspace-dialog .o-games-panel ul {
+    max-height: none;
+  }
+  .shell .workspace-dialog .o-games-panel label {
+    min-height: 44px;
+    font-size: 15px;
+    color: var(--text);
+  }
+  .shell .workspace-dialog .toggles {
+    display: flex;
+    gap: 8px;
+  }
+  .shell .workspace-dialog .toggles > span {
+    flex: 1 0 100%;
+  }
+  .shell .workspace-dialog .toggles button {
+    min-height: 40px;
+    padding: 0 14px;
+  }
+  .shell .workspace-dialog .refine-limit {
+    padding-left: 0;
+  }
+
+  /* Play details use the full height. */
+  .shell dialog.play-popup {
+    width: 100%;
+    height: calc(100dvh - 12px - env(safe-area-inset-top));
+    max-height: none;
+    margin: auto 0 0;
+    border-radius: 22px 22px 0 0;
+    background: var(--surface);
+    overscroll-behavior: contain;
+    animation: panel-in 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .popup-handle {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    display: block;
+    height: 26px;
+    background: var(--surface);
+    touch-action: none;
+  }
+  .popup-handle::before {
+    content: "";
+    display: block;
+    width: 38px;
+    height: 4px;
+    margin: 0 auto;
+    border-radius: 4px;
+    background: var(--border);
+    translate: 0 10px;
+  }
+  .shell .play-popup .play-card {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .shell .play-popup .popup-steps {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    margin: 0;
+    padding: 8px 16px calc(8px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .shell .popup-steps button {
+    min-height: 44px;
+  }
+}
 @keyframes panel-in {
   from {
     translate: 0 100%;
