@@ -283,6 +283,22 @@ export function defaultLayout(id = "main", name = "Overview"): Layout {
     phone: [],
   });
 }
+/**
+ * The width of each visible card on a phone, which has two columns. Two number
+ * cards share a row. A number card without a partner, and each other card,
+ * uses the full row, so there are no holes. The rows of a comparison need the
+ * full width.
+ */
+export function phoneSpans(kinds: Kind[], comparing = false): (1 | 2)[] {
+  const small = (i: number) => !comparing && kinds[i] in metrics;
+  const spans: (1 | 2)[] = [];
+  while (spans.length < kinds.length) {
+    const i = spans.length;
+    if (small(i) && i + 1 < kinds.length && small(i + 1)) spans.push(1, 1);
+    else spans.push(2);
+  }
+  return spans;
+}
 export function initialDashboard(): Snapshot {
   return {
     revision: 0,

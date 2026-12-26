@@ -21,6 +21,7 @@ import {
   compareOptions,
   comparedKinds,
   periodNames,
+  phoneSpans,
   titles,
   currentLayout,
   effectiveFilters,
@@ -36,7 +37,7 @@ import {
   inProgress,
   measures,
 } from "@/domain/analytics";
-import { useMobileShell } from "../ui/use-phone";
+import { phoneQuery, useMobileShell } from "../ui/use-phone";
 import { Editor } from "./editor";
 import { Tile } from "./tiles";
 
@@ -69,7 +70,7 @@ function useSize() {
   useEffect(() => {
     const check = () =>
       setSize(
-        window.innerWidth <= 590
+        window.matchMedia(phoneQuery).matches
           ? "phone"
           : window.innerWidth <= 1080
             ? "tablet"
@@ -192,6 +193,21 @@ export function Board(props: BoardProps) {
   // All time has no dates to compare with, so the Compare control is hidden.
   const comparable = !!(current.bounds.start && current.bounds.end);
   const comparing = comparable && data.comparison !== "Off";
+  const cards = layout[size]
+    .map(({ id, span }) => ({
+      span,
+      id,
+      w: layout.widgets.find((v) => v.id === id)!,
+    }))
+    .filter(
+      ({ w }) => !w.hidden && (!comparing || comparedKinds.includes(w.kind)),
+    );
+  const spans =
+    size === "phone" &&
+    phoneSpans(
+      cards.map(({ w }) => w.kind),
+      comparing,
+    );
   return (
     <div className="board">
       {(data.layouts.length > 1 || comparable) && (
@@ -296,10 +312,7 @@ export function Board(props: BoardProps) {
         </p>
       )}
       <div className={"board-grid " + size}>
-        {layout[size].map(({ id, span }) => {
-          const w = layout.widgets.find((v) => v.id === id)!;
-          if (w.hidden || (comparing && !comparedKinds.includes(w.kind)))
-            return null;
+        {cards.map(({ id, span, w }, i) => {
           const pin = w.pin;
           const missing =
             pin &&
@@ -313,7 +326,7 @@ export function Board(props: BoardProps) {
             <article
               className={"tile tile-" + w.kind}
               key={layout.id + "-" + id}
-              style={{ gridColumn: "span " + span }}
+              style={{ gridColumn: "span " + (spans ? spans[i] : span) }}
             >
               {pin && (
                 <div className="pinned">

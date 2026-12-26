@@ -56,8 +56,8 @@
   grid-template-columns: repeat(6, minmax(0, 1fr));
 }
 .board-grid.phone {
-  grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
 }
 .tile {
   position: relative;
@@ -484,28 +484,11 @@
   .layout-editor .editor-row .link {
     margin: 0 auto 0 0;
   }
-  .edit-actions .icon {
-    width: 28px;
-  }
   .workspace-dialog .edit-actions select {
     width: 72px;
   }
   .layout-editor .actions [role="alert"] {
     max-width: 100%;
-  }
-  .workspace-dialog:has(> .layout-editor) {
-    padding: 12px;
-  }
-  .layout-editor .actions {
-    bottom: -12px;
-  }
-}
-@media (max-width: 590px) {
-  .figure .number b {
-    font-size: 27px;
-  }
-  .tile .trend {
-    height: 215px;
   }
 }
 
@@ -748,4 +731,96 @@
   background: color-mix(in srgb, var(--accent) 16%, transparent);
   color: var(--accent);
   font-size: 11px;
+}
+
+/* Phone: small number cards, two on a row. */
+@media (max-width: 760px) {
+  .board .board-bar {
+    margin: 0 0 12px;
+  }
+  .board .board-bar label {
+    min-height: 44px;
+  }
+  .board .tile {
+    padding: 14px;
+    border-radius: 18px;
+  }
+  .board .figure .metric-name {
+    gap: 7px;
+    padding-right: 20px;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.2;
+  }
+  .board .figure .metric-name span {
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+  }
+  .board .figure .metric-name svg {
+    width: 15px;
+  }
+  .board .figure .number {
+    min-height: 34px;
+    margin: 8px 0 4px;
+  }
+  .board .figure .number b {
+    font-size: clamp(22px, 17cqw, 28px);
+  }
+  .board .figure .number svg {
+    height: 28px;
+    max-width: 38%;
+  }
+  .board .figure small:not(.number small) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .board .tile .metric-info {
+    top: 4px;
+    right: 4px;
+  }
+  .board .tile .metric-info button {
+    width: 40px;
+    height: 40px;
+  }
+  .board .tile .trend {
+    height: 200px;
+  }
+  .board .tile :is(.games, .plays, .frequent) button {
+    min-height: 52px;
+  }
+  .board .compare-row {
+    min-height: 44px;
+  }
+  .board .compare-bar .compare-hidden,
+  .board .compare-bar .period-chip small {
+    display: none;
+  }
+  /* The covers scroll sideways, so they can be large. */
+  .board .cover-strip {
+    display: flex;
+    gap: 12px;
+    margin-inline: -14px;
+    padding-inline: 14px;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: 14px;
+    scrollbar-width: none;
+  }
+  .board .cover-strip button {
+    flex: none;
+    width: 108px;
+    scroll-snap-align: start;
+  }
+}
+/* The first render has the desktop layout. One card on each row until the
+   browser gives the size. */
+@media (max-width: 760px) {
+  .board-grid.desktop {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .board-grid.desktop > .tile {
+    grid-column: auto !important;
+  }
 }

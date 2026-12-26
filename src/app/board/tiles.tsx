@@ -1,5 +1,5 @@
 import dynamic from "next/dynamic";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Info, MapPin } from "lucide-react";
 import { byFrequency, type Play } from "@/domain/preview";
 import {
@@ -363,6 +363,7 @@ function Activity({ widget: w, population: s, board }: TileProps) {
 function Calendar({ widget: w, board, population: s }: TileProps) {
   const { prefs, inspect } = board;
   const [focus, setFocus] = useState<string>();
+  const scroller = useRef<HTMLDivElement>(null);
   const end = s.bounds.end || s.rows[0]?.date || board.today;
   const start = [
     s.bounds.start || s.rows.at(-1)?.date || end,
@@ -370,6 +371,10 @@ function Calendar({ widget: w, board, population: s }: TileProps) {
   ]
     .sort()
     .at(-1)!;
+  // The newest weeks show first where the calendar is wider than the card.
+  useEffect(() => {
+    scroller.current!.scrollLeft = scroller.current!.scrollWidth;
+  }, [start, end]);
   const byDate = new Map<string, Play[]>();
   for (const p of s.rows)
     if (p.date >= start) {
@@ -425,7 +430,7 @@ function Calendar({ widget: w, board, population: s }: TileProps) {
           {dateText(start, prefs)} – {dateText(end, prefs)}
         </small>
       </div>
-      <div className="calendar-scroll">
+      <div className="calendar-scroll" ref={scroller}>
         <div
           className="heat"
           style={{
