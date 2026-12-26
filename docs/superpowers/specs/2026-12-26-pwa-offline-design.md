@@ -15,7 +15,7 @@ Open Game Night Atlas from the home screen as an app, and read the library witho
 ## Design
 
 - **Open:** show the cached page immediately, online or offline.
-- **Check:** on open and on return to the app, ask the server for the version. It covers the import revision, settings, dashboards, pictures, session corrections and the app build.
+- **Check:** on open and on return to the app, ask the server for the version. It covers the import revision, settings, dashboards, pictures and the app build. The app ignores saved session corrections, so they are not part of it.
 - **New version:** download in the background, then show "New data available" with a Refresh button. Never reload by itself.
 - **Own changes:** after a save or an import, update the cached copy without a message.
 - **Offline details:** after each import, download all score sheets and notes. Keep covers and player pictures after the first view.
