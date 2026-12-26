@@ -232,6 +232,16 @@ test("changes and live data always go to the server", async () => {
     assert.equal(await w.get(path), undefined);
 });
 
+test("the browser sends the login cookie when it gets the manifest", async () => {
+  const layout = await readFile(
+    new URL("../src/app/layout.tsx", import.meta.url),
+    "utf8",
+  );
+  const link = /<link[^>]*rel="manifest"[^>]*>/.exec(layout)?.[0] ?? "";
+  assert.match(link, /href="\/manifest\.webmanifest"/);
+  assert.match(link, /crossOrigin="use-credentials"/);
+});
+
 const app = process.env.TEST_APP_ORIGIN;
 test("the server gives one version for the page and the check", { skip: !app }, async () => {
   const check = async () => (await fetch(app + "/api/offline")).json();

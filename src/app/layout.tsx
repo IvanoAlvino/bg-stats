@@ -26,6 +26,15 @@ export const viewport: Viewport = {
 export default function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={GeistSans.className}>
+      <head>
+        {/* A login proxy, such as Cloudflare Access, blocks the manifest if the
+            browser gets it without cookies. app/manifest.ts cannot set this. */}
+        <link
+          rel="manifest"
+          href="/manifest.webmanifest"
+          crossOrigin="use-credentials"
+        />
+      </head>
       <body>{children}</body>
     </html>
   );

@@ -51,6 +51,7 @@ Use a reverse proxy. It must keep the original `Host` header, with the port, and
 
 Over HTTPS, you can install the app from the browser menu (on an iPhone: **Share → Add to Home Screen**). Without HTTPS, the browser permits no offline copy.
 
+- With a login proxy, such as Cloudflare Access, the browser must send its cookie to get the manifest. Thus the link in `src/app/layout.tsx` has `use-credentials`. Do not use `app/manifest.ts`: Next.js then writes the link without it.
 - Each device keeps a copy of the library, notes and score sheets. **Settings → Offline data** removes it. The copy has no password, so use this on a shared device.
 - The app opens from the copy. Then it asks `/api/offline` for the version, and downloads only if the version changed. The version covers imports, settings, dashboards, pictures and the app build.
 - Something new on the page that you can change without an import must be part of `dataVersion()` in `src/server/offline.ts`. If not, other devices keep the old data.
